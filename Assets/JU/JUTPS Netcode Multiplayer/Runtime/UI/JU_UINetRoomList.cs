@@ -705,7 +705,7 @@ namespace JU.TPS.Netcode.UI
                         excludeFullRooms: ExcludeFullRooms,
                         mapFilter: MapFilterIndex == null ? null : _mapsNameFilter[MapFilterIndex.Value],
                         matchType: JUNetDeathMatchManager.MatchType,
-                        anonymousRoomsFilter: JUNetcodeMatchManagerBase.AnonymousRoomsFilter.None
+                        anonymousRoomsFilter: JUNetcodeMatchManagerBase.AnonymousRoomsFilter.ExcludeAnonymous
                     );
 
                     if (result != null)

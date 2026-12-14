@@ -15,55 +15,86 @@ namespace JU.TPS.Netcode
     /// </summary>
     public class JUNetcodeStartRandomRoom : MonoBehaviour
     {
+        /// <summary>
+        /// Player appearance offered by the menu.
+        /// </summary>
         [System.Serializable]
         public struct Player
         {
+            /// <summary>
+            /// Display name of the player appearance.
+            /// </summary>
             public string Name;
+
+            /// <summary>
+            /// Network prefab used for this appearance.
+            /// </summary>
             public NetworkObject Prefab;
         }
 
-        [SerializeField] private Player[] _players;
+        [SerializeField]
+        private Player[] _players;
 
         [Header("Lobby Settings")]
         [Tooltip("Name of the scene loaded when the match starts.")]
-        [SerializeField] private string _gameScene;
+        [SerializeField]
+        private string _gameScene;
 
         [Tooltip("Maximum number of players allowed in the room.")]
 
         [Range(2, 100)]
-        [SerializeField] private int _maxPlayers;
+        [SerializeField]
+        private int _maxPlayers;
 
         [Header("UI")]
         [Tooltip("Input field where the player types their name.")]
-        [SerializeField] private InputField _playerNameText;
+        [SerializeField]
+        private InputField _playerNameText;
 
         [Tooltip("Button that switches to the next player.")]
-        [SerializeField] private Button _nextPlayerButton;
+        [SerializeField]
+        private Button _nextPlayerButton;
 
         [Tooltip("Button that switches to the previous player.")]
-        [SerializeField] private Button _previousPlayerButton;
+        [SerializeField]
+        private Button _previousPlayerButton;
 
         [Tooltip("Label that displays the player's name.")]
-        [SerializeField] private Text _playerNameTextLabel;
+        [SerializeField]
+        private Text _playerNameTextLabel;
 
         [Tooltip("Button that starts the matchmaking.")]
-        [SerializeField] private Button _startButton;
+        [SerializeField]
+        private Button _startButton;
 
         [Tooltip("Text used to display warnings to the player.")]
-        [SerializeField] private Text _warningText;
+        [SerializeField]
+        private Text _warningText;
 
+        /// <summary>
+        /// Index of the selected player appearance.
+        /// </summary>
         public int SelectedPlayerIndex { get; set; }
 
+        /// <summary>
+        /// Name entered for the local player.
+        /// </summary>
         public string PlayerName
         {
             get => _playerNameText.text.Trim();
         }
 
+        /// <summary>
+        /// Whether the name entered for the local player is nonempty.
+        /// </summary>
         public bool PlayerHasValidName
         {
             get => string.IsNullOrEmpty(PlayerName) == false;
         }
 
+        /// <summary>
+        /// Maximum player count for the random match.
+        /// </summary>
         public int MaxPlayers
         {
             get => _maxPlayers;
@@ -176,11 +207,6 @@ namespace JU.TPS.Netcode
 
         private async void CreateOrJoinRandomRoom()
         {
-            if (JUNetcodeSimpleMatchManager.CanCreateOrJoinMatch == false)
-            {
-                return;
-            }
-
             JUNetcodeSimpleMatchManager.StartMatchSettings = new JUNetcodeSimpleMatchManager.MatchSettings(
                 sessionName: null, // Will be generated automatically by the match manager.
                 playerName: PlayerName,

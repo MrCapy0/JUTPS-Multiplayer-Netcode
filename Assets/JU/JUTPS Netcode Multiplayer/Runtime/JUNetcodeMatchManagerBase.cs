@@ -22,10 +22,12 @@ namespace JU.TPS.Netcode
     public abstract class MatchSettingsBase
     {
         [Tooltip("Name of the multiplayer room to create or join.")]
-        [SerializeField] private string _roomName;
+        [SerializeField]
+        private string _roomName;
 
         [Tooltip("Name of the local player.")]
-        [SerializeField] private string _playerName;
+        [SerializeField]
+        private string _playerName;
 
         /// <summary>
         /// Room password used to join the match.
@@ -202,6 +204,9 @@ namespace JU.TPS.Netcode
             }
         }
 
+        /// <summary>
+        /// Whether the player has a health component and is dead.
+        /// </summary>
         public bool IsDead
         {
             get
@@ -552,6 +557,9 @@ namespace JU.TPS.Netcode
             OnlyAnonymous
         }
 
+        /// <summary>
+        /// Configuration for when a player can respawn.
+        /// </summary>
         [Serializable]
         public struct RespawnSettings
         {
@@ -603,7 +611,14 @@ namespace JU.TPS.Netcode
 
         protected readonly static char[] _invalidRoomNameChars = new char[] { ' ', '\t', '\n', '\r' };
 
+        /// <summary>
+        /// Minimum length of a room password.
+        /// </summary>
         public const int MinRoomPasswordLength = 8;
+
+        /// <summary>
+        /// Maximum length of a room password.
+        /// </summary>
         public const int MaxRoomPasswordLength = 32;
 
         private static bool _setupQuitApplicationDone;
@@ -619,7 +634,8 @@ namespace JU.TPS.Netcode
         private readonly static string _roomPropertyMatchType = "matchType";
         private readonly static string _roomPropertyIsAnonymous = "isAnonymous";
 
-        [SerializeField] private RespawnSettings _respawnSettings;
+        [SerializeField]
+        private RespawnSettings _respawnSettings;
 
         /// <summary>
         /// Raised when the local player creates or joins a room.
@@ -789,8 +805,11 @@ namespace JU.TPS.Netcode
         /// <inheritdoc/>
         public override void OnDestroy()
         {
-            _rawInstance = null;
-            Application.wantsToQuit -= TryQuit;
+            if (_rawInstance == this)
+            {
+                _rawInstance = null;
+                Application.wantsToQuit -= TryQuit;
+            }
 
             base.OnDestroy();
 
@@ -873,10 +892,20 @@ namespace JU.TPS.Netcode
             }
         }
 
+        /// <summary>
+        /// Waits for the network manager and configures player spawning for match scenes.
+        /// </summary>
+        /// <exception cref="TimeoutException">The network manager was not created in time.</exception>
         public static async Task Configure()
         {
+            float startTime = Time.realtimeSinceStartup;
             while (NetworkManager.Singleton == null)
             {
+                if (Time.realtimeSinceStartup - startTime >= 30f)
+                {
+                    throw new TimeoutException($"{nameof(NetworkManager)} was not created within 30 seconds.");
+                }
+
                 await Task.Yield(); // Wait for the next frame before checking again.
             }
 
@@ -989,7 +1018,9 @@ namespace JU.TPS.Netcode
         /// <param name="lockedFilter">The filter for locked rooms.</param>
         /// <param name="passwordFilter">The password filter to apply when searching for rooms.</param>
         /// <param name="anonymousRoomsFilter">The filter for anonymous rooms.</param>
-        /// <returns>A collection of rooms found. Null if the search fails or is not allowed.</returns>
+        /// <returns>A collection of rooms found.</returns>
+        /// <exception cref="InvalidOperationException">Room search is not currently available.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The page or page size is invalid.</exception>
         public async static Task<IEnumerable<ISessionInfo>> FindRooms(
             int page,
             int pageSize,
@@ -1004,11 +1035,17 @@ namespace JU.TPS.Netcode
         {
             if (CanSearchRooms == false)
             {
-#if UNITY_EDITOR
-                Debug.LogError($"Check {nameof(JUNetcodeMatchManagerBase)}.{nameof(CanSearchRooms)} before calling {nameof(FindRooms)}.");
-#endif
+                throw new InvalidOperationException("Room search is not currently available.");
+            }
 
-                return null;
+            if (pageSize <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pageSize), "Page size must be positive.");
+            }
+
+            if (page < 0 || (long)page * pageSize > int.MaxValue)
+            {
+                throw new ArgumentOutOfRangeException(nameof(page), "Page must be non-negative and its offset must fit in an integer.");
             }
 
             List<FilterOption> filterOptions = new();
@@ -1090,8 +1127,7 @@ namespace JU.TPS.Netcode
         }
 
         /// <summary>
-        /// Validates the session information against the provided parameters.
-        /// Will assert in the editor or development build if any of the session properties do not match the expected values.
+        /// Checks that a listed session matches the requested match settings.
         /// </summary>
         /// <param name="session"></param>
         /// <param name="mapName"></param>
@@ -1099,31 +1135,20 @@ namespace JU.TPS.Netcode
         /// <param name="matchType"></param>
         /// <param name="isAnonymousRoom"></param>
         /// <param name="maxPlayers"></param>
+        /// <exception cref="ArgumentNullException">The session is missing.</exception>
+        /// <exception cref="LobbyServiceException">The session does not match the requested settings.</exception>
         public static void AssertSession(ISessionInfo session, string mapName, string startScene, string matchType, bool isAnonymousRoom, int maxPlayers)
         {
-            bool SessionPropertyMatches(ISessionInfo session, string key, string expectedValue)
+            if (session == null)
             {
-                if (session == null || session.Properties == null
-                    || !session.Properties.TryGetValue(key, out SessionProperty property) || property == null)
-                {
-                    return string.IsNullOrEmpty(expectedValue);
-                }
-
-                return property.Value == expectedValue;
+                throw new ArgumentNullException(nameof(session));
             }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Debug.Assert(SessionPropertyMatches(session, _roomPropertyMapName, mapName), $"Session {session.Name} has map name {session.Properties[_roomPropertyMapName].Value}, expected {mapName}");
-            Debug.Assert(SessionPropertyMatches(session, _roomPropertyStartScene, startScene), $"Session {session.Name} has start scene {session.Properties[_roomPropertyStartScene].Value}, expected {startScene}");
-            Debug.Assert(SessionPropertyMatches(session, _roomPropertyMatchType, matchType), $"Session {session.Name} has match type {session.Properties[_roomPropertyMatchType].Value}, expected {matchType}");
-            Debug.Assert(SessionPropertyMatches(session, _roomPropertyIsAnonymous, isAnonymousRoom.ToString()), $"Session {session.Name} has is anonymous {session.Properties[_roomPropertyIsAnonymous].Value}, expected {isAnonymousRoom.ToString()}");
-            Debug.Assert(session.MaxPlayers == maxPlayers, $"Session {session.Name} has max players {session.MaxPlayers}, expected {maxPlayers}");
-#endif
+            AssertSessionProperties(session.Name, session.Properties, session.MaxPlayers, mapName, startScene, matchType, isAnonymousRoom, maxPlayers);
         }
 
         /// <summary>
-        /// Validates the session information against the provided parameters.
-        /// Will assert in the editor or development build if any of the session properties do not match the expected values.
+        /// Checks that a joined session matches the requested match settings.
         /// </summary>
         /// <param name="session"></param>
         /// <param name="mapName"></param>
@@ -1131,26 +1156,43 @@ namespace JU.TPS.Netcode
         /// <param name="matchType"></param>
         /// <param name="isAnonymousRoom"></param>
         /// <param name="maxPlayers"></param>
+        /// <exception cref="ArgumentNullException">The session is missing.</exception>
+        /// <exception cref="LobbyServiceException">The session does not match the requested settings.</exception>
         public static void AssertSession(ISession session, string mapName, string startScene, string matchType, bool isAnonymousRoom, int maxPlayers)
         {
-            bool SessionPropertyMatches(ISession session, string key, string expectedValue)
+            if (session == null)
             {
-                if (session == null || session.Properties == null
-                    || !session.Properties.TryGetValue(key, out SessionProperty property) || property == null)
-                {
-                    return string.IsNullOrEmpty(expectedValue);
-                }
-
-                return property.Value == expectedValue;
+                throw new ArgumentNullException(nameof(session));
             }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Debug.Assert(SessionPropertyMatches(session, _roomPropertyMapName, mapName), $"Session {session.Name} has map name {session.Properties[_roomPropertyMapName].Value}, expected {mapName}");
-            Debug.Assert(SessionPropertyMatches(session, _roomPropertyStartScene, startScene), $"Session {session.Name} has start scene {session.Properties[_roomPropertyStartScene].Value}, expected {startScene}");
-            Debug.Assert(SessionPropertyMatches(session, _roomPropertyMatchType, matchType), $"Session {session.Name} has match type {session.Properties[_roomPropertyMatchType].Value}, expected {matchType}");
-            Debug.Assert(SessionPropertyMatches(session, _roomPropertyIsAnonymous, isAnonymousRoom.ToString()), $"Session {session.Name} has is anonymous {session.Properties[_roomPropertyIsAnonymous].Value}, expected {isAnonymousRoom.ToString()}");
-            Debug.Assert(session.MaxPlayers == maxPlayers, $"Session {session.Name} has max players {session.MaxPlayers}, expected {maxPlayers}");
-#endif
+            AssertSessionProperties(session.Name, session.Properties, session.MaxPlayers, mapName, startScene, matchType, isAnonymousRoom, maxPlayers);
+        }
+
+        private static bool SessionPropertyMatches(IReadOnlyDictionary<string, SessionProperty> properties, string key, string expectedValue)
+        {
+            if (properties == null || properties.TryGetValue(key, out SessionProperty property) == false || property == null)
+            {
+                return string.IsNullOrEmpty(expectedValue);
+            }
+
+            return property.Value == expectedValue;
+        }
+
+        protected static bool SessionMatches(IReadOnlyDictionary<string, SessionProperty> properties, int actualMaxPlayers, string mapName, string startScene, string matchType, bool isAnonymousRoom, int maxPlayers)
+        {
+            return actualMaxPlayers == maxPlayers
+                && SessionPropertyMatches(properties, _roomPropertyMapName, mapName?.Trim())
+                && SessionPropertyMatches(properties, _roomPropertyStartScene, startScene)
+                && SessionPropertyMatches(properties, _roomPropertyMatchType, matchType)
+                && SessionPropertyMatches(properties, _roomPropertyIsAnonymous, isAnonymousRoom.ToString());
+        }
+
+        private static void AssertSessionProperties(string sessionName, IReadOnlyDictionary<string, SessionProperty> properties, int actualMaxPlayers, string mapName, string startScene, string matchType, bool isAnonymousRoom, int maxPlayers)
+        {
+            if (SessionMatches(properties, actualMaxPlayers, mapName, startScene, matchType, isAnonymousRoom, maxPlayers) == false)
+            {
+                throw new LobbyServiceException(LobbyExceptionReason.LobbyConflict, $"The room {sessionName} does not match the requested match settings.");
+            }
         }
 
         /// <summary>
@@ -1158,17 +1200,16 @@ namespace JU.TPS.Netcode
         /// </summary>
         /// <param name="roomName">The name of the room to check for existence.</param>
         /// <returns>True if a room with the specified room name exists, otherwise false.</returns>
+        /// <exception cref="InvalidOperationException">Room search is not currently available.</exception>
+        /// <exception cref="ArgumentException">The room name is empty.</exception>
         public async static Task<bool> RoomExist(string roomName)
         {
             if (CanSearchRooms == false)
             {
-#if UNITY_EDITOR
-                Debug.LogError($"Check {nameof(JUNetcodeMatchManagerBase)}.{nameof(CanSearchRooms)} before calling {nameof(RoomExist)}.");
-#endif
-
-                return false;
+                throw new InvalidOperationException("Room search is not currently available.");
             }
 
+            roomName = ValidateRoomName(roomName);
             QuerySessionsOptions queryOptions = new()
             {
                 FilterOptions = new()
@@ -1229,9 +1270,9 @@ namespace JU.TPS.Netcode
                         break;
                     }
                 }
-                catch (Exception)
+                catch (Exception exception)
                 {
-                    // Services are already shut down, nothing left to leave.
+                    Debug.LogException(exception);
                 }
             }
 
@@ -1521,7 +1562,7 @@ namespace JU.TPS.Netcode
         /// <param name="startScene">Name of the scene to start in the room.</param>
         /// <param name="roomPassword">Password for the room, if any.</param>
         /// <param name="isAnonymousRoom">Indicates will join on a non-listed room.</param>
-        /// <exception cref="LobbyServiceException">A room is already joined, or the password is outside the supported length (8-64 characters).</exception>
+        /// <exception cref="LobbyServiceException">A room is already joined, its settings do not match, or the password is invalid.</exception>
         /// <exception cref="InvalidOperationException"><see cref="NetworkManager"/> is not present in the scene.</exception>
         protected async static Task<ISession> CreateOrJoinRoom(
             string roomName,
@@ -1567,19 +1608,19 @@ namespace JU.TPS.Netcode
 
             ThrowIfNetworkManagerMissing();
 
-            Dictionary<string, SessionProperty> _roomProperties = new();
+            Dictionary<string, SessionProperty> roomProperties = new();
 
             if (startScene != null)
             {
                 if (string.IsNullOrWhiteSpace(startScene) == false && string.IsNullOrEmpty(startScene) == false)
                 {
-                    _roomProperties[_roomPropertyStartScene] = new(startScene);
+                    roomProperties[_roomPropertyStartScene] = new(startScene);
                 }
             }
 
             if (string.IsNullOrEmpty(mapName) == false)
             {
-                _roomProperties[_roomPropertyMapName] = new(
+                roomProperties[_roomPropertyMapName] = new(
                     value: mapName,
                     visibility: VisibilityPropertyOptions.Public,
                     index: PropertyIndex.String1
@@ -1588,14 +1629,14 @@ namespace JU.TPS.Netcode
 
             if (matchType != null)
             {
-                _roomProperties[_roomPropertyMatchType] = new(
+                roomProperties[_roomPropertyMatchType] = new(
                     value: matchType,
                     visibility: VisibilityPropertyOptions.Public,
                     index: PropertyIndex.String2
                 );
             }
 
-            _roomProperties[_roomPropertyIsAnonymous] = new(
+            roomProperties[_roomPropertyIsAnonymous] = new(
                 value: isAnonymousRoom.ToString(),
                 visibility: VisibilityPropertyOptions.Public,
                 index: PropertyIndex.String3
@@ -1608,7 +1649,7 @@ namespace JU.TPS.Netcode
                 IsLocked = false,
                 IsPrivate = false,
                 Password = roomPassword,
-                SessionProperties = _roomProperties
+                SessionProperties = roomProperties
             }.WithRelayNetwork();
 
             string roomId = ValidateRoomId(roomName);
@@ -1634,9 +1675,9 @@ namespace JU.TPS.Netcode
                         {
                             await failedSession.LeaveAsync();
                         }
-                        catch (Exception)
+                        catch (Exception exception)
                         {
-                            // Nothing else can be done if leaving also fails.
+                            Debug.LogException(exception);
                         }
                     }
 
@@ -1644,14 +1685,30 @@ namespace JU.TPS.Netcode
                 }
             }
 
-            AssertSession(
-                session: CurrentRoom,
-                mapName: mapName,
-                startScene: startScene,
-                matchType: matchType,
-                isAnonymousRoom: isAnonymousRoom,
-                maxPlayers: maxPlayers
-            );
+            try
+            {
+                AssertSession(
+                    session: CurrentRoom,
+                    mapName: mapName,
+                    startScene: startScene,
+                    matchType: matchType,
+                    isAnonymousRoom: isAnonymousRoom,
+                    maxPlayers: maxPlayers
+                );
+            }
+            catch (LobbyServiceException)
+            {
+                try
+                {
+                    await LeaveCurrentRoom();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception);
+                }
+
+                throw;
+            }
 
             JoinRoom?.Invoke(CurrentRoom);
             return CurrentRoom;
@@ -1695,9 +1752,12 @@ namespace JU.TPS.Netcode
 
         protected static string ValidateRoomName(string roomName)
         {
-            Debug.Assert(!string.IsNullOrEmpty(roomName), "Room name cannot be null or empty.");
-            roomName = roomName.Trim(_invalidRoomNameChars).ToLower();
-            Debug.Assert(!string.IsNullOrEmpty(roomName), "Room name cannot be null or empty.");
+            if (string.IsNullOrWhiteSpace(roomName))
+            {
+                throw new ArgumentException("Room name cannot be null or empty.", nameof(roomName));
+            }
+
+            roomName = roomName.Trim(_invalidRoomNameChars).ToLowerInvariant();
 
             return roomName;
         }
@@ -1828,7 +1888,8 @@ namespace JU.TPS.Netcode
         /// <summary>
         /// Settings used when no match was configured before the scene loaded. Only used for debugging.
         /// </summary>
-        [SerializeField] protected TMatchSettings _debugMatchSettings;
+        [SerializeField]
+        protected TMatchSettings _debugMatchSettings;
 
         /// <summary>
         /// Settings of the match to start. Set it before the scene with the manager loads.
@@ -1927,6 +1988,7 @@ namespace JU.TPS.Netcode
             else if (_instance != this)
             {
                 Destroy(gameObject);
+                return;
             }
 
             _playerRespawnT += player =>
@@ -1995,7 +2057,10 @@ namespace JU.TPS.Netcode
         protected override void OnDisable()
         {
             base.OnDisable();
-            _ = LeaveCurrentRoom();
+            if (_instance == this)
+            {
+                _ = LeaveCurrentRoom();
+            }
         }
 
         public override void OnDestroy()
@@ -2148,7 +2213,7 @@ namespace JU.TPS.Netcode
             if (CurrentRoom == null && MultiplayerService.Instance.Sessions.Count > 0)
             {
                 // Attempt to reuse an existing session if available.
-                foreach (var session in MultiplayerService.Instance.Sessions.Values)
+                foreach (ISession session in MultiplayerService.Instance.Sessions.Values)
                 {
                     Debug.Log($"Reusing existing session with ID: {session.Id}");
                     CurrentRoom = session;
@@ -2162,28 +2227,15 @@ namespace JU.TPS.Netcode
             }
             else
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (GetIsAnonymousRoom(CurrentRoom) == false && GetRoomName(CurrentRoom) != matchSettings.RoomName)
+                if (GetIsAnonymousRoom(CurrentRoom) == false)
                 {
-                    throw new LobbyServiceException(LobbyExceptionReason.LobbyConflict, $"The current room {CurrentRoom.Id} has a different room name than {typeof(TMatchSettings).Name}.{nameof(StartMatchSettings.RoomName)}.");
+                    string requestedRoomName = ValidateRoomName(matchSettings.RoomName);
+                    if (requestedRoomName != CurrentRoom.Id && requestedRoomName != CurrentRoom.Name)
+                    {
+                        throw new LobbyServiceException(LobbyExceptionReason.LobbyConflict, $"The current room {CurrentRoom.Id} has a different room name than {typeof(TMatchSettings).Name}.{nameof(StartMatchSettings.RoomName)}.");
+                    }
                 }
-                if (CurrentRoom.MaxPlayers != matchSettings.MatchMaxPlayers)
-                {
-                    throw new LobbyServiceException(LobbyExceptionReason.LobbyConflict, $"The current room {CurrentRoom.Id} has a different max players than {typeof(TMatchSettings).Name}.{nameof(StartMatchSettings.MatchMaxPlayers)}.");
-                }
-                if (GetMapName(CurrentRoom) != matchSettings.MapName)
-                {
-                    throw new LobbyServiceException(LobbyExceptionReason.LobbyConflict, $"The current room {CurrentRoom.Id} has a different map name than {typeof(TMatchSettings).Name}.{nameof(StartMatchSettings.MapName)}.");
-                }
-                if (GetStartScene(CurrentRoom) != matchSettings.StartScene)
-                {
-                    throw new LobbyServiceException(LobbyExceptionReason.LobbyConflict, $"The current room {CurrentRoom.Id} has a different start scene than {typeof(TMatchSettings).Name}.{nameof(StartMatchSettings.StartScene)}.");
-                }
-                if (GetMatchType(CurrentRoom) != MatchType)
-                {
-                    throw new LobbyServiceException(LobbyExceptionReason.LobbyConflict, $"The current room {CurrentRoom.Id} has a different match type than {MatchType}.");
-                }
-#endif
+                AssertSession(CurrentRoom, matchSettings.MapName, matchSettings.StartScene, MatchType, GetIsAnonymousRoom(CurrentRoom), matchSettings.MatchMaxPlayers);
             }
 
             await SpawnLocalPlayer(matchSettings);
@@ -2197,6 +2249,7 @@ namespace JU.TPS.Netcode
         /// <exception cref="LobbyServiceException">Unity Services is unavailable or a room is already joined.</exception>
         /// <exception cref="InvalidOperationException"><see cref="NetworkManager"/> is not present in the scene.</exception>
         /// <exception cref="TimeoutException">Room search does not become available within the timeout.</exception>
+        /// <exception cref="ArgumentException">The match settings are missing or invalid.</exception>
         public static Task<ISession> CreateOrJoinRoom(bool anonymousRoom)
         {
             return CreateOrJoinRoom(StartMatchSettings, anonymousRoom);
@@ -2209,7 +2262,7 @@ namespace JU.TPS.Netcode
                 throw new LobbyServiceException(LobbyExceptionReason.AlreadySubscribedToLobby, "A room operation is already in progress.");
             }
 
-            var completion = new TaskCompletionSource<Exception>();
+            TaskCompletionSource<Exception> completion = new TaskCompletionSource<Exception>();
             PendingRoomOperation = completion.Task;
             Exception error = null;
             try
@@ -2219,14 +2272,13 @@ namespace JU.TPS.Netcode
                     throw new LobbyServiceException(LobbyExceptionReason.NetworkError, "Not connected and authenticated.");
                 }
 
+                ThrowIfAlreadyOnRoom();
+                ThrowIfMatchSettingsInvalid(matchSettings);
+                ThrowIfNetworkManagerMissing();
                 if (anonymousRoom == true)
                 {
                     matchSettings.RoomPassword = null;
                 }
-
-                ThrowIfAlreadyOnRoom();
-                ThrowIfMatchSettingsInvalid(matchSettings);
-                ThrowIfNetworkManagerMissing();
                 await Configure();
 
                 while (IsConnecting)
@@ -2234,45 +2286,51 @@ namespace JU.TPS.Netcode
                     await Task.Delay(100);
                 }
 
-                // Wait until we can search for rooms.
-                float startTime = Time.unscaledTime;
-                float timeout = 5;
-                while (CanSearchRooms == false)
-                {
-                    if (Time.unscaledTime - startTime >= timeout)
-                    {
-                        throw new TimeoutException("Timeout while waiting to be able to find rooms.");
-                    }
-
-                    await Task.Delay(100);
-                }
-
                 ISessionInfo sessionInfo = null;
                 if (anonymousRoom)
                 {
-                    IEnumerable<ISessionInfo> sessionsFound = await FindRooms(
-                        page: 0,
-                        pageSize: 50,
-                        roomNameFilter: null,
-                        excludeFullRooms: true,
-                        passwordFilter: PasswordFilter.WithoutPassword,
-                        anonymousRoomsFilter: AnonymousRoomsFilter.OnlyAnonymous,
-                        mapFilter: matchSettings.MapName,
-                        matchType: MatchType,
-                        lockedFilter: LockedFilter.OnlyUnlocked
-                    );
-
-                    foreach (ISessionInfo s in sessionsFound)
+                    const int pageSize = 50;
+                    int page = 0;
+                    while (sessionInfo == null)
                     {
-                        if (s.MaxPlayers == matchSettings.MatchMaxPlayers)
+                        await WaitForRoomSearch();
+                        List<ISessionInfo> sessionsFound = (await FindRooms(
+                            page: page,
+                            pageSize: pageSize,
+                            roomNameFilter: null,
+                            excludeFullRooms: true,
+                            passwordFilter: PasswordFilter.WithoutPassword,
+                            anonymousRoomsFilter: AnonymousRoomsFilter.OnlyAnonymous,
+                            mapFilter: matchSettings.MapName?.Trim(),
+                            matchType: MatchType,
+                            lockedFilter: LockedFilter.OnlyUnlocked
+                        )).ToList();
+
+                        foreach (ISessionInfo foundSession in sessionsFound)
                         {
-                            sessionInfo = s;
+                            if (SessionMatches(foundSession.Properties, foundSession.MaxPlayers, matchSettings.MapName, matchSettings.StartScene, MatchType, true, matchSettings.MatchMaxPlayers))
+                            {
+                                sessionInfo = foundSession;
+                                break;
+                            }
+                        }
+
+                        if (sessionsFound.Count < pageSize)
+                        {
                             break;
                         }
+
+                        page++;
                     }
                 }
                 else
                 {
+                    if (string.IsNullOrWhiteSpace(matchSettings.RoomName))
+                    {
+                        throw new ArgumentException("Room name cannot be null or empty for non-anonymous rooms.");
+                    }
+
+                    await WaitForRoomSearch();
                     IEnumerable<ISessionInfo> sessionsFound = await FindRooms(
                         page: 0,
                         pageSize: 1, // Only need the first room,
@@ -2297,12 +2355,6 @@ namespace JU.TPS.Netcode
                     if (anonymousRoom)
                     {
                         matchSettings.RoomName = sessionInfo.Id;
-
-                        // Invalid room, set to null to create a new one later.
-                        if (sessionInfo.MaxPlayers != matchSettings.MatchMaxPlayers)
-                        {
-                            sessionInfo = null;
-                        }
                     }
                     else
                     {
@@ -2381,6 +2433,20 @@ namespace JU.TPS.Netcode
             {
                 PendingRoomOperation = null;
                 completion.SetResult(error);
+            }
+        }
+
+        private static async Task WaitForRoomSearch()
+        {
+            float startTime = Time.realtimeSinceStartup;
+            while (CanSearchRooms == false)
+            {
+                if (Time.realtimeSinceStartup - startTime >= 5f)
+                {
+                    throw new TimeoutException("Timeout while waiting to be able to find rooms.");
+                }
+
+                await Task.Delay(100);
             }
         }
 
@@ -2480,28 +2546,20 @@ namespace JU.TPS.Netcode
             NetworkObject playerPrefab = matchSettings.PlayerPrefab;
 
             // Use default player prefab is none is specified in the match settings.
-            if (playerPrefab == null)
+            if (playerPrefab == null && _debugMatchSettings != null)
             {
                 playerPrefab = _debugMatchSettings.PlayerPrefab;
             }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-
-            if (networkManager.LocalClient.PlayerObject != null)
-            {
-                throw new Exception("The local client already has a player object; the selected player prefab was not spawned.");
-            }
-
             if (playerPrefab == null)
             {
-                throw new Exception($"A player prefab with a {nameof(NetworkObject)} component must be assigned in the {nameof(StartMatchSettings)}.");
+                throw new InvalidOperationException($"A player prefab with a {nameof(NetworkObject)} component must be assigned in the {nameof(StartMatchSettings)}.");
             }
 
             if (playerPrefab.TryGetComponent(out TPlayerProperties _) == false)
             {
-                throw new Exception($"A player prefab with a {typeof(TPlayerProperties).Name} component must be assigned in the {nameof(StartMatchSettings)}.");
+                throw new InvalidOperationException($"A player prefab with a {typeof(TPlayerProperties).Name} component must be assigned in the {nameof(StartMatchSettings)}.");
             }
-#endif
 
             float startTime = Time.realtimeSinceStartup;
             float timeout = Mathf.Max(30f, networkManager.NetworkConfig.ClientConnectionBufferTimeout + networkManager.NetworkConfig.LoadSceneTimeOut);
@@ -2525,12 +2583,22 @@ namespace JU.TPS.Netcode
                 await Task.Delay(100);
             }
 
+            if (networkManager.LocalClient.PlayerObject != null)
+            {
+                throw new InvalidOperationException("The local client already has a player object; the selected player prefab was not spawned.");
+            }
+
             uint playerPrefabId = playerPrefab.PrefabIdHash;
             NetworkPrefabs prefabs = networkManager.NetworkConfig.Prefabs;
             if (prefabs.NetworkPrefabOverrideLinks.ContainsKey(playerPrefabId) == false &&
                 prefabs.OverrideToNetworkPrefab.TryGetValue(playerPrefabId, out uint sourcePrefabId))
             {
                 playerPrefabId = sourcePrefabId;
+            }
+
+            if (prefabs.NetworkPrefabOverrideLinks.ContainsKey(playerPrefabId) == false)
+            {
+                throw new InvalidOperationException($"Player prefab {playerPrefab.name} is not registered with the network manager.");
             }
 
             ServerSpawnPlayerRpc(playerPrefabId);
@@ -2589,7 +2657,7 @@ namespace JU.TPS.Netcode
 
         private async Task DebugStartMatch()
         {
-            if (_debugMatchSettings.PlayerPrefab == null)
+            if (_debugMatchSettings == null || _debugMatchSettings.PlayerPrefab == null)
             {
                 Debug.LogError("Debug match settings require a player prefab.");
                 return;
@@ -2637,22 +2705,30 @@ namespace JU.TPS.Netcode
 
         protected static void ThrowIfMatchSettingsInvalid(TMatchSettings settings)
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Debug.Assert(settings != null, "Match settings are missing.");
-            if (settings == null) return;
-
-            Debug.Assert(!string.IsNullOrEmpty(settings.PlayerName), "Enter a player name on match settings.");
-            Debug.Assert(!string.IsNullOrEmpty(settings.MapName), "Choose a map name on match settings.");
-            Debug.Assert(!string.IsNullOrEmpty(settings.StartScene), "Choose a starting scene on match settings.");
-            Debug.Assert(settings.MatchMaxPlayers > 0, "Set the players count to bigger than 0 on match settings.");
-
-            if (string.IsNullOrEmpty(settings.RoomPassword) == false)
+            if (settings == null)
             {
-                Debug.Assert(settings.RoomPassword.Length >= 8 && settings.RoomPassword.Length < 64, "Room password must be at least 8 characters long and less than 64 characters long.");
+                throw new ArgumentNullException(nameof(settings), "Match settings are missing.");
             }
-#endif
+
+            if (string.IsNullOrWhiteSpace(settings.PlayerName))
+            {
+                throw new ArgumentException("Player name cannot be empty.", nameof(settings));
+            }
+
+            if (System.Text.Encoding.UTF8.GetByteCount(settings.PlayerName) > FixedString64Bytes.UTF8MaxLengthInBytes)
+            {
+                throw new ArgumentException($"Player name cannot exceed {FixedString64Bytes.UTF8MaxLengthInBytes} UTF-8 bytes.", nameof(settings));
+            }
+
+            if (settings.MatchMaxPlayers <= 0)
+            {
+                throw new ArgumentException("The maximum player count must be greater than zero.", nameof(settings));
+            }
         }
 
+        /// <summary>
+        /// Rejects a new room operation while a room is already active.
+        /// </summary>
         public static void ThrowIfAlreadyOnRoom()
         {
             if (CurrentRoom != null)

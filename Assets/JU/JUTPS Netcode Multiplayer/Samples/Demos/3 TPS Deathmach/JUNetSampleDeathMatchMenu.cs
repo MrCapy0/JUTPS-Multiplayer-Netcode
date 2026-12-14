@@ -20,8 +20,10 @@ namespace JU.TPS.Netcode
         [Serializable]
         public struct PlayerSettings
         {
-            [SerializeField] private string _name;
-            [SerializeField] private NetworkObject _prefab;
+            [SerializeField]
+            private string _name;
+            [SerializeField]
+            private NetworkObject _prefab;
 
             public string Name
             {
@@ -37,8 +39,10 @@ namespace JU.TPS.Netcode
         [Serializable]
         public struct SceneSettings
         {
-            [SerializeField] private string _name;
-            [SerializeField] private string _sceneName;
+            [SerializeField]
+            private string _name;
+            [SerializeField]
+            private string _sceneName;
 
             public string Name
             {
@@ -54,8 +58,10 @@ namespace JU.TPS.Netcode
         [Serializable]
         public struct UiConnectionScreenSetting
         {
-            [SerializeField] private GameObject _connectingScreen;
-            [SerializeField] private Text _failedToConnectText;
+            [SerializeField]
+            private GameObject _connectingScreen;
+            [SerializeField]
+            private Text _failedToConnectText;
 
             public GameObject ConnectingScreen
             {
@@ -71,11 +77,16 @@ namespace JU.TPS.Netcode
         [Serializable]
         public struct UiPlayerSettings
         {
-            [SerializeField] private InputField _playerNameInputField;
-            [SerializeField] private Text _selectedPlayerTypeText;
-            [SerializeField] private Button _nextPlayerTypeButton;
-            [SerializeField] private Button _previousPlayerTypeButton;
-            [SerializeField] private Button _startRandomMatchButton;
+            [SerializeField]
+            private InputField _playerNameInputField;
+            [SerializeField]
+            private Text _selectedPlayerTypeText;
+            [SerializeField]
+            private Button _nextPlayerTypeButton;
+            [SerializeField]
+            private Button _previousPlayerTypeButton;
+            [SerializeField]
+            private Button _startRandomMatchButton;
 
             public InputField PlayerNameInputField
             {
@@ -123,8 +134,10 @@ namespace JU.TPS.Netcode
         [Serializable]
         public struct UiRandomMatchSettings
         {
-            [SerializeField] private Button _startRandomMatchButton;
-            [SerializeField] private Text _failedToConnectText;
+            [SerializeField]
+            private Button _startRandomMatchButton;
+            [SerializeField]
+            private Text _failedToConnectText;
 
             public Button StartRandomMatchButton
             {
@@ -140,14 +153,22 @@ namespace JU.TPS.Netcode
         [Serializable]
         public struct UiRoomSelectionSettings
         {
-            [SerializeField] private CanvasGroup _container;
-            [SerializeField] private Text _errorText;
-            [SerializeField] private Text _roomNameText;
-            [SerializeField] private Text _roomMapText;
-            [SerializeField] private Text _roomPlayersText;
-            [SerializeField] private Button _startSelectedMatchButton;
-            [SerializeField] private InputField _roomPasswordInputField;
-            [SerializeField] private JU_UINetRoomList _roomList;
+            [SerializeField]
+            private CanvasGroup _container;
+            [SerializeField]
+            private Text _errorText;
+            [SerializeField]
+            private Text _roomNameText;
+            [SerializeField]
+            private Text _roomMapText;
+            [SerializeField]
+            private Text _roomPlayersText;
+            [SerializeField]
+            private Button _startSelectedMatchButton;
+            [SerializeField]
+            private InputField _roomPasswordInputField;
+            [SerializeField]
+            private JU_UINetRoomList _roomList;
 
             public CanvasGroup Container
             {
@@ -202,14 +223,21 @@ namespace JU.TPS.Netcode
         [Serializable]
         public struct UiCreateRoomSettings
         {
-            [SerializeField] private int _maxPlayersPerTeam;
+            [SerializeField]
+            private int _maxPlayersPerTeam;
 
-            [SerializeField] private InputField _roomNameInputField;
-            [SerializeField] private InputField _roomPasswordInputField;
-            [SerializeField] private InputField _maxPlayersInputField;
-            [SerializeField] private Dropdown _sceneDropdown;
-            [SerializeField] private Button _createRoomButton;
-            [SerializeField] private Text _roomCreationErrorText;
+            [SerializeField]
+            private InputField _roomNameInputField;
+            [SerializeField]
+            private InputField _roomPasswordInputField;
+            [SerializeField]
+            private InputField _maxPlayersInputField;
+            [SerializeField]
+            private Dropdown _sceneDropdown;
+            [SerializeField]
+            private Button _createRoomButton;
+            [SerializeField]
+            private Text _roomCreationErrorText;
 
             public int MaxPlayersPerTeam
             {
@@ -343,16 +371,25 @@ namespace JU.TPS.Netcode
         private bool _isJoiningRoom;
 
         [Space]
-        [SerializeField] private CanvasGroup _screenInteraction;
-        [SerializeField] private GameObject _loadingScreen;
+        [SerializeField]
+        private CanvasGroup _screenInteraction;
+        [SerializeField]
+        private GameObject _loadingScreen;
 
-        [SerializeField] private PlayerSettings[] _players;
-        [SerializeField] private SceneSettings[] _scenes;
-        [SerializeField] private UiPlayerSettings _uiPlayerSettings;
-        [SerializeField] private UiRandomMatchSettings _uiRandomMatchSettings;
-        [SerializeField] private UiRoomSelectionSettings _uiRoomSelectionSettings;
-        [SerializeField] private UiConnectionScreenSetting _uiConnectionScreen;
-        [SerializeField] private UiCreateRoomSettings _uiCreateRoomSettings;
+        [SerializeField]
+        private PlayerSettings[] _players;
+        [SerializeField]
+        private SceneSettings[] _scenes;
+        [SerializeField]
+        private UiPlayerSettings _uiPlayerSettings;
+        [SerializeField]
+        private UiRandomMatchSettings _uiRandomMatchSettings;
+        [SerializeField]
+        private UiRoomSelectionSettings _uiRoomSelectionSettings;
+        [SerializeField]
+        private UiConnectionScreenSetting _uiConnectionScreen;
+        [SerializeField]
+        private UiCreateRoomSettings _uiCreateRoomSettings;
 
         public int SelectedPlayerIndex { get; private set; }
 
@@ -596,18 +633,18 @@ namespace JU.TPS.Netcode
                         anonymousRoom: true
                     );
                 }
-                catch (SessionException e)
+                catch (Exception e)
                 {
                     if (failedToConnectText != null)
                     {
                         failedToConnectText.gameObject.SetActive(true);
-                        if (e.Error == SessionError.InvalidPlayerName)
+                        if (e is SessionException sessionException && sessionException.Error == SessionError.InvalidPlayerName)
                         {
                             failedToConnectText.text = "Invalid player name.";
                         }
                         else
                         {
-                            failedToConnectText.text = $"Failed to connect, code {e.Error}: {e.Message}";
+                            failedToConnectText.text = $"Failed to connect: {e.Message}";
                         }
                     }
                     else
@@ -736,16 +773,12 @@ namespace JU.TPS.Netcode
                             startScene: startScene,
                             playerPrefab: SelectedPlayer.Prefab
                         ),
-                        anonymousRoom: true
+                        anonymousRoom: false
                     );
                 }
-                catch (SessionException)
+                catch (Exception exception)
                 {
-                    throw;
-                }
-                catch (LobbyServiceException)
-                {
-                    throw;
+                    failedToConnectText.text = $"Failed to join room: {exception.Message}";
                 }
                 finally
                 {
@@ -792,7 +825,7 @@ namespace JU.TPS.Netcode
             {
                 sceneDropdown.ClearOptions();
                 List<string> sceneNames = new();
-                foreach (var scene in _scenes)
+                foreach (SceneSettings scene in _scenes)
                 {
                     sceneNames.Add(scene.Name);
                 }
@@ -855,21 +888,6 @@ namespace JU.TPS.Netcode
                         return;
                     }
 
-                    bool roomExists = await JUNetcodeMatchManagerBase.RoomExist(UiCreateRoom.RoomName);
-                    if (roomExists)
-                    {
-                        if (roomCreationErrorText != null)
-                        {
-                            roomCreationErrorText.text = "A room with this name already exists.";
-                            roomCreationErrorText.gameObject.SetActive(true);
-                        }
-
-                        return;
-                    }
-
-                    string selectedScene = _scenes[UiCreateRoom.SelectedScene].SceneName;
-                    string selectedMap = _scenes[UiCreateRoom.SelectedScene].Name;
-
                     try
                     {
                         _isJoiningRoom = true;
@@ -879,6 +897,13 @@ namespace JU.TPS.Netcode
                         }
 
                         createRoomButton.interactable = false;
+                        if (await JUNetcodeMatchManagerBase.RoomExist(UiCreateRoom.RoomName))
+                        {
+                            throw new InvalidOperationException("A room with this name already exists.");
+                        }
+
+                        string selectedScene = _scenes[UiCreateRoom.SelectedScene].SceneName;
+                        string selectedMap = _scenes[UiCreateRoom.SelectedScene].Name;
                         await JoinOrCreateRoom(
                             matchSettings: new(
                                 sessionName: UiCreateRoom.RoomName,
@@ -899,10 +924,15 @@ namespace JU.TPS.Netcode
                             roomCreationErrorText.text = $"Failed to create or join room: {ex.Message}";
                             roomCreationErrorText.gameObject.SetActive(true);
 
-                            if (_screenInteraction != null)
-                            {
-                                _screenInteraction.interactable = true;
-                            }
+                        }
+                        else
+                        {
+                            Debug.LogException(ex);
+                        }
+
+                        if (_screenInteraction != null)
+                        {
+                            _screenInteraction.interactable = true;
                         }
                     }
                     finally

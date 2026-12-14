@@ -66,6 +66,9 @@ namespace JU.TPS.Netcode.Matchs
                 get => _playerPrefab ?? _debugPlayerPrefab;
             }
 
+            /// <summary>
+            /// Creates the settings for a team deathmatch session.
+            /// </summary>
             public MatchSettings(
                 string sessionName,
                 string playerName,
@@ -85,6 +88,9 @@ namespace JU.TPS.Netcode.Matchs
             }
         }
 
+        /// <summary>
+        /// Spawn locations available to players in this match.
+        /// </summary>
         public Transform[] SpawnPoints;
 
         protected override void Reset()

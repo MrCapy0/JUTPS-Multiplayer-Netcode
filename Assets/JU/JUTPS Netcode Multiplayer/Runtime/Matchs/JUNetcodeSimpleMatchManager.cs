@@ -26,8 +26,10 @@ namespace JU.TPS.Netcode
             private NetworkObject _playerPrefab;
 
             [Space]
-            [SerializeField] private int _maxPlayers;
-            [SerializeField] private NetworkObject _debugPlayerPrefab;
+            [SerializeField]
+            private int _maxPlayers;
+            [SerializeField]
+            private NetworkObject _debugPlayerPrefab;
 
             /// <inheritdoc/>
             public override string MapName
@@ -71,6 +73,9 @@ namespace JU.TPS.Netcode
             }
         }
 
+        /// <summary>
+        /// Spawn locations available to players in this match.
+        /// </summary>
         public Transform[] SpawnPoints;
 
         protected override void Reset()
