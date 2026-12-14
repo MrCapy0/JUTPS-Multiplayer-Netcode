@@ -1,6 +1,9 @@
 using System;
+using System.Threading.Tasks;
+using Unity.Netcode;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
+using Unity.Services.Lobbies;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -12,33 +15,97 @@ namespace JU.TPS.Netcode
     /// </summary>
     public class JUNetcodeStartRandomRoom : MonoBehaviour
     {
+        [System.Serializable]
+        public struct Player
+        {
+            public string Name;
+            public NetworkObject Prefab;
+        }
+
+        [SerializeField] private Player[] _players;
+
         [Header("Lobby Settings")]
         [Tooltip("Name of the scene loaded when the match starts.")]
         [SerializeField] private string _gameScene;
-        [Tooltip("Identifier of the lobby used to find or create a room.")]
-        [SerializeField] private string _lobbyId;
+
         [Tooltip("Maximum number of players allowed in the room.")]
+
         [Range(2, 100)]
         [SerializeField] private int _maxPlayers;
 
         [Header("UI")]
         [Tooltip("Input field where the player types their name.")]
         [SerializeField] private InputField _playerNameText;
+
+        [Tooltip("Button that switches to the next player.")]
+        [SerializeField] private Button _nextPlayerButton;
+
+        [Tooltip("Button that switches to the previous player.")]
+        [SerializeField] private Button _previousPlayerButton;
+
+        [Tooltip("Label that displays the player's name.")]
+        [SerializeField] private Text _playerNameTextLabel;
+
         [Tooltip("Button that starts the matchmaking.")]
         [SerializeField] private Button _startButton;
+
         [Tooltip("Text used to display warnings to the player.")]
         [SerializeField] private Text _warningText;
+
+        public int SelectedPlayerIndex { get; set; }
+
+        public string PlayerName
+        {
+            get => _playerNameText.text.Trim();
+        }
+
+        public bool PlayerHasValidName
+        {
+            get => string.IsNullOrEmpty(PlayerName) == false;
+        }
+
+        public int MaxPlayers
+        {
+            get => _maxPlayers;
+        }
 
         private void Reset()
         {
             _maxPlayers = 2;
-            _lobbyId = Guid.NewGuid().ToString(); // Each project should have a unique lobby name by default.
         }
 
         private void Awake()
         {
             _warningText.text = string.Empty;
             _startButton.onClick.AddListener(OnClickStartButton);
+
+            UpdateSelectedPlayer();
+
+            if (_nextPlayerButton != null)
+            {
+                _nextPlayerButton.onClick.AddListener(() =>
+                {
+                    SelectedPlayerIndex += 1;
+                    if (SelectedPlayerIndex >= _players.Length)
+                    {
+                        SelectedPlayerIndex = 0;
+                    }
+                    UpdateSelectedPlayer();
+                });
+            }
+
+            if (_previousPlayerButton != null)
+            {
+                _previousPlayerButton.onClick.AddListener(() =>
+                {
+                    SelectedPlayerIndex -= 1;
+                    if (SelectedPlayerIndex < 0)
+                    {
+                        SelectedPlayerIndex = _players.Length - 1;
+                    }
+                    UpdateSelectedPlayer();
+                });
+            }
         }
 
         private async void Start()
@@ -107,17 +174,55 @@ namespace JU.TPS.Netcode
             CreateOrJoinRandomRoom();
         }
 
-        private void CreateOrJoinRandomRoom()
+        private async void CreateOrJoinRandomRoom()
         {
             if (JUNetcodeSimpleMatchManager.CanCreateOrJoinMatch == false)
             {
                 return;
             }
 
-            JUNetcodeSimpleMatchManager.StartMatchSettings = new JUNetcodeSimpleMatchManager.MatchSettings(_lobbyId, _playerNameText.text.Trim(), _maxPlayers);
+            JUNetcodeSimpleMatchManager.StartMatchSettings = new JUNetcodeSimpleMatchManager.MatchSettings(
+                sessionName: null, // Will be generated automatically by the match manager.
+                playerName: PlayerName,
+                maxPlayers: MaxPlayers,
+                mapName: "Map 1",
+                startScene: _gameScene,
+                playerPrefab: _players[SelectedPlayerIndex].Prefab
+            );
 
-            // The NetworkManager lives in the game scene, so it must be loaded before the session starts.
-            SceneManager.LoadSceneAsync(_gameScene, LoadSceneMode.Single);
+            try
+            {
+                await JUNetcodeSimpleMatchManager.CreateOrJoinRoom(anonymousRoom: true);
+
+                NetworkManager networkManager = NetworkManager.Singleton;
+
+                // The multiplayer session starts the NetworkManager (host or client) by itself.
+                while (networkManager.IsListening == false)
+                {
+                    await Task.Yield();
+                }
+
+                // Only the host loads the scene; clients are synchronized by Netcode once connected.
+                if (networkManager.IsServer == true)
+                {
+                    SceneEventProgressStatus status = networkManager.SceneManager.LoadScene(_gameScene, LoadSceneMode.Single);
+                    if (status != SceneEventProgressStatus.Started)
+                    {
+                        Debug.LogError($"Failed to start loading scene {_gameScene}. Error status: {status}");
+                    }
+                }
+            }
+            catch (LobbyServiceException e)
+            {
+                _startButton.interactable = true;
+                _warningText.text = $"Error creating or joining room: {e.ErrorCode} {e.Message}";
+            }
+            catch (Exception e)
+            {
+                _startButton.interactable = true;
+                _warningText.text = $"Error creating or joining room: {e.Message}";
+                return;
+            }
         }
 
         private void ShowWarning(string message)
@@ -125,6 +230,14 @@ namespace JU.TPS.Netcode
             if (_warningText != null)
             {
                 _warningText.text = message;
+            }
+        }
+
+        private void UpdateSelectedPlayer()
+        {
+            if (_playerNameTextLabel != null)
+            {
+                _playerNameTextLabel.text = _players[SelectedPlayerIndex].Name;
             }
         }
     }

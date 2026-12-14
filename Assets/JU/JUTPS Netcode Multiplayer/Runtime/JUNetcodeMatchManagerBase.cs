@@ -91,6 +91,17 @@ namespace JU.TPS.Netcode
             }
         }
 
+        /// <summary>
+        /// Player prefab to be used for this match.
+        /// </summary>
+        public virtual NetworkObject PlayerPrefab
+        {
+            get
+            {
+                throw new Exception($"Missing 'get' implementation for {nameof(PlayerPrefab)} on {GetType().Name}");
+            }
+        }
+
         /// <param name="roomName">Initial value of <see cref="RoomName"/>.</param>
         /// <param name="playerName">Initial value of <see cref="PlayerName"/>.</param>
         /// <param name="sessionPassword">Initial value of <see cref="RoomPassword"/>.</param>
@@ -593,17 +604,15 @@ namespace JU.TPS.Netcode
         protected readonly static char[] _invalidRoomNameChars = new char[] { ' ', '\t', '\n', '\r' };
 
         public const int MinRoomPasswordLength = 8;
-
         public const int MaxRoomPasswordLength = 32;
 
         private static bool _setupQuitApplicationDone;
         private static bool _setupExitPlayModeDone;
 
-        private static JUNetcodeMatchManagerBase _rawInstance;
-        private bool _isPlayerSpawnConfigured;
-        private bool _isLocalPlayerSpawned;
         private static bool _isLeavingRoom;
         private static float _lastRoomSearchTime;
+        private static JUNetcodeMatchManagerBase _rawInstance;
+        protected static Task<Exception> PendingRoomOperation { get; set; }
 
         private readonly static string _roomPropertyStartScene = "startScene";
         private readonly static string _roomPropertyMapName = "mapName";
@@ -641,7 +650,7 @@ namespace JU.TPS.Netcode
         /// <summary>
         /// Room the local player is in, or null.
         /// </summary>
-        public static ISession CurrentRoom { get; private set; }
+        public static ISession CurrentRoom { get; internal set; }
 
         /// <summary>
         /// Local player properties.
@@ -771,9 +780,7 @@ namespace JU.TPS.Netcode
                 _rawInstance = this;
             }
 
-            Debug.Assert(_rawInstance == this, $"Another Match Manager ({_rawInstance.name} of type {_rawInstance.GetType().Name}) already exists. Multiple instances are not allowed.");
-
-            ConfigureConnectionApproval();
+            Debug.Assert(_rawInstance == this, $"Another Match Manager ({_rawInstance.name}) already exists. Multiple instances are not allowed.");
 
             JUPlayerPropertiesBase.SubscribeOnPlayerSpawned(OnPlayerSpawned);
             JUPlayerPropertiesBase.SubscribeOnPlayerDespawned(OnPlayerDespawned);
@@ -786,11 +793,6 @@ namespace JU.TPS.Netcode
             Application.wantsToQuit -= TryQuit;
 
             base.OnDestroy();
-
-            if (NetworkManager.Singleton != null)
-            {
-                NetworkManager.Singleton.OnClientConnectedCallback -= SpawnPlayerOnConnected;
-            }
 
             JUPlayerPropertiesBase.UnsubscribeOnPlayerSpawned(OnPlayerSpawned);
             JUPlayerPropertiesBase.UnsubscribeOnPlayerDespawned(OnPlayerDespawned);
@@ -811,18 +813,6 @@ namespace JU.TPS.Netcode
         protected virtual void Start()
         {
             ThrowIfNetworkManagerMissing();
-            if (_isPlayerSpawnConfigured == false)
-            {
-                ConfigureConnectionApproval();
-            }
-
-            NetworkManager networkManager = NetworkManager.Singleton;
-            networkManager.OnClientConnectedCallback += SpawnPlayerOnConnected;
-
-            if (networkManager.IsConnectedClient)
-            {
-                SpawnPlayerOnConnected(networkManager.LocalClientId);
-            }
         }
 
         protected virtual void Update()
@@ -867,98 +857,6 @@ namespace JU.TPS.Netcode
             }
         }
 
-        /// <summary>
-        /// Configures network connection approval and player spawning.
-        /// </summary>
-        /// <exception cref="InvalidOperationException">The network manager is already listening.</exception>
-        private void ConfigureConnectionApproval()
-        {
-            NetworkManager networkManager = NetworkManager.Singleton;
-            if (networkManager == null)
-            {
-                return;
-            }
-
-            if (networkManager.IsListening)
-            {
-                throw new InvalidOperationException("The match manager must configure player spawning before the NetworkManager starts.");
-            }
-
-            if (networkManager.NetworkConfig.NetworkTopology == NetworkTopologyTypes.DistributedAuthority)
-            {
-                networkManager.NetworkConfig.AutoSpawnPlayerPrefabClientSide = false;
-                _isPlayerSpawnConfigured = true;
-                return;
-            }
-
-            networkManager.NetworkConfig.ConnectionApproval = true;
-            networkManager.ConnectionApprovalCallback = OnServerConnectionApproval;
-            _isPlayerSpawnConfigured = true;
-        }
-
-        private void OnServerConnectionApproval(
-            NetworkManager.ConnectionApprovalRequest request,
-            NetworkManager.ConnectionApprovalResponse response
-        )
-        {
-            // If network topology is distributed authority, the server does not approve connections here.
-            // In that case, we simply return without approving the connection.
-            // The player is spawned by the client on SpawnPlayerOnConnected if authority is distributed.
-            if (NetworkManager.Singleton.NetworkConfig.NetworkTopology == NetworkTopologyTypes.DistributedAuthority)
-            {
-                return;
-            }
-
-            response.Approved = true;
-            response.CreatePlayerObject = true;
-
-            (Vector3 position, Quaternion rotation) spawn = GenerateSpawnPosition(request.ClientNetworkId);
-            response.Position = spawn.position;
-            response.Rotation = spawn.rotation;
-        }
-
-        /// <summary>
-        /// Spawns the local player when the local client connects in distributed-authority mode.
-        /// </summary>
-        /// <param name="clientId">The ID of the connected client.</param>
-        /// <exception cref="Exception">The configured player prefab is missing a <see cref="NetworkObject"/> or <see cref="JUPlayerPropertiesBase"/> component.</exception>
-        private void SpawnPlayerOnConnected(ulong clientId)
-        {
-            NetworkManager networkManager = NetworkManager.Singleton;
-            if (networkManager == null || networkManager.LocalClient == null)
-            {
-                return;
-            }
-
-            // Client-server spawns the player during connection approval. Only distributed authority spawns it here.
-            if (networkManager.NetworkConfig.NetworkTopology != NetworkTopologyTypes.DistributedAuthority)
-            {
-                return;
-            }
-
-            // The callback also fires for other clients, and Start() may replay it for the local client.
-            if (clientId != networkManager.LocalClientId || _isLocalPlayerSpawned || networkManager.LocalClient.PlayerObject != null)
-            {
-                return;
-            }
-
-            GameObject playerPrefab = networkManager.NetworkConfig.PlayerPrefab;
-            if (playerPrefab == null || playerPrefab.TryGetComponent(out NetworkObject _) == false)
-            {
-                throw new Exception($"A player prefab with a {nameof(NetworkObject)} component must be assigned in the {nameof(NetworkManager)}.");
-            }
-
-            if (playerPrefab.TryGetComponent(out JUPlayerPropertiesBase _) == false)
-            {
-                throw new Exception($"A player prefab with a {nameof(JUPlayerPropertiesBase)} component must be assigned in the {nameof(NetworkManager)}.");
-            }
-
-            (Vector3 position, Quaternion rotation) spawn = GenerateSpawnPosition(clientId);
-            GameObject player = Instantiate(playerPrefab, spawn.position, spawn.rotation);
-            player.GetComponent<NetworkObject>().SpawnAsPlayerObject(clientId);
-            _isLocalPlayerSpawned = true;
-        }
-
         private void OnPlayerSpawned(JUPlayerPropertiesBase playerProperties)
         {
             if (playerProperties.IsLocalPlayer == true)
@@ -972,6 +870,23 @@ namespace JU.TPS.Netcode
             if (playerProperties.IsLocalPlayer == true)
             {
                 RawLocalPlayer = null;
+            }
+        }
+
+        public static async Task Configure()
+        {
+            while (NetworkManager.Singleton == null)
+            {
+                await Task.Yield(); // Wait for the next frame before checking again.
+            }
+
+            NetworkManager networkManager = NetworkManager.Singleton;
+
+            // The player is spawned by the match manager in the game scene, not during connection approval.
+            networkManager.NetworkConfig.AutoSpawnPlayerPrefabClientSide = false;
+            if (networkManager.IsListening == false)
+            {
+                networkManager.NetworkConfig.PlayerPrefab = null;
             }
         }
 
@@ -1129,9 +1044,9 @@ namespace JU.TPS.Netcode
             if (anonymousRoomsFilter != AnonymousRoomsFilter.None)
             {
                 filterOptions.Add(new FilterOption(
-                    field: FilterField.NumberIndex1,
+                    field: FilterField.StringIndex3,
                     operation: FilterOperation.Equal,
-                    value: anonymousRoomsFilter == AnonymousRoomsFilter.OnlyAnonymous ? "1" : "0"
+                    value: (anonymousRoomsFilter == AnonymousRoomsFilter.OnlyAnonymous).ToString()
                 ));
             }
 
@@ -1172,6 +1087,70 @@ namespace JU.TPS.Netcode
             QuerySessionsResults result = await MultiplayerService.Instance.QuerySessionsAsync(queryOptions);
             _lastRoomSearchTime = Time.unscaledTime;
             return result.Sessions;
+        }
+
+        /// <summary>
+        /// Validates the session information against the provided parameters.
+        /// Will assert in the editor or development build if any of the session properties do not match the expected values.
+        /// </summary>
+        /// <param name="session"></param>
+        /// <param name="mapName"></param>
+        /// <param name="startScene"></param>
+        /// <param name="matchType"></param>
+        /// <param name="isAnonymousRoom"></param>
+        /// <param name="maxPlayers"></param>
+        public static void AssertSession(ISessionInfo session, string mapName, string startScene, string matchType, bool isAnonymousRoom, int maxPlayers)
+        {
+            bool SessionPropertyMatches(ISessionInfo session, string key, string expectedValue)
+            {
+                if (session == null || session.Properties == null
+                    || !session.Properties.TryGetValue(key, out SessionProperty property) || property == null)
+                {
+                    return string.IsNullOrEmpty(expectedValue);
+                }
+
+                return property.Value == expectedValue;
+            }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Debug.Assert(SessionPropertyMatches(session, _roomPropertyMapName, mapName), $"Session {session.Name} has map name {session.Properties[_roomPropertyMapName].Value}, expected {mapName}");
+            Debug.Assert(SessionPropertyMatches(session, _roomPropertyStartScene, startScene), $"Session {session.Name} has start scene {session.Properties[_roomPropertyStartScene].Value}, expected {startScene}");
+            Debug.Assert(SessionPropertyMatches(session, _roomPropertyMatchType, matchType), $"Session {session.Name} has match type {session.Properties[_roomPropertyMatchType].Value}, expected {matchType}");
+            Debug.Assert(SessionPropertyMatches(session, _roomPropertyIsAnonymous, isAnonymousRoom.ToString()), $"Session {session.Name} has is anonymous {session.Properties[_roomPropertyIsAnonymous].Value}, expected {isAnonymousRoom.ToString()}");
+            Debug.Assert(session.MaxPlayers == maxPlayers, $"Session {session.Name} has max players {session.MaxPlayers}, expected {maxPlayers}");
+#endif
+        }
+
+        /// <summary>
+        /// Validates the session information against the provided parameters.
+        /// Will assert in the editor or development build if any of the session properties do not match the expected values.
+        /// </summary>
+        /// <param name="session"></param>
+        /// <param name="mapName"></param>
+        /// <param name="startScene"></param>
+        /// <param name="matchType"></param>
+        /// <param name="isAnonymousRoom"></param>
+        /// <param name="maxPlayers"></param>
+        public static void AssertSession(ISession session, string mapName, string startScene, string matchType, bool isAnonymousRoom, int maxPlayers)
+        {
+            bool SessionPropertyMatches(ISession session, string key, string expectedValue)
+            {
+                if (session == null || session.Properties == null
+                    || !session.Properties.TryGetValue(key, out SessionProperty property) || property == null)
+                {
+                    return string.IsNullOrEmpty(expectedValue);
+                }
+
+                return property.Value == expectedValue;
+            }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Debug.Assert(SessionPropertyMatches(session, _roomPropertyMapName, mapName), $"Session {session.Name} has map name {session.Properties[_roomPropertyMapName].Value}, expected {mapName}");
+            Debug.Assert(SessionPropertyMatches(session, _roomPropertyStartScene, startScene), $"Session {session.Name} has start scene {session.Properties[_roomPropertyStartScene].Value}, expected {startScene}");
+            Debug.Assert(SessionPropertyMatches(session, _roomPropertyMatchType, matchType), $"Session {session.Name} has match type {session.Properties[_roomPropertyMatchType].Value}, expected {matchType}");
+            Debug.Assert(SessionPropertyMatches(session, _roomPropertyIsAnonymous, isAnonymousRoom.ToString()), $"Session {session.Name} has is anonymous {session.Properties[_roomPropertyIsAnonymous].Value}, expected {isAnonymousRoom.ToString()}");
+            Debug.Assert(session.MaxPlayers == maxPlayers, $"Session {session.Name} has max players {session.MaxPlayers}, expected {maxPlayers}");
+#endif
         }
 
         /// <summary>
@@ -1479,6 +1458,60 @@ namespace JU.TPS.Netcode
         }
 
         /// <summary>
+        /// Returns true if the room is anonymous, false otherwise.
+        /// </summary>
+        /// <param name="session"></param>
+        /// <returns></returns>
+        public static bool GetIsAnonymousRoom(ISession session)
+        {
+            if (session == null)
+            {
+                return false;
+            }
+
+            if (session.Properties == null)
+            {
+                return false;
+            }
+
+            if (session.Properties.TryGetValue(_roomPropertyIsAnonymous, out SessionProperty isAnonymousRoomProperty))
+            {
+                if (bool.TryParse(isAnonymousRoomProperty.Value.ToString(), out bool isAnonymousRoom))
+                {
+                    return isAnonymousRoom;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Returns true if the room is anonymous, false otherwise.
+        /// </summary>
+        /// <param name="sessionInfo"></param>
+        /// <returns></returns>
+        public static bool GetIsAnonymousRoom(ISessionInfo sessionInfo)
+        {
+            if (sessionInfo == null)
+            {
+                return false;
+            }
+
+            if (sessionInfo.Properties == null)
+            {
+                return false;
+            }
+
+            if (sessionInfo.Properties.TryGetValue(_roomPropertyIsAnonymous, out SessionProperty isAnonymousRoomProperty))
+            {
+                if (bool.TryParse(isAnonymousRoomProperty.Value.ToString(), out bool isAnonymousRoom))
+                {
+                    return isAnonymousRoom;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Creates or joins a room, then raises <see cref="JoinRoom"/>. Does not start the match, just confirm player presence.
         /// </summary>
         /// <param name="roomName">Name of the room. Invalid characters are replaced.</param>
@@ -1503,12 +1536,12 @@ namespace JU.TPS.Netcode
             Debug.Assert(roomName != null, "room name must not be null.");
             Debug.Assert(maxPlayers > 0, "max players must be greater than zero.");
 
-            roomName = ValidateRoomName(roomName);
             if (CurrentRoom != null)
             {
                 throw new LobbyServiceException(LobbyExceptionReason.AlreadySubscribedToLobby, "Already in a room.");
             }
 
+            roomName = ValidateRoomName(roomName);
             SetupIfNeeded();
 
             if (roomPassword != null)
@@ -1544,12 +1577,6 @@ namespace JU.TPS.Netcode
                 }
             }
 
-            _roomProperties[_roomPropertyIsAnonymous] = new(
-                value: (isAnonymousRoom == true ? 1 : 0).ToString(),
-                visibility: VisibilityPropertyOptions.Public,
-                index: PropertyIndex.Number1
-            );
-
             if (string.IsNullOrEmpty(mapName) == false)
             {
                 _roomProperties[_roomPropertyMapName] = new(
@@ -1568,6 +1595,12 @@ namespace JU.TPS.Netcode
                 );
             }
 
+            _roomProperties[_roomPropertyIsAnonymous] = new(
+                value: isAnonymousRoom.ToString(),
+                visibility: VisibilityPropertyOptions.Public,
+                index: PropertyIndex.String3
+            );
+
             SessionOptions sessionOptions = new SessionOptions
             {
                 Name = roomName,
@@ -1579,43 +1612,49 @@ namespace JU.TPS.Netcode
             }.WithRelayNetwork();
 
             string roomId = ValidateRoomId(roomName);
-            ISession session = await MultiplayerService.Instance.CreateOrJoinSessionAsync(roomId, sessionOptions);
-            bool sessionSettingsMatch =
-                session.MaxPlayers == maxPlayers
-                && session.HasPassword == (roomPassword != null)
-                && SessionPropertyMatches(session, _roomPropertyMapName, mapName)
-                && SessionPropertyMatches(session, _roomPropertyStartScene, startScene)
-                && SessionPropertyMatches(session, _roomPropertyMatchType, matchType)
-                && SessionPropertyMatches(session, _roomPropertyIsAnonymous, isAnonymousRoom ? "1" : "0");
 
-            if (!sessionSettingsMatch)
+            // A previous attempt may have joined the session and failed afterwards (e.g. while starting the NetworkManager),
+            // leaving the player as a member of it. Reuse it instead of joining again.
+            if (MultiplayerService.Instance.Sessions.TryGetValue(roomId, out ISession existingSession))
             {
-                await session.LeaveAsync();
-                throw CreateRoomSettingsMismatchException(session.Name, "one or more room settings");
+                CurrentRoom = existingSession;
+            }
+            else
+            {
+                try
+                {
+                    CurrentRoom = await MultiplayerService.Instance.CreateOrJoinSessionAsync(roomId, sessionOptions);
+                }
+                catch (Exception)
+                {
+                    // The session may have been joined before the failure; leave it so the next attempt starts clean.
+                    if (MultiplayerService.Instance.Sessions.TryGetValue(roomId, out ISession failedSession))
+                    {
+                        try
+                        {
+                            await failedSession.LeaveAsync();
+                        }
+                        catch (Exception)
+                        {
+                            // Nothing else can be done if leaving also fails.
+                        }
+                    }
+
+                    throw;
+                }
             }
 
-            CurrentRoom = session;
+            AssertSession(
+                session: CurrentRoom,
+                mapName: mapName,
+                startScene: startScene,
+                matchType: matchType,
+                isAnonymousRoom: isAnonymousRoom,
+                maxPlayers: maxPlayers
+            );
+
             JoinRoom?.Invoke(CurrentRoom);
             return CurrentRoom;
-        }
-
-        private static bool SessionPropertyMatches(ISession session, string key, string expectedValue)
-        {
-            if (session == null || session.Properties == null
-                || !session.Properties.TryGetValue(key, out SessionProperty property) || property == null)
-            {
-                return string.IsNullOrEmpty(expectedValue);
-            }
-
-            return property.Value == expectedValue;
-        }
-
-        protected static LobbyServiceException CreateRoomSettingsMismatchException(string roomName, string setting)
-        {
-            return new LobbyServiceException(
-                LobbyExceptionReason.LobbyConflict,
-                $"A room named '{roomName}' already exists, but its {setting} does not match the requested settings. Use a different room name to create a new room."
-            );
         }
 
         /// <summary>
@@ -1632,6 +1671,16 @@ namespace JU.TPS.Netcode
 
             LocalPlayerRespawnTriggered = true;
             return true;
+        }
+
+        /// <summary>
+        /// Generates a deterministic seed based on the client ID.
+        /// </summary>
+        /// <param name="clientId"></param>
+        /// <returns></returns>
+        public static int GetClientSeed(ulong clientId)
+        {
+            return unchecked((int)(clientId ^ (clientId >> 32) ^ 99UL));
         }
 
         /// <summary>
@@ -1726,6 +1775,14 @@ namespace JU.TPS.Netcode
                 throw new InvalidOperationException($"{nameof(NetworkManager)} is missing on this scene.");
             }
         }
+
+        protected static void ThrowIfNotInRoom()
+        {
+            if (CurrentRoom == null)
+            {
+                throw new LobbyServiceException(LobbyExceptionReason.LobbyNotFound, "Not currently in a room.");
+            }
+        }
     }
 
     /// <summary>
@@ -1803,7 +1860,7 @@ namespace JU.TPS.Netcode
         }
 
         /// <summary>
-        /// Whether services are ready and no session is active.
+        /// Whether services are ready and no session is active or being joined.
         /// </summary>
         public static bool CanCreateOrJoinMatch
         {
@@ -1814,7 +1871,7 @@ namespace JU.TPS.Netcode
                     return false;
                 }
 
-                if (Instance != null && CurrentRoom != null)
+                if (PendingRoomOperation != null || (Instance != null && CurrentRoom != null))
                 {
                     return false;
                 }
@@ -2066,6 +2123,39 @@ namespace JU.TPS.Netcode
         {
             ThrowIfMatchSettingsInvalid(matchSettings);
 
+            await Configure();
+
+            Task<Exception> pendingRoomOperation = PendingRoomOperation;
+            if (pendingRoomOperation != null)
+            {
+                Exception error = await pendingRoomOperation;
+                if (error != null)
+                {
+                    throw new InvalidOperationException("The pending room operation failed before the match could start.", error);
+                }
+
+                if (this == null || isActiveAndEnabled == false)
+                {
+                    return;
+                }
+
+                if (CurrentRoom == null)
+                {
+                    throw new InvalidOperationException("The room is no longer available after the pending room operation completed.");
+                }
+            }
+
+            if (CurrentRoom == null && MultiplayerService.Instance.Sessions.Count > 0)
+            {
+                // Attempt to reuse an existing session if available.
+                foreach (var session in MultiplayerService.Instance.Sessions.Values)
+                {
+                    Debug.Log($"Reusing existing session with ID: {session.Id}");
+                    CurrentRoom = session;
+                    break;
+                }
+            }
+
             if (CurrentRoom == null)
             {
                 await CreateOrJoinRoom(matchSettings, anonymousRoom: false);
@@ -2073,7 +2163,7 @@ namespace JU.TPS.Netcode
             else
             {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (GetRoomName(CurrentRoom) != matchSettings.RoomName)
+                if (GetIsAnonymousRoom(CurrentRoom) == false && GetRoomName(CurrentRoom) != matchSettings.RoomName)
                 {
                     throw new LobbyServiceException(LobbyExceptionReason.LobbyConflict, $"The current room {CurrentRoom.Id} has a different room name than {typeof(TMatchSettings).Name}.{nameof(StartMatchSettings.RoomName)}.");
                 }
@@ -2095,6 +2185,8 @@ namespace JU.TPS.Netcode
                 }
 #endif
             }
+
+            await SpawnLocalPlayer(matchSettings);
         }
 
         /// <summary>
@@ -2112,168 +2204,184 @@ namespace JU.TPS.Netcode
 
         private async static Task<ISession> CreateOrJoinRoom(TMatchSettings matchSettings, bool anonymousRoom)
         {
-            if (IsConnectedAndAuthenticated == false)
+            if (PendingRoomOperation != null)
             {
-                throw new LobbyServiceException(LobbyExceptionReason.NetworkError, "Not connected and authenticated.");
+                throw new LobbyServiceException(LobbyExceptionReason.AlreadySubscribedToLobby, "A room operation is already in progress.");
             }
 
-            ThrowIfAlreadyOnRoom();
-            ThrowIfMatchSettingsInvalid(matchSettings);
-            ThrowIfNetworkManagerMissing();
-
-            while (IsConnecting)
+            var completion = new TaskCompletionSource<Exception>();
+            PendingRoomOperation = completion.Task;
+            Exception error = null;
+            try
             {
-                await Task.Delay(100);
-            }
-
-            // Wait until we can search for rooms.
-            float startTime = Time.unscaledTime;
-            float timeout = 5;
-            while (CanSearchRooms == false)
-            {
-                if (Time.unscaledTime - startTime >= timeout)
+                if (IsConnectedAndAuthenticated == false)
                 {
-                    throw new TimeoutException("Timeout while waiting to be able to find rooms.");
+                    throw new LobbyServiceException(LobbyExceptionReason.NetworkError, "Not connected and authenticated.");
                 }
 
-                await Task.Delay(100);
-            }
-
-            ISessionInfo sessionInfo = null;
-            if (anonymousRoom)
-            {
-                IEnumerable<ISessionInfo> sessionsFound = await FindRooms(
-                    page: 0,
-                    pageSize: 50,
-                    roomNameFilter: null,
-                    excludeFullRooms: true,
-                    passwordFilter: PasswordFilter.WithoutPassword,
-                    anonymousRoomsFilter: AnonymousRoomsFilter.OnlyAnonymous,
-                    mapFilter: matchSettings.MapName,
-                    matchType: MatchType,
-                    lockedFilter: LockedFilter.OnlyUnlocked
-                );
-
-                foreach (ISessionInfo s in sessionsFound)
+                if (anonymousRoom == true)
                 {
-                    if (s.MaxPlayers == matchSettings.MatchMaxPlayers)
+                    matchSettings.RoomPassword = null;
+                }
+
+                ThrowIfAlreadyOnRoom();
+                ThrowIfMatchSettingsInvalid(matchSettings);
+                ThrowIfNetworkManagerMissing();
+                await Configure();
+
+                while (IsConnecting)
+                {
+                    await Task.Delay(100);
+                }
+
+                // Wait until we can search for rooms.
+                float startTime = Time.unscaledTime;
+                float timeout = 5;
+                while (CanSearchRooms == false)
+                {
+                    if (Time.unscaledTime - startTime >= timeout)
                     {
-                        sessionInfo = s;
-                        break;
+                        throw new TimeoutException("Timeout while waiting to be able to find rooms.");
                     }
-                }
-            }
-            else
-            {
-                IEnumerable<ISessionInfo> sessionsFound = await FindRooms(
-                    page: 0,
-                    pageSize: 1, // Only need the first room,
-                    roomNameFilter: matchSettings.RoomName,
-                    passwordFilter: PasswordFilter.None,
-                    anonymousRoomsFilter: AnonymousRoomsFilter.ExcludeAnonymous,
-                    excludeFullRooms: false,
-                    mapFilter: string.Empty,
-                    matchType: string.Empty,
-                    lockedFilter: LockedFilter.None
-                );
 
-                if (sessionsFound.Any())
-                {
-                    sessionInfo = sessionsFound.First();
+                    await Task.Delay(100);
                 }
-            }
-            
-            // A room was found, check if is valid.
-            if (IsValid(sessionInfo) == true)
-            {
+
+                ISessionInfo sessionInfo = null;
                 if (anonymousRoom)
                 {
-                    matchSettings.RoomName = sessionInfo.Id;
+                    IEnumerable<ISessionInfo> sessionsFound = await FindRooms(
+                        page: 0,
+                        pageSize: 50,
+                        roomNameFilter: null,
+                        excludeFullRooms: true,
+                        passwordFilter: PasswordFilter.WithoutPassword,
+                        anonymousRoomsFilter: AnonymousRoomsFilter.OnlyAnonymous,
+                        mapFilter: matchSettings.MapName,
+                        matchType: MatchType,
+                        lockedFilter: LockedFilter.OnlyUnlocked
+                    );
 
-                    // Invalid room, set to null to create a new one later.
-                    if (sessionInfo.MaxPlayers != matchSettings.MatchMaxPlayers)
+                    foreach (ISessionInfo s in sessionsFound)
                     {
-                        sessionInfo = null;
+                        if (s.MaxPlayers == matchSettings.MatchMaxPlayers)
+                        {
+                            sessionInfo = s;
+                            break;
+                        }
                     }
                 }
                 else
                 {
-                    // This can be triggered only for non-anonymous rooms when a room is found but is already full.
-                    // For anonymous rooms, this will be not triggered because the room found is already with available slots.
-                    if (sessionInfo.AvailableSlots == 0)
-                    {
-                        throw new LobbyServiceException(LobbyExceptionReason.LobbyFull, $"The room {sessionInfo.Id} is full. Create another one with a different name or create an anonymous room (this one does not require a name).");
-                    }
-                    if (sessionInfo.MaxPlayers != matchSettings.MatchMaxPlayers)
-                    {
-                        throw CreateRoomSettingsMismatchException(sessionInfo.Name, "maximum player count");
-                    }
-                    if (GetMapName(sessionInfo) != matchSettings.MapName)
-                    {
-                        throw CreateRoomSettingsMismatchException(sessionInfo.Name, "map");
-                    }
-                    if (GetStartScene(sessionInfo) != matchSettings.StartScene)
-                    {
-                        throw CreateRoomSettingsMismatchException(sessionInfo.Name, "start scene");
-                    }
-                    if (GetMatchType(sessionInfo) != MatchType)
-                    {
-                        throw CreateRoomSettingsMismatchException(sessionInfo.Name, "match type");
-                    }
-                    if (sessionInfo.IsLocked == true)
-                    {
-                        throw new LobbyServiceException(LobbyExceptionReason.LobbyLocked, $"The room {sessionInfo.Id} exist, but can't join because it is locked.");
-                    }
+                    IEnumerable<ISessionInfo> sessionsFound = await FindRooms(
+                        page: 0,
+                        pageSize: 1, // Only need the first room,
+                        roomNameFilter: matchSettings.RoomName,
+                        passwordFilter: PasswordFilter.None,
+                        anonymousRoomsFilter: AnonymousRoomsFilter.ExcludeAnonymous,
+                        excludeFullRooms: false,
+                        mapFilter: string.Empty,
+                        matchType: string.Empty,
+                        lockedFilter: LockedFilter.None
+                    );
 
-                    // Password is not used.
-                    matchSettings.RoomPassword = matchSettings.RoomPassword?.Trim();
-                    if (sessionInfo.HasPassword == false)
+                    if (sessionsFound.Any())
                     {
-                        matchSettings.RoomPassword = string.Empty;
-                    }
-
-                    if (sessionInfo.HasPassword == true && (string.IsNullOrEmpty(matchSettings.RoomPassword) ||
-                    matchSettings.RoomPassword.Length < MinRoomPasswordLength || matchSettings.RoomPassword.Length > MaxRoomPasswordLength))
-                    {
-                        throw new LobbyServiceException(LobbyExceptionReason.IncorrectPassword, $"The room {sessionInfo.Name} requires a password between {MinRoomPasswordLength} and {MaxRoomPasswordLength} characters.");
+                        sessionInfo = sessionsFound.First();
                     }
                 }
-            }
-            // No existing room found, create a new anonymous room.
-            if (anonymousRoom == true && IsValid(sessionInfo) == false)
-            {
-                matchSettings.RoomName = $"Anonymous_{Guid.NewGuid()}";
-            }
 
-            // Validate to create a new (non-anonymous) room.
-            if (anonymousRoom == false && IsValid(sessionInfo) == false)
-            {
-                if (string.IsNullOrEmpty(matchSettings.RoomName))
+                // A room was found, check if is valid.
+                if (IsValid(sessionInfo) == true)
                 {
-                    throw new ArgumentException("Room name cannot be null or empty for non-anonymous rooms when creating a new room.");
+                    if (anonymousRoom)
+                    {
+                        matchSettings.RoomName = sessionInfo.Id;
+
+                        // Invalid room, set to null to create a new one later.
+                        if (sessionInfo.MaxPlayers != matchSettings.MatchMaxPlayers)
+                        {
+                            sessionInfo = null;
+                        }
+                    }
+                    else
+                    {
+                        // This can be triggered only for non-anonymous rooms when a room is found but is already full.
+                        // For anonymous rooms, this will be not triggered because the room found is already with available slots.
+                        if (sessionInfo.AvailableSlots == 0)
+                        {
+                            throw new LobbyServiceException(LobbyExceptionReason.LobbyFull, $"The room {sessionInfo.Id} is full. Create another one with a different name or create an anonymous room (this one does not require a name).");
+                        }
+
+                        AssertSession(
+                            session: sessionInfo,
+                            mapName: matchSettings.MapName,
+                            startScene: matchSettings.StartScene,
+                            matchType: MatchType,
+                            isAnonymousRoom: anonymousRoom,
+                            maxPlayers: matchSettings.MatchMaxPlayers
+                        );
+
+                        if (sessionInfo.IsLocked == true)
+                        {
+                            throw new LobbyServiceException(LobbyExceptionReason.LobbyLocked, $"The room {sessionInfo.Id} exist, but can't join because it is locked.");
+                        }
+
+                        // Password is not used.
+                        matchSettings.RoomPassword = matchSettings.RoomPassword?.Trim();
+                        if (sessionInfo.HasPassword == false)
+                        {
+                            matchSettings.RoomPassword = string.Empty;
+                        }
+
+                        if (sessionInfo.HasPassword == true && (string.IsNullOrEmpty(matchSettings.RoomPassword) ||
+                        matchSettings.RoomPassword.Length < MinRoomPasswordLength || matchSettings.RoomPassword.Length > MaxRoomPasswordLength))
+                        {
+                            throw new LobbyServiceException(LobbyExceptionReason.IncorrectPassword, $"The room {sessionInfo.Name} requires a password between {MinRoomPasswordLength} and {MaxRoomPasswordLength} characters.");
+                        }
+                    }
                 }
-            }
+                // No existing room found, create a new anonymous room.
+                if (anonymousRoom == true && IsValid(sessionInfo) == false)
+                {
+                    matchSettings.RoomName = $"Anonymous_{Guid.NewGuid()}";
+                }
 
-            if (anonymousRoom == true)
+                // Validate to create a new (non-anonymous) room.
+                if (anonymousRoom == false && IsValid(sessionInfo) == false)
+                {
+                    if (string.IsNullOrEmpty(matchSettings.RoomName))
+                    {
+                        throw new ArgumentException("Room name cannot be null or empty for non-anonymous rooms when creating a new room.");
+                    }
+                }
+                if (anonymousRoom == false && sessionInfo != null)
+                {
+                    matchSettings.RoomName = sessionInfo.Id;
+                }
+
+                ISession session = await CreateOrJoinRoom(
+                    roomName: matchSettings.RoomName,
+                    maxPlayers: matchSettings.MatchMaxPlayers,
+                    roomPassword: matchSettings.RoomPassword,
+                    mapName: matchSettings.MapName,
+                    startScene: matchSettings.StartScene,
+                    matchType: MatchType,
+                    isAnonymousRoom: anonymousRoom
+                );
+
+                return session;
+            }
+            catch (Exception exception)
             {
-                matchSettings.RoomPassword = null;
+                error = exception;
+                throw;
             }
-            else if (sessionInfo != null)
+            finally
             {
-                matchSettings.RoomName = sessionInfo.Id;
+                PendingRoomOperation = null;
+                completion.SetResult(error);
             }
-
-            ISession session = await CreateOrJoinRoom(
-                roomName: matchSettings.RoomName,
-                maxPlayers: matchSettings.MatchMaxPlayers,
-                roomPassword: matchSettings.RoomPassword,
-                mapName: matchSettings.MapName,
-                startScene: matchSettings.StartScene,
-                matchType: MatchType,
-                isAnonymousRoom: anonymousRoom
-            );
-
-            return session;
         }
 
         private void OnPlayerSpawned(TPlayerProperties playerProperties)
@@ -2363,8 +2471,130 @@ namespace JU.TPS.Netcode
             OnPlayerLeft(playerProperties);
         }
 
+        private async Task SpawnLocalPlayer(TMatchSettings matchSettings)
+        {
+            ThrowIfNetworkManagerMissing();
+            ThrowIfNotInRoom();
+
+            NetworkManager networkManager = NetworkManager.Singleton;
+            NetworkObject playerPrefab = matchSettings.PlayerPrefab;
+
+            // Use default player prefab is none is specified in the match settings.
+            if (playerPrefab == null)
+            {
+                playerPrefab = _debugMatchSettings.PlayerPrefab;
+            }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+
+            if (networkManager.LocalClient.PlayerObject != null)
+            {
+                throw new Exception("The local client already has a player object; the selected player prefab was not spawned.");
+            }
+
+            if (playerPrefab == null)
+            {
+                throw new Exception($"A player prefab with a {nameof(NetworkObject)} component must be assigned in the {nameof(StartMatchSettings)}.");
+            }
+
+            if (playerPrefab.TryGetComponent(out TPlayerProperties _) == false)
+            {
+                throw new Exception($"A player prefab with a {typeof(TPlayerProperties).Name} component must be assigned in the {nameof(StartMatchSettings)}.");
+            }
+#endif
+
+            float startTime = Time.realtimeSinceStartup;
+            float timeout = Mathf.Max(30f, networkManager.NetworkConfig.ClientConnectionBufferTimeout + networkManager.NetworkConfig.LoadSceneTimeOut);
+            while (true)
+            {
+                if (this == null || networkManager == null || CurrentRoom == null)
+                {
+                    throw new InvalidOperationException("The match ended before the local player could be spawned.");
+                }
+
+                if (networkManager.IsConnectedClient && IsSpawned == true)
+                {
+                    break;
+                }
+
+                if (Time.realtimeSinceStartup - startTime >= timeout)
+                {
+                    throw new TimeoutException("Timed out waiting for the network connection and match manager before spawning the local player.");
+                }
+
+                await Task.Delay(100);
+            }
+
+            uint playerPrefabId = playerPrefab.PrefabIdHash;
+            NetworkPrefabs prefabs = networkManager.NetworkConfig.Prefabs;
+            if (prefabs.NetworkPrefabOverrideLinks.ContainsKey(playerPrefabId) == false &&
+                prefabs.OverrideToNetworkPrefab.TryGetValue(playerPrefabId, out uint sourcePrefabId))
+            {
+                playerPrefabId = sourcePrefabId;
+            }
+
+            ServerSpawnPlayerRpc(playerPrefabId);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void ServerSpawnPlayerRpc(uint playerPrefabId, RpcParams rpcParams = default)
+        {
+            NetworkManager networkManager = NetworkManager.Singleton;
+            ulong clientOwner = rpcParams.Receive.SenderClientId;
+
+            if (networkManager.ConnectedClients.TryGetValue(clientOwner, out NetworkClient client) == false)
+            {
+                Debug.LogWarning($"Cannot spawn a player for disconnected client {clientOwner}.");
+                return;
+            }
+
+            if (client.PlayerObject != null)
+            {
+                return;
+            }
+
+            if (networkManager.NetworkConfig.Prefabs.NetworkPrefabOverrideLinks.TryGetValue(playerPrefabId, out NetworkPrefab registration) == false)
+            {
+                Debug.LogError($"Client {clientOwner} requested unregistered player prefab {playerPrefabId}.");
+                return;
+            }
+
+            GameObject prefab = registration.Override == NetworkPrefabOverride.None
+                ? registration.Prefab
+                : registration.SourcePrefabToOverride;
+            GameObject spawnedPrefab = registration.Override != NetworkPrefabOverride.None && networkManager.IsClient
+                ? registration.OverridingTargetPrefab
+                : prefab;
+            if (prefab == null || prefab.TryGetComponent(out NetworkObject playerPrefab) == false ||
+                prefab.TryGetComponent(out TPlayerProperties _) == false ||
+                spawnedPrefab == null || spawnedPrefab.TryGetComponent(out TPlayerProperties _) == false)
+            {
+                Debug.LogError($"Client {clientOwner} requested player prefab {playerPrefabId} that is unavailable or incompatible with {typeof(TManager).Name}.");
+                return;
+            }
+
+            (Vector3 position, Quaternion rotation) spawn = GenerateSpawnPosition(clientOwner);
+            NetworkObject player = networkManager.SpawnManager.InstantiateAndSpawn(
+                networkPrefab: playerPrefab,
+                position: spawn.position,
+                rotation: spawn.rotation,
+                ownerClientId: clientOwner,
+                isPlayerObject: true
+            );
+            if (player == null)
+            {
+                Debug.LogError($"Failed to spawn player prefab {playerPrefabId} for client {clientOwner}.");
+            }
+        }
+
         private async Task DebugStartMatch()
         {
+            if (_debugMatchSettings.PlayerPrefab == null)
+            {
+                Debug.LogError("Debug match settings require a player prefab.");
+                return;
+            }
+
             if (CurrentRoom != null)
             {
                 Debug.LogWarning("A match is already in progress.");
@@ -2386,6 +2616,7 @@ namespace JU.TPS.Netcode
                 DebugMatchLog("Signed in anonymously.");
             }
 
+            _debugMatchSettings.RoomName = $"DEBUG_ROOM_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
             _debugMatchSettings.PlayerName = $"Anonymous_{Guid.NewGuid().ToString("N").Substring(0, 4)}";
             _debugMatchSettings.MapName = $"DEBUG {gameObject.scene.buildIndex}";
             _debugMatchSettings.StartScene = gameObject.scene.name;
@@ -2414,6 +2645,11 @@ namespace JU.TPS.Netcode
             Debug.Assert(!string.IsNullOrEmpty(settings.MapName), "Choose a map name on match settings.");
             Debug.Assert(!string.IsNullOrEmpty(settings.StartScene), "Choose a starting scene on match settings.");
             Debug.Assert(settings.MatchMaxPlayers > 0, "Set the players count to bigger than 0 on match settings.");
+
+            if (string.IsNullOrEmpty(settings.RoomPassword) == false)
+            {
+                Debug.Assert(settings.RoomPassword.Length >= 8 && settings.RoomPassword.Length < 64, "Room password must be at least 8 characters long and less than 64 characters long.");
+            }
 #endif
         }
 

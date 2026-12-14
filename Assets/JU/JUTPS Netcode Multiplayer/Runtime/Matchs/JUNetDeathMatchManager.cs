@@ -1,3 +1,4 @@
+using Unity.Netcode;
 using UnityEngine;
 
 namespace JU.TPS.Netcode.Matchs
@@ -23,9 +24,13 @@ namespace JU.TPS.Netcode.Matchs
         {
             private string _startScene;
             private string _mapName;
+            private NetworkObject _playerPrefab;
 
             [SerializeField]
             private int _teamMaxPlayers;
+
+            [SerializeField]
+            private NetworkObject _debugPlayerPrefab;
 
             /// <summary>
             /// Maximum number of players per team in the session.
@@ -55,10 +60,17 @@ namespace JU.TPS.Netcode.Matchs
                 get => TeamMaxPlayers * 2;
             }
 
+            /// <inheritdoc/>
+            public override NetworkObject PlayerPrefab
+            {
+                get => _playerPrefab ?? _debugPlayerPrefab;
+            }
+
             public MatchSettings(
                 string sessionName,
                 string playerName,
                 int teamMaxPlayers,
+                NetworkObject playerPrefab,
                 string sessionPassword = null,
                 string mapName = null,
                 string startScene = null
@@ -66,11 +78,14 @@ namespace JU.TPS.Netcode.Matchs
                 base(sessionName, playerName, sessionPassword)
             {
                 _teamMaxPlayers = teamMaxPlayers;
+                _playerPrefab = playerPrefab;
 
                 _mapName = mapName;
                 _startScene = startScene;
             }
         }
+
+        public Transform[] SpawnPoints;
 
         protected override void Reset()
         {
@@ -82,10 +97,31 @@ namespace JU.TPS.Netcode.Matchs
                 sessionName: "DebugSession",
                 playerName: "DebugPlayer",
                 teamMaxPlayers: 2,
+                playerPrefab: null,
                 sessionPassword: null,
                 mapName: $"Debug {gameObject.scene.buildIndex}",
                 startScene: gameObject.scene.name
             );
+        }
+
+        /// <inheritdoc/>
+        /// <exception cref="System.Exception">No spawn points are configured, or the selected spawn point is null.</exception>
+        internal override (Vector3 position, Quaternion rotation) GenerateSpawnPosition(ulong ownerClientId)
+        {
+            if (SpawnPoints == null || SpawnPoints.Length == 0)
+            {
+                throw new System.Exception($"Spawn points must be set on Match Manager {name}.");
+            }
+
+            System.Random random = new System.Random(GetClientSeed(ownerClientId));
+            int spawnPointIndex = random.Next(SpawnPoints.Length);
+            Transform spawnPoint = SpawnPoints[spawnPointIndex];
+            if (spawnPoint == null)
+            {
+                throw new System.Exception($"Spawn point at index {spawnPointIndex} is null on Match Manager {name}.");
+            }
+
+            return (spawnPoint.position, spawnPoint.rotation);
         }
     }
 }

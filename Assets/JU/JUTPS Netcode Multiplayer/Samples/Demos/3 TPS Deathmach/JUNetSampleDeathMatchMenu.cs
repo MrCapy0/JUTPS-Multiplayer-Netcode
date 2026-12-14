@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using JU.TPS.Netcode.Matchs;
 using JU.TPS.Netcode.UI;
 using Unity.Netcode;
@@ -353,6 +354,8 @@ namespace JU.TPS.Netcode
         [SerializeField] private UiConnectionScreenSetting _uiConnectionScreen;
         [SerializeField] private UiCreateRoomSettings _uiCreateRoomSettings;
 
+        public int SelectedPlayerIndex { get; private set; }
+
         public CanvasGroup ScreenInteraction
         {
             get => _screenInteraction;
@@ -371,6 +374,11 @@ namespace JU.TPS.Netcode
         public IEnumerable<SceneSettings> Scene
         {
             get => _scenes;
+        }
+
+        public PlayerSettings SelectedPlayer
+        {
+            get => _players[SelectedPlayerIndex];
         }
 
         public UiPlayerSettings UiPlayer
@@ -411,6 +419,8 @@ namespace JU.TPS.Netcode
             {
                 UiConnectionScreen.FailedToConnectText.gameObject.SetActive(false);
             }
+
+            SelectedPlayerIndex = 0;
         }
 
         private async void Start()
@@ -485,6 +495,7 @@ namespace JU.TPS.Netcode
                 connectingScreen.SetActive(false);
             }
 
+            SetupPlayerSelectionUi();
             SetupRandomMatchUi();
             SetupRoomSelectionUi();
             SetupRoomCreationUi();
@@ -493,6 +504,49 @@ namespace JU.TPS.Netcode
         private void Update()
         {
             UpdateRandomMatchUi();
+        }
+
+        private void SetupPlayerSelectionUi()
+        {
+            Text selectedPlayerText = UiPlayer.SelectedPlayerTypeText;
+            if (UiPlayer.NextPlayerTypeButton != null)
+            {
+                UiPlayer.NextPlayerTypeButton.onClick.AddListener(() =>
+                {
+                    SelectedPlayerIndex += 1;
+                    if (SelectedPlayerIndex >= _players.Length)
+                    {
+                        SelectedPlayerIndex = 0;
+                    }
+
+                    if (selectedPlayerText != null)
+                    {
+                        selectedPlayerText.text = SelectedPlayer.Name;
+                    }
+                });
+            }
+
+            if (UiPlayer.PreviousPlayerTypeButton != null)
+            {
+                UiPlayer.PreviousPlayerTypeButton.onClick.AddListener(() =>
+                {
+                    SelectedPlayerIndex -= 1;
+                    if (SelectedPlayerIndex < 0)
+                    {
+                        SelectedPlayerIndex = _players.Length - 1;
+                    }
+
+                    if (selectedPlayerText != null)
+                    {
+                        selectedPlayerText.text = SelectedPlayer.Name;
+                    }
+                });
+            }
+
+            if (selectedPlayerText != null)
+            {
+                selectedPlayerText.text = SelectedPlayer.Name;
+            }
         }
 
         private void SetupRandomMatchUi()
@@ -507,7 +561,6 @@ namespace JU.TPS.Netcode
                 failedToConnectText.gameObject.SetActive(false);
             }
 
-            int teamMaxPlayers = 2;
             startRandomMatchButton.onClick.AddListener(async () =>
             {
                 if (failedToConnectText != null)
@@ -530,16 +583,18 @@ namespace JU.TPS.Netcode
                     SceneSettings randomMap = _scenes[UnityEngine.Random.Range(0, _scenes.Length)];
 
                     startRandomMatchButton.interactable = false;
-                    JUNetDeathMatchManager.StartMatchSettings = new(
-                        playerName: UiPlayer.PlayerName,
-                        sessionName: string.Empty, // For anonymous rooms this is generated automatically.
-                        teamMaxPlayers: teamMaxPlayers,
-                        sessionPassword: null,
-                        mapName: randomMap.Name,
-                        startScene: randomMap.SceneName
+                    await JoinOrCreateRoom(
+                        matchSettings: new(
+                            playerName: UiPlayer.PlayerName,
+                            sessionName: string.Empty, // For anonymous rooms this is generated automatically.
+                            teamMaxPlayers: 2,
+                            sessionPassword: null,
+                            mapName: randomMap.Name,
+                            startScene: randomMap.SceneName,
+                            playerPrefab: SelectedPlayer.Prefab
+                        ),
+                        anonymousRoom: true
                     );
-
-                    await JUNetDeathMatchManager.CreateOrJoinRoom(anonymousRoom: true);
                 }
                 catch (SessionException e)
                 {
@@ -559,8 +614,6 @@ namespace JU.TPS.Netcode
                     {
                         throw;
                     }
-
-                    throw;
 
                     startRandomMatchButton.interactable = true;
                 }
@@ -669,20 +722,22 @@ namespace JU.TPS.Netcode
                     }
                 }
 
-                JUNetDeathMatchManager.StartMatchSettings = new(
-                    sessionName: JUNetDeathMatchManager.GetRoomName(selectedSession),
-                    sessionPassword: password,
-                    teamMaxPlayers: selectedSession.MaxPlayers / 2,
-                    playerName: playerName,
-                    mapName: roomMap,
-                    startScene: startScene
-                );
-
                 _isJoiningRoom = true;
                 container.interactable = false;
                 try
                 {
-                    await JUNetDeathMatchManager.CreateOrJoinRoom(anonymousRoom: false);
+                    await JoinOrCreateRoom(
+                        matchSettings: new(
+                            sessionName: JUNetDeathMatchManager.GetRoomName(selectedSession),
+                            sessionPassword: password,
+                            teamMaxPlayers: selectedSession.MaxPlayers / 2,
+                            playerName: playerName,
+                            mapName: roomMap,
+                            startScene: startScene,
+                            playerPrefab: SelectedPlayer.Prefab
+                        ),
+                        anonymousRoom: true
+                    );
                 }
                 catch (SessionException)
                 {
@@ -814,14 +869,6 @@ namespace JU.TPS.Netcode
 
                     string selectedScene = _scenes[UiCreateRoom.SelectedScene].SceneName;
                     string selectedMap = _scenes[UiCreateRoom.SelectedScene].Name;
-                    JUNetDeathMatchManager.StartMatchSettings = new(
-                        sessionName: UiCreateRoom.RoomName,
-                        playerName: UiPlayer.PlayerName,
-                        teamMaxPlayers: UiCreateRoom.MaxPlayers,
-                        startScene: selectedScene,
-                        mapName: selectedMap,
-                        sessionPassword: UiCreateRoom.RoomPassword
-                    );
 
                     try
                     {
@@ -832,12 +879,18 @@ namespace JU.TPS.Netcode
                         }
 
                         createRoomButton.interactable = false;
-                        await JUNetDeathMatchManager.CreateOrJoinRoom(anonymousRoom: false);
-                        SceneManager.LoadScene(selectedScene);
-                        if (LoadingScreen != null)
-                        {
-                            LoadingScreen.SetActive(true);
-                        }
+                        await JoinOrCreateRoom(
+                            matchSettings: new(
+                                sessionName: UiCreateRoom.RoomName,
+                                playerName: UiPlayer.PlayerName,
+                                teamMaxPlayers: UiCreateRoom.MaxPlayers,
+                                startScene: selectedScene,
+                                mapName: selectedMap,
+                                sessionPassword: UiCreateRoom.RoomPassword,
+                                playerPrefab: SelectedPlayer.Prefab
+                            ),
+                            anonymousRoom: false
+                        );
                     }
                     catch (Exception ex)
                     {
@@ -884,6 +937,21 @@ namespace JU.TPS.Netcode
             }
 
             return true;
+        }
+
+        private async Task JoinOrCreateRoom(JUNetDeathMatchManager.MatchSettings matchSettings, bool anonymousRoom)
+        {
+            JUNetDeathMatchManager.StartMatchSettings = matchSettings;
+            await JUNetDeathMatchManager.CreateOrJoinRoom(anonymousRoom);
+            if (_loadingScreen != null)
+            {
+                _loadingScreen.SetActive(true);
+            }
+
+            if (NetworkManager.Singleton.IsServer)
+            {
+                NetworkManager.Singleton.SceneManager.LoadScene(matchSettings.StartScene, LoadSceneMode.Single);
+            }
         }
 
         private void Assert(bool condition, string message)

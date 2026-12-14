@@ -454,8 +454,7 @@ MonoBehaviour:
   NetworkConfig:
     ProtocolVersion: 0
     NetworkTransport: {fileID: 821845837}
-    PlayerPrefab: {fileID: 3171772735339006878, guid: d7d0eda3eedbbad4ba46e9aa1150d0d5,
-      type: 3}
+    PlayerPrefab: {fileID: 0}
     Prefabs:
       NetworkPrefabsLists:
       - {fileID: 11400000, guid: 596a61e7a47a35b48b8fc60a8d056ebb, type: 2}
@@ -1148,6 +1147,8 @@ MonoBehaviour:
     _roomName: Debug Session Simple Match
     _playerName: Player 1
     _maxPlayers: 4
+    _debugPlayerPrefab: {fileID: 2112427696043484913, guid: d7d0eda3eedbbad4ba46e9aa1150d0d5,
+      type: 3}
   SpawnPoints:
   - {fileID: 1615655450}
   - {fileID: 1258890243}
