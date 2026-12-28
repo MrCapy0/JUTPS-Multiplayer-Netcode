@@ -311,7 +311,7 @@ MonoBehaviour:
     Prefab: {fileID: 2112427696043484913, guid: 2699f2bd10740ad4d93315d1435997c6,
       type: 3}
   _gameScene: TPS Random Room
-  _maxPlayers: 4
+  _maxPlayers: 2
   _playerNameText: {fileID: 466731564}
   _nextPlayerButton: {fileID: 519530684}
   _previousPlayerButton: {fileID: 524016076}

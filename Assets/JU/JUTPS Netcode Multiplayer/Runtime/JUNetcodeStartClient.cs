@@ -14,7 +14,7 @@ namespace JU.TPS.Netcode
 
         [Tooltip("Button that starts a client.")]
         [SerializeField] private Button _startClientButton;
-        
+
         [Tooltip("Objects disabled once the connection starts.")]
         [SerializeField] private GameObject[] _disableOnConnect;
 
@@ -30,13 +30,22 @@ namespace JU.TPS.Netcode
                 _startClientButton.onClick.AddListener(() => NetworkManager.Singleton.StartClient());
             }
 
-            if (NetworkManager.Singleton.IsHost || NetworkManager.Singleton.IsClient)
+            if (JUNetcodeMatchManagerBase.RawInstance != null)
             {
-                OnStartSession();
+                JUNetcodeMatchManagerBase.LocalPlayerSpawned += OnStartSession;
             }
+
+            // There is no a match, just a simple play.
             else
             {
-                NetworkManager.Singleton.OnClientStarted += OnStartSession;
+                if (NetworkManager.Singleton.IsHost || NetworkManager.Singleton.IsClient)
+                {
+                    OnStartSession();
+                }
+                else
+                {
+                    NetworkManager.Singleton.OnClientStarted += OnStartSession;
+                }
             }
         }
 

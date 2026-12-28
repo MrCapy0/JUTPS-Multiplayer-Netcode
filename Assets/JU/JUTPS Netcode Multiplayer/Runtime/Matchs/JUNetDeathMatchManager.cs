@@ -88,10 +88,19 @@ namespace JU.TPS.Netcode.Matchs
             }
         }
 
+        [Tooltip("The mode used to determine when the match should start.")]
+        [SerializeField] private StartMatchModes _startMatchMode;
+
         /// <summary>
         /// Spawn locations available to players in this match.
         /// </summary>
         public Transform[] SpawnPoints;
+
+        /// <inheritdoc/>
+        public override StartMatchModes StartMatchMode
+        {
+            get => _startMatchMode;
+        }
 
         protected override void Reset()
         {

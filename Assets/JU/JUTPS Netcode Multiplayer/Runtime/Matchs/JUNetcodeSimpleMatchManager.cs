@@ -27,8 +27,11 @@ namespace JU.TPS.Netcode
 
             [Space]
             [SerializeField]
+            [Tooltip("Maximum number of players allowed in the match.")]
             private int _maxPlayers;
+
             [SerializeField]
+            [Tooltip("Debug player prefab used when no player prefab is assigned.")]
             private NetworkObject _debugPlayerPrefab;
 
             /// <inheritdoc/>
@@ -73,10 +76,21 @@ namespace JU.TPS.Netcode
             }
         }
 
+        [SerializeField]
+        [Tooltip("Mode used to start the match.")]
+        private StartMatchModes _startMatchMode;
+
         /// <summary>
         /// Spawn locations available to players in this match.
         /// </summary>
+        [Tooltip("Spawn locations available to players in this match.")]
         public Transform[] SpawnPoints;
+
+        /// <inheritdoc/>
+        public override StartMatchModes StartMatchMode
+        {
+            get => _startMatchMode;
+        }
 
         protected override void Reset()
         {

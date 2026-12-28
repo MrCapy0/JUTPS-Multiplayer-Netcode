@@ -12,6 +12,7 @@ using Unity.Services.Core;
 using Unity.Services.Lobbies;
 using Unity.Services.Multiplayer;
 using System.Linq;
+using JUTPS;
 
 namespace JU.TPS.Netcode
 {
@@ -128,6 +129,7 @@ namespace JU.TPS.Netcode
         private static event UnityAction<JUPlayerPropertiesBase> _onPlayerDespawned;
 
         private IHealth _health;
+        private JUCharacterController _characterController;
         private NetworkVariable<FixedString64Bytes> _netPlayerName;
 
         /// <summary>
@@ -295,6 +297,13 @@ namespace JU.TPS.Netcode
                 _setupDone = true;
                 Application.quitting += Cleanup;
             }
+
+            _characterController = GetComponent<JUCharacterController>();
+
+            if (_characterController != null)
+            {
+                _characterController.DisableAllMove = true;
+            }
         }
 
         /// <summary>
@@ -326,10 +335,13 @@ namespace JU.TPS.Netcode
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            JUNetcodeMatchManagerBase.StartMatch += OnMatchStarted;
+
+            JUNetcodeMatchManagerBase matchManager = JUNetcodeMatchManagerBase.RawInstance;
 
             if (IsOwner)
             {
-                _netPlayerName.Value = JUNetcodeMatchManagerBase.RawInstance.RawMatchSettings.PlayerName;
+                _netPlayerName.Value = matchManager.RawMatchSettings.PlayerName;
             }
 
             PlayerName = _netPlayerName.Value.ToString();
@@ -338,13 +350,35 @@ namespace JU.TPS.Netcode
             {
                 _onPlayerSpawned?.Invoke(this);
             }));
+
+            ApplyMatchControlState();
         }
 
         /// <inheritdoc/>
         public override void OnNetworkDespawn()
         {
+            JUNetcodeMatchManagerBase.StartMatch -= OnMatchStarted;
             base.OnNetworkDespawn();
             _onPlayerDespawned?.Invoke(this);
+        }
+
+        private void ApplyMatchControlState()
+        {
+            JUNetcodeMatchManagerBase matchManager = JUNetcodeMatchManagerBase.RawInstance;
+            if (matchManager == null || _characterController == null || IsOwner == false)
+            {
+                return;
+            }
+
+            _characterController.DisableAllMove = matchManager.CurrentMatchState != JUNetcodeMatchManagerBase.MatchState.Started;
+        }
+
+        private void OnMatchStarted()
+        {
+            if (_characterController != null && IsOwner)
+            {
+                _characterController.DisableAllMove = false;
+            }
         }
 
         private void OnPlayerNameChanged(FixedString64Bytes oldValue, FixedString64Bytes newValue)
@@ -411,95 +445,57 @@ namespace JU.TPS.Netcode
     }
 
     /// <summary>
-    /// <see cref="JUPlayerPropertiesBase"/> bound to a match manager and a concrete player type.
-    /// Raises <see cref="_onPlayerSpawned"/> and <see cref="_onPlayerDespawned"/> for the manager.
-    /// </summary>
-    /// <typeparam name="TManager">Match manager type that owns these players.</typeparam>
-    /// <typeparam name="TPlayerProperties">Concrete player properties type (the deriving class itself).</typeparam>
-    public abstract class JUPlayerPropertiesBase<
-        // Match manager type that owns these players.
-        TManager,
-        // Concrete player properties type (the deriving class itself).
-        TPlayerProperties
-    > : JUPlayerPropertiesBase
-    where TManager : JUNetcodeMatchManagerBase
-    where TPlayerProperties : JUPlayerPropertiesBase<TManager, TPlayerProperties>
-    {
-        private static event UnityAction<TPlayerProperties> _onPlayerSpawned;
-        private static event UnityAction<TPlayerProperties> _onPlayerDespawned;
-
-        /// <summary>
-        /// Active match manager.
-        /// </summary>
-        public TManager MatchManager
-        {
-            get => (TManager)JUNetcodeMatchManagerBase.RawInstance;
-        }
-
-        protected override void Awake()
-        {
-            base.Awake();
-        }
-
-        /// <inheritdoc/>
-        public override void OnNetworkSpawn()
-        {
-            base.OnNetworkSpawn();
-            StartCoroutine(WaitForSpawned(() =>
-            {
-                _onPlayerSpawned?.Invoke((TPlayerProperties)this);
-            }));
-        }
-
-        /// <inheritdoc/>
-        public override void OnNetworkDespawn()
-        {
-            _onPlayerDespawned?.Invoke((TPlayerProperties)this);
-            base.OnNetworkDespawn();
-        }
-
-        /// <summary>
-        /// Subscribes to the event raised when a player is spawned on the network.
-        /// </summary>
-        /// <param name="callback"></param>
-        public static void SubscribeOnPlayerSpawned(UnityAction<TPlayerProperties> callback)
-        {
-            _onPlayerSpawned += callback;
-        }
-
-        /// <summary>
-        /// Unsubscribes from the event raised when a player is spawned on the network.
-        /// </summary>
-        /// <param name="callback"></param>
-        public static void UnsubscribeOnPlayerSpawned(UnityAction<TPlayerProperties> callback)
-        {
-            _onPlayerSpawned -= callback;
-        }
-
-        /// <summary>
-        /// Subscribes to the event raised when a player is despawned from the network.
-        /// </summary>
-        /// <param name="callback"></param>
-        public static void SubscribeOnPlayerDespawned(UnityAction<TPlayerProperties> callback)
-        {
-            _onPlayerDespawned += callback;
-        }
-
-        /// <summary>
-        /// Unsubscribes from the event raised when a player is despawned from the network.
-        /// </summary>
-        /// <param name="callback"></param>
-        public static void UnsubscribeOnPlayerDespawned(UnityAction<TPlayerProperties> callback)
-        {
-            _onPlayerDespawned -= callback;
-        }
-    }
-
-    /// <summary>
     /// Non-generic base of every match manager. Handles the session lifecycle and exposes player events.
     /// </summary>
     public abstract class JUNetcodeMatchManagerBase : NetworkBehaviour
     {
+        private readonly NetworkVariable<MatchState> _networkMatchState;
+
+        /// <summary>
+        /// The modes available for starting a match.
+        /// </summary>
+        public enum StartMatchModes
+        {
+            /// <summary>
+            /// Starts the match when the first player has spawned.
+            /// </summary>
+            [Tooltip("Starts the match when the first player has spawned.")]
+            WaitFirstPlayer,
+
+            /// <summary>
+            /// Waits for all configured player slots before spawning players and starting.
+            /// </summary>
+            [Tooltip("Waits for all configured player slots before spawning players and starting.")]
+            WaitAllPlayers,
+
+            /// <summary>
+            /// Spawns players as they join, but keeps their controls disabled until match start.
+            /// </summary>
+            [Tooltip("Spawns players as they join, but keeps their controls disabled until match start.")]
+            WaitAllPlayersToEnableControls
+        }
+
+        /// <summary>
+        /// The possible states of a match.
+        /// </summary>
+        public enum MatchState
+        {
+            /// <summary>
+            /// The match is waiting to start.
+            /// </summary>
+            Waiting,
+
+            /// <summary>
+            /// The match has started and is running.
+            /// </summary>
+            Started,
+
+            /// <summary>
+            /// The match has ended.
+            /// </summary>
+            Ended
+        }
+
         /// <summary>
         /// The filter options for rooms based on password requirement.
         /// </summary>
@@ -638,6 +634,16 @@ namespace JU.TPS.Netcode
         private RespawnSettings _respawnSettings;
 
         /// <summary>
+        /// Raised when the local player is spawned in the match.
+        /// </summary>
+        public static event UnityAction LocalPlayerSpawned;
+
+        /// <summary>
+        /// Raised when the match starts.
+        /// </summary>
+        public static event UnityAction StartMatch;
+
+        /// <summary>
         /// Raised when the local player creates or joins a room.
         /// </summary>
         public static event UnityAction<ISession> JoinRoom;
@@ -646,6 +652,15 @@ namespace JU.TPS.Netcode
         /// Raised when exiting playmode in the editor.
         /// </summary>
         public static event UnityAction ExitingPlayMode;
+
+        protected JUNetcodeMatchManagerBase()
+        {
+            _networkMatchState = new NetworkVariable<MatchState>(
+                MatchState.Waiting,
+                NetworkVariableReadPermission.Everyone,
+                NetworkVariableWritePermission.Server
+            );
+        }
 
         /// <summary>
         /// Active match manager in the scene.
@@ -690,12 +705,55 @@ namespace JU.TPS.Netcode
         public float LocalPlayerEnableRespawnTimer { get; protected set; }
 
         /// <summary>
+        /// Current state of the match.
+        /// </summary>
+        public MatchState CurrentMatchState
+        {
+            get => _networkMatchState.Value;
+        }
+
+        /// <summary>
         /// Respawn settings for the local player.
         /// </summary>
         public RespawnSettings Respawn
         {
             get => _respawnSettings;
             protected set => _respawnSettings = value;
+        }
+
+        /// <summary>
+        /// The mode used to determine when the match should start.
+        /// </summary>
+        public virtual StartMatchModes StartMatchMode
+        {
+            get => StartMatchModes.WaitFirstPlayer;
+        }
+
+        /// <summary>
+        /// Determines if the match can be started.
+        /// </summary>
+        public virtual bool CanStartMatch
+        {
+            get
+            {
+                if (CurrentMatchState != MatchState.Waiting || RawMatchSettings == null)
+                {
+                    return false;
+                }
+
+                if (StartMatchMode == StartMatchModes.WaitFirstPlayer)
+                {
+                    return PlayersCount > 0;
+                }
+
+                if (StartMatchMode == StartMatchModes.WaitAllPlayers ||
+                    StartMatchMode == StartMatchModes.WaitAllPlayersToEnableControls)
+                {
+                    return PlayersCount >= RawMatchSettings.MatchMaxPlayers;
+                }
+
+                return false;
+            }
         }
 
         /// <summary>
@@ -825,6 +883,26 @@ namespace JU.TPS.Netcode
         {
         }
 
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+            _networkMatchState.OnValueChanged += OnMatchStateChanged;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _networkMatchState.OnValueChanged -= OnMatchStateChanged;
+            base.OnNetworkDespawn();
+        }
+
+        private void OnMatchStateChanged(MatchState previousState, MatchState currentState)
+        {
+            if (previousState != MatchState.Started && currentState == MatchState.Started)
+            {
+                StartMatch?.Invoke();
+            }
+        }
+
         protected virtual void OnApplicationQuit()
         {
         }
@@ -881,6 +959,7 @@ namespace JU.TPS.Netcode
             if (playerProperties.IsLocalPlayer == true)
             {
                 RawLocalPlayer = playerProperties;
+                LocalPlayerSpawned?.Invoke();
             }
         }
 
@@ -1240,6 +1319,8 @@ namespace JU.TPS.Netcode
             _isLeavingRoom = false;
             CurrentRoom = null;
             JoinRoom = null;
+            StartMatch = null;
+            LocalPlayerSpawned = null;
             ExitingPlayMode?.Invoke();
         }
 
@@ -1712,6 +1793,20 @@ namespace JU.TPS.Netcode
 
             JoinRoom?.Invoke(CurrentRoom);
             return CurrentRoom;
+        }
+
+        /// <summary>
+        /// Tries to start the match on the server when the configured player condition is met.
+        /// </summary>
+        protected virtual Task OnStartMatch()
+        {
+            if (IsServer == false || CanStartMatch == false)
+            {
+                return Task.CompletedTask;
+            }
+
+            _networkMatchState.Value = MatchState.Started;
+            return Task.CompletedTask;
         }
 
         /// <summary>

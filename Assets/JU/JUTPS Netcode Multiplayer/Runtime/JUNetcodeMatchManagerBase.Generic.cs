@@ -16,6 +16,91 @@ using UnityEngine.Events;
 namespace JU.TPS.Netcode
 {
     /// <summary>
+    /// <see cref="JUPlayerPropertiesBase"/> bound to a match manager and a concrete player type.
+    /// Raises <see cref="_onPlayerSpawned"/> and <see cref="_onPlayerDespawned"/> for the manager.
+    /// </summary>
+    /// <typeparam name="TManager">Match manager type that owns these players.</typeparam>
+    /// <typeparam name="TPlayerProperties">Concrete player properties type (the deriving class itself).</typeparam>
+    public abstract class JUPlayerPropertiesBase<
+        // Match manager type that owns these players.
+        TManager,
+        // Concrete player properties type (the deriving class itself).
+        TPlayerProperties
+    > : JUPlayerPropertiesBase
+    where TManager : JUNetcodeMatchManagerBase
+    where TPlayerProperties : JUPlayerPropertiesBase<TManager, TPlayerProperties>
+    {
+        private static event UnityAction<TPlayerProperties> _onPlayerSpawned;
+        private static event UnityAction<TPlayerProperties> _onPlayerDespawned;
+
+        /// <summary>
+        /// Active match manager.
+        /// </summary>
+        public TManager MatchManager
+        {
+            get => (TManager)JUNetcodeMatchManagerBase.RawInstance;
+        }
+
+        protected override void Awake()
+        {
+            base.Awake();
+        }
+
+        /// <inheritdoc/>
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+            StartCoroutine(WaitForSpawned(() =>
+            {
+                _onPlayerSpawned?.Invoke((TPlayerProperties)this);
+            }));
+        }
+
+        /// <inheritdoc/>
+        public override void OnNetworkDespawn()
+        {
+            _onPlayerDespawned?.Invoke((TPlayerProperties)this);
+            base.OnNetworkDespawn();
+        }
+
+        /// <summary>
+        /// Subscribes to the event raised when a player is spawned on the network.
+        /// </summary>
+        /// <param name="callback"></param>
+        public static void SubscribeOnPlayerSpawned(UnityAction<TPlayerProperties> callback)
+        {
+            _onPlayerSpawned += callback;
+        }
+
+        /// <summary>
+        /// Unsubscribes from the event raised when a player is spawned on the network.
+        /// </summary>
+        /// <param name="callback"></param>
+        public static void UnsubscribeOnPlayerSpawned(UnityAction<TPlayerProperties> callback)
+        {
+            _onPlayerSpawned -= callback;
+        }
+
+        /// <summary>
+        /// Subscribes to the event raised when a player is despawned from the network.
+        /// </summary>
+        /// <param name="callback"></param>
+        public static void SubscribeOnPlayerDespawned(UnityAction<TPlayerProperties> callback)
+        {
+            _onPlayerDespawned += callback;
+        }
+
+        /// <summary>
+        /// Unsubscribes from the event raised when a player is despawned from the network.
+        /// </summary>
+        /// <param name="callback"></param>
+        public static void UnsubscribeOnPlayerDespawned(UnityAction<TPlayerProperties> callback)
+        {
+            _onPlayerDespawned -= callback;
+        }
+    }
+
+    /// <summary>
     /// Typed base for match managers. Can be used to implement game types, like pvp, coop, battle royale or custom modes.
     /// </summary>
     /// <typeparam name="TManager">Concrete manager type (the deriving class itself).</typeparam>
@@ -40,8 +125,7 @@ namespace JU.TPS.Netcode
         private static TManager _instance;
 
         private Dictionary<ulong, TPlayerProperties> _playerProperties;
-
-        private NetworkList<NetworkBehaviourReference> _netPlayers;
+        private Dictionary<ulong, uint> _pendingPlayerPrefabIds;
 
         private event UnityAction<TPlayerProperties> _playerSpawnedT;
         private event UnityAction<TPlayerProperties> _playerLeftT;
@@ -130,7 +214,7 @@ namespace JU.TPS.Netcode
         /// <inheritdoc/>
         public override int PlayersCount
         {
-            get => _netPlayers.Count;
+            get => _playerProperties.Count;
         }
 
         /// <inheritdoc/>
@@ -142,7 +226,7 @@ namespace JU.TPS.Netcode
         protected JUNetcodeMatchManagerBase()
         {
             _playerProperties = new();
-            _netPlayers = new(null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+            _pendingPlayerPrefabIds = new();
         }
 
         /// <inheritdoc/>
@@ -622,11 +706,6 @@ namespace JU.TPS.Netcode
 
         private void OnPlayerSpawned(TPlayerProperties playerProperties)
         {
-            if (IsOwner == true)
-            {
-                _netPlayers.Add(playerProperties);
-            }
-
             _playerProperties[playerProperties.NetworkObjectId] = playerProperties;
 
             if (playerProperties.gameObject.TryGetComponent(out IHealth health))
@@ -675,16 +754,15 @@ namespace JU.TPS.Netcode
 
             _playerSpawnedT?.Invoke(playerProperties);
             _playerSpawned?.Invoke(playerProperties);
+
+            if (IsServer)
+            {
+                _ = OnStartMatch();
+            }
         }
 
         private void OnPlayerLeft(TPlayerProperties playerProperties)
         {
-            // The list is unusable once the manager itself is despawned (e.g. on shutdown).
-            if (IsSpawned == true && IsOwner == true)
-            {
-                _netPlayers.Remove(playerProperties);
-            }
-
             _playerProperties.Remove(playerProperties.NetworkObjectId);
 
             _playerLeftT?.Invoke(playerProperties);
@@ -780,6 +858,39 @@ namespace JU.TPS.Netcode
             NetworkManager networkManager = NetworkManager.Singleton;
             ulong clientOwner = rpcParams.Receive.SenderClientId;
 
+            if (StartMatchMode == StartMatchModes.WaitAllPlayers && CurrentMatchState == MatchState.Waiting)
+            {
+                _pendingPlayerPrefabIds[clientOwner] = playerPrefabId;
+
+                foreach (ulong pendingClientId in _pendingPlayerPrefabIds.Keys.ToArray())
+                {
+                    if (networkManager.ConnectedClients.ContainsKey(pendingClientId) == false)
+                    {
+                        _pendingPlayerPrefabIds.Remove(pendingClientId);
+                    }
+                }
+
+                if (_pendingPlayerPrefabIds.Count < RawMatchSettings.MatchMaxPlayers)
+                {
+                    return;
+                }
+
+                KeyValuePair<ulong, uint>[] pendingRequests = _pendingPlayerPrefabIds.ToArray();
+                _pendingPlayerPrefabIds.Clear();
+
+                foreach (KeyValuePair<ulong, uint> pendingRequest in pendingRequests)
+                {
+                    SpawnPlayerForClient(networkManager, pendingRequest.Key, pendingRequest.Value);
+                }
+
+                return;
+            }
+
+            SpawnPlayerForClient(networkManager, clientOwner, playerPrefabId);
+        }
+
+        private void SpawnPlayerForClient(NetworkManager networkManager, ulong clientOwner, uint playerPrefabId)
+        {
             if (networkManager.ConnectedClients.TryGetValue(clientOwner, out NetworkClient client) == false)
             {
                 Debug.LogWarning($"Cannot spawn a player for disconnected client {clientOwner}.");
