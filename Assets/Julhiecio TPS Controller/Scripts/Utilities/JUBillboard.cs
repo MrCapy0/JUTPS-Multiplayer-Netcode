@@ -9,7 +9,7 @@ namespace JUTPS.Utilities
 
         [Header("Billboard")]
         public bool invertForward = false;
-
+        public bool UseCameraUp;
         [Header("Distance Trigger")]
         public float visibleDistance = 10f;
 
@@ -40,8 +40,8 @@ namespace JUTPS.Utilities
 
             // Billboard
             transform.rotation = invertForward
-                ? Quaternion.LookRotation(-toCam.normalized, Vector3.up)
-                : Quaternion.LookRotation(toCam.normalized, Vector3.up);
+                ? Quaternion.LookRotation(-toCam.normalized, UseCameraUp ? _cam.up : Vector3.up)
+                : Quaternion.LookRotation(toCam.normalized, UseCameraUp ? _cam.up : Vector3.up);
 
             // Distance check
             float distance = toCam.magnitude;

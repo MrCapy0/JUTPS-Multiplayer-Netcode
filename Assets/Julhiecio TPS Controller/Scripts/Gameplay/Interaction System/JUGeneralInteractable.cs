@@ -38,7 +38,6 @@ namespace JUTPS.InteractionSystem.Interactables
         }
         public override void Interact()
         {
-            Debug.Log("Interacted with " + gameObject.name);
             OnInteract.Invoke();
             if (Toggle.IsToggle)
             {

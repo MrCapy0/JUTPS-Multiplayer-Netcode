@@ -55,7 +55,7 @@ namespace JUTPS.VehicleSystem
         private Quaternion SteeringWheelRotation(Transform SteeringWheel, WheelCollider WheelToGetSteerAngle, float MultiplySteeringWheelRotation = 1)
         {
             var SteeringWheelRotation = MultiplySteeringWheelRotation * WheelToGetSteerAngle.steerAngle * RotationMultiplier;
-            Vector3 RotationEuler = new Vector3(SteeringWheel.localEulerAngles.x, SteeringWheelRotation, SteeringWheel.transform.localEulerAngles.x);
+            Vector3 RotationEuler = new Vector3(SteeringWheel.localEulerAngles.x, SteeringWheelRotation, SteeringWheel.localEulerAngles.z);
             return Quaternion.Euler(RotationEuler);
         }
     }

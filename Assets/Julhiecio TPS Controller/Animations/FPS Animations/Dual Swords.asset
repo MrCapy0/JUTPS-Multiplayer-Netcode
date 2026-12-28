@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1cb7969e98f6e540beca4234d85318d, type: 3}
+  m_Name: Dual Swords
+  m_EditorClassIdentifier: 
+  Idle: {fileID: 11400000, guid: ab7a998bb8424cc45bdeb494dc69f43c, type: 2}
+  Run: {fileID: 11400000, guid: 1ab7193bfc8592840a27b52d3a4f9333, type: 2}
+  Equip: {fileID: 11400000, guid: 024510c5d1e61ae4ab28929dc42fd03c, type: 2}
+  Attacks:
+  - {fileID: 11400000, guid: 3b86928733463c94ca6881f1cd771c57, type: 2}
+  - {fileID: 11400000, guid: 1f56d5ee4ab01fd47ab7bfb47143d933, type: 2}
+  - {fileID: 11400000, guid: 480645edf99f8a14997f70507715be25, type: 2}
+  DualWieldSet: {fileID: 0}

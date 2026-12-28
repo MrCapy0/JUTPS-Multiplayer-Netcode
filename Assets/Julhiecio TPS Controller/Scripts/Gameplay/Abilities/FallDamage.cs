@@ -58,11 +58,11 @@ namespace JUTPS.ActionScripts
                     {
                         FX.Shaker.GetCurrentCameraInstance().Shake(FallDamageIntensity + 3, 0.2f, 30, 3, 6, CameraShakeIntensity * FallDamageIntensity / 30);
                     }
+
                     //Roll
                     if (FallDamageIntensity > HeightToMakeCharacterRoll && RollWhenLand && TPSCharacter.IsRagdolled == false)
                     {
                         TPSCharacter._Roll();
-                        Debug.Log("Roll Called by FallDamage.cs");
                     }
                     //Damage
                     if (FallDamageIntensity > HeightToGetDamage)

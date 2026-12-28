@@ -3,10 +3,6 @@ using JUTPSEditor.JUHeader;
 using UnityEngine;
 using UnityEngine.Events;
 
-#if !UNITY_6000_3_OR_NEWER
-using JUTPS.FX;
-#endif
-
 namespace JU
 {
     /// <summary>
@@ -87,9 +83,7 @@ namespace JU
         /// </summary>
         public bool IsRegeneratingHealth { get; private set; }
 
-        /// <summary>
-        /// Time in seconds to block damage spam.
-        /// </summary>
+        /// <inheritdoc/>
         public float SpamHitTime
         {
             get => _spamHitTime;
@@ -136,6 +130,16 @@ namespace JU
             get => _healthRegeneration;
             set => _healthRegeneration = value;
         }
+
+#if !UNITY_6000_3_OR_NEWER
+        /// <summary>
+        /// Return true if the blood screen reacts to the damage of this health.
+        /// </summary>
+        public bool UseBloodScreenEffect
+        {
+            get => _bloodScreenEffect;
+        }
+#endif
 
         /// <summary>
         /// Create Instance.
@@ -258,12 +262,6 @@ namespace JU
             _health -= result.RealDamage;
             CheckHealthState();
 
-#if !UNITY_6000_3_OR_NEWER
-            if (_bloodScreenEffect)
-            {
-                BloodScreen.Show();
-            }
-#endif
             _lastHitTime = time;
             result.WasKilled = IsDead;
 
@@ -285,10 +283,8 @@ namespace JU
             }
 
             OnDamaged.Invoke(result);
-
-#if UNITY_6000_3_OR_NEWER
             IHealth.OnAnyDamaged?.Invoke(result);
-#endif
+
             return result;
         }
 
@@ -302,6 +298,7 @@ namespace JU
                 _health = 0;
                 IsRegeneratingHealth = false;
                 IsDead = true;
+
                 OnDeath?.Invoke();
             }
 
@@ -320,7 +317,7 @@ namespace JU
                 return;
             }
 
-            if (_health == MaxHealth)
+            if (!IsDead && _health == MaxHealth)
             {
                 return;
             }
@@ -335,7 +332,7 @@ namespace JU
         /// <inheritdoc/>
         public void SetHealth(float health)
         {
-            Assert(!IsDead, $"Can't set health of {name} because it's already death.");
+            Assert(!IsDead, $"Can't set health of {name} because it's already dead.");
 
             _health = health;
             CheckHealthState();
@@ -353,7 +350,7 @@ namespace JU
         /// <inheritdoc/>
         public void AddHealth(IHealth.AddedHealthInfo info)
         {
-            Assert(!IsDead, $"Can't add health to {name} because it's already death.");
+            Assert(!IsDead, $"Can't add health to {name} because it's already dead.");
 
             _health += info.HealthAdded;
             CheckHealthState();

@@ -29,7 +29,7 @@ namespace JUTPS.CrossPlataform
 
         private void Check()
         {
-            bool actived = (JUGameManager.IsMobileControls && !Invert) || (!JUGameManager.IsMobileControls && Invert);
+            bool actived = (JUPlatform.IsMobileControls && !Invert) || (!JUPlatform.IsMobileControls && Invert);
 
             for (int i = 0; i < Objects.Length; i++)
             {

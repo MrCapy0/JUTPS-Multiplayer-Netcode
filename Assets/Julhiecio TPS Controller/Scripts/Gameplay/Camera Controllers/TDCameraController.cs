@@ -18,13 +18,15 @@ namespace JUTPS.CameraSystems
 		public CameraState DrivingVehicleCameraState = new CameraState("Driving Vehicle Camera State", 15, 15, 50, 0, 0, 0, 0, 0, 0);
 		public CameraState DeadPlayerCameraState = new CameraState("Dead Player Camera State", 15, 15, 30, 0, 0, 0, 0, 0, 0);
 
-		protected override void Start()
+		protected override void SetupTarget()
 		{
 			var defaultTargetToFollow = TargetToFollow;
 
 			// Find the target to follow if is null.
-			base.Start();
-			
+			base.SetupTarget();
+
+			if (TargetToFollow == null) return;
+
 			if (TargetToFollow.root.TryGetComponent(out JUCharacterController JUcharacter))
 			{
 				PlayerTarget = JUcharacter;
@@ -37,6 +39,8 @@ namespace JUTPS.CameraSystems
 		//update camera states
 		protected virtual void Update()
 		{
+			if (HasTargetToFollow() == false) return;
+
 			UpdateCharacterState(PlayerTarget ? PlayerTarget : null);
 			ChangeCameraStateAccordingCharacterState(CharacterState);
 		}

@@ -17,6 +17,7 @@ namespace JU.SaveLoad
     public class JUSaveLoadCharacter : JUSaveLoadComponent
     {
         private string _currentVehicleName;
+        private string _currentVehicleID;
 
         private JUCharacterController _character;
         private DriveVehicles _driveVehicles;
@@ -26,6 +27,7 @@ namespace JU.SaveLoad
         private const string CROUCH_KEY = "Crouch";
         private const string PRONE_KEY = "Prone";
         private const string VEHICLE_TO_DRIVE_KEY = "Vehicle";
+        private const string VEHICLE_ID_TO_DRIVE_KEY = "Vehicle ID";
         private const string ITEM_TO_EQUIPE_KEY = "Item To Equipe";
         private const string ARMOR_EQUIPED_KEY = "Armor Equiped";
 
@@ -56,6 +58,7 @@ namespace JU.SaveLoad
 
             SetValue(ITEM_TO_EQUIPE_KEY, _character.HoldableItemInUseRightHand ? _character.HoldableItemInUseRightHand.ItemName : null);
             SetValue(VEHICLE_TO_DRIVE_KEY, _currentVehicleName);
+            SetValue(VEHICLE_ID_TO_DRIVE_KEY, _currentVehicleID);
 
             Armor[] armors = _character.GetComponentsInChildren<Armor>(true);
             foreach (var armor in armors)
@@ -69,16 +72,13 @@ namespace JU.SaveLoad
             {
                 yield return new WaitForEndOfFrame();
 
-                // Load the vehicle name of the last play (if the character was driving a vehicle) and start driving.
-                string vehicleToDriveName = GetValue(VEHICLE_TO_DRIVE_KEY, string.Empty);
-                if (_driveVehicles && !string.IsNullOrEmpty(vehicleToDriveName))
+                // Load the vehicle of the last play (if the character was driving a vehicle) and start driving.
+                if (_driveVehicles)
                 {
-                    GameObject vehicleObject = GameObject.Find(vehicleToDriveName);
-                    if (vehicleObject)
+                    JUVehicle vehicleToDrive = FindVehicleToDrive();
+                    if (vehicleToDrive)
                     {
-                        JUVehicle vehicleComponent = vehicleObject.GetComponent<JUVehicle>();
-                        JUVehicleCharacterIK vehicleCharacterIk = vehicleObject.GetComponent<JUVehicleCharacterIK>();
-                        _driveVehicles.DriveVehicle(vehicleComponent, vehicleCharacterIk, true);
+                        _driveVehicles.DriveVehicle(vehicleToDrive, vehicleToDrive.GetComponent<JUVehicleCharacterIK>(), true);
                     }
                 }
 
@@ -144,14 +144,40 @@ namespace JU.SaveLoad
             StartCoroutine(LoadAfterGameSetup());
         }
 
+        private JUVehicle FindVehicleToDrive()
+        {
+            string vehicleID = GetValue(VEHICLE_ID_TO_DRIVE_KEY, string.Empty);
+            if (!string.IsNullOrEmpty(vehicleID))
+            {
+#if UNITY_2022_2_OR_NEWER
+                JUSaveLoadWheeledVehicle[] savedVehicles = FindObjectsByType<JUSaveLoadWheeledVehicle>(FindObjectsSortMode.None);
+#else
+                JUSaveLoadWheeledVehicle[] savedVehicles = FindObjectsOfType<JUSaveLoadWheeledVehicle>();
+#endif
+                foreach (JUSaveLoadWheeledVehicle savedVehicle in savedVehicles)
+                {
+                    if (savedVehicle.SaveID == vehicleID) return savedVehicle.GetComponent<JUVehicle>();
+                }
+            }
+
+            // Vehicles without a save component don't have an ID, only the name.
+            string vehicleName = GetValue(VEHICLE_TO_DRIVE_KEY, string.Empty);
+            if (string.IsNullOrEmpty(vehicleName)) return null;
+
+            GameObject vehicleObject = GameObject.Find(vehicleName);
+            return vehicleObject ? vehicleObject.GetComponent<JUVehicle>() : null;
+        }
+
         private void OnEnterVehicle(JUVehicle vehicle)
         {
             _currentVehicleName = vehicle.name;
+            _currentVehicleID = vehicle.TryGetComponent(out JUSaveLoadWheeledVehicle savedVehicle) ? savedVehicle.SaveID : null;
         }
 
         private void OnExitVehicle(JUVehicle vehicle)
         {
             _currentVehicleName = null;
+            _currentVehicleID = null;
         }
 
         private string GetArmorActiveKey(Armor armor)
@@ -165,6 +191,7 @@ namespace JU.SaveLoad
             base.OnExitPlayMode();
 
             _currentVehicleName = null;
+            _currentVehicleID = null;
             _character = null;
             _driveVehicles = null;
         }

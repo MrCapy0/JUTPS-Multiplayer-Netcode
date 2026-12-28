@@ -17,7 +17,6 @@ namespace JUTPS.WeaponSystem
         public List<Vector3> _storedLocalPositions = new List<Vector3>();
         public List<Quaternion> _storedLocalRotations = new List<Quaternion>();
 
-        //[Header("Clamp Rotation")]
         public bool LimitLocalRotations = true;
         public Vector3 MinAngles = new Vector3(-75, -20, -20);
         public Vector3 MaxAngles = new Vector3(75, 20, 20);

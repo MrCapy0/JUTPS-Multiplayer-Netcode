@@ -4,7 +4,10 @@ using UnityEngine.InputSystem;
 namespace JUTPS.ActionScripts
 {
     [AddComponentMenu("JU TPS/Third Person System/Additionals/Aim On Mouse Position")]
-    public class AimOnMousePosition : JUTPSAction
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class AimOnMousePosition : JUTPSAction
     {
         [HideInInspector] public static Vector3 AimPosition;
 

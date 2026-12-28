@@ -20,21 +20,12 @@ namespace JUTPS.InventorySystem.UI
         public GameObject BulletLabel;
         public Text BulletQuantity;
         public Image ItemHealth;
-        void Start()
-        {
-            //Player = JUGameManager.PlayerController;
-        }
 
-        // Update is called once per frame
         void Update()
         {
-            if (Player == null)
-            {
-                Player = JUGameManager.PlayerController;
-                return;
-            }
+            Player = JUGameManager.PlayerController;
 
-            if (Player.Inventory == null) return;
+            if (Player == null || Player.Inventory == null) return;
 
             CurrentItem = Player.HoldableItemInUseRightHand;
 

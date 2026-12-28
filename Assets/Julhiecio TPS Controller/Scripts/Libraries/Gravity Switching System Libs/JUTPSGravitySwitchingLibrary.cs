@@ -22,7 +22,6 @@ namespace JUTPS.GravitySwitchSystem
                     float attractionIntensity = (rb.mass / (distance * Radious));
                     Vector3 gravityDirection = (rb.position - gravityCenter).normalized;
                     rb.AddForce(gravityDirection * ((100 * GravityForce) * Time.deltaTime) * attractionIntensity);
-                    //Debug.Log("Gravity Intensity: " + attractionIntensity);
 
                     // >>> ALIGN
                     if (distance > DistanceToStopAligning && AlignRigidBodies)
@@ -44,7 +43,7 @@ namespace JUTPS.GravitySwitchSystem
             //for each collider, get rigibody and apply a gravity point
             foreach (Collider hit in colliders)
             {
-                //ignora some tags
+                //ignore some tags
                 if (TagsToIgnore != null)
                 {
                     foreach (string tag in TagsToIgnore) if (hit.tag == tag) return;
@@ -59,7 +58,6 @@ namespace JUTPS.GravitySwitchSystem
                     float attractionIntensity = (rb.mass / (distance * Radious));
                     Vector3 gravityDirection = (rb.position - gravityCenter).normalized;
                     rb.AddForce(gravityDirection * ((100 * GravityForce) * Time.deltaTime) * attractionIntensity);
-                    //Debug.Log("Gravity Intensity: " + attractionIntensity);
 
                     // >>> ALIGN
                     if (distance > DistanceToStopAligning && AlignRigidBodies)
@@ -79,7 +77,7 @@ namespace JUTPS.GravitySwitchSystem
             //for each collider, get rigibody and apply a gravity point
             foreach (Collider hit in colliders)
             {
-                //ignora some tags
+                //ignore some tags
                 if (TagsToIgnore.Length > 0)
                 {
                     foreach (string tag in TagsToIgnore) if (hit.tag == tag) return;
@@ -94,7 +92,6 @@ namespace JUTPS.GravitySwitchSystem
                     float attractionIntensity = (rb.mass / (distance * 1));
                     Vector3 gravityDirection = -GravityDirection;
                     rb.AddForce(gravityDirection * ((100 * GravityForce) * Time.deltaTime) * attractionIntensity);
-                    //Debug.Log("Gravity Intensity: " + attractionIntensity);
 
                     // >>> ALIGN
                     if (distance > DistanceToStopAligning && AlignRigidBodies)

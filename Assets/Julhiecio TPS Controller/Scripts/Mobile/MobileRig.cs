@@ -365,6 +365,8 @@ namespace JUTPS.CustomEditors
         /// <inheritdoc/>
         public override void OnInspectorGUI()
         {
+            using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
             MobileRig mobileRig = (MobileRig)target;
 
             serializedObject.Update();

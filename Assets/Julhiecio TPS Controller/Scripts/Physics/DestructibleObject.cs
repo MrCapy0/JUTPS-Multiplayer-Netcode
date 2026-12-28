@@ -26,11 +26,6 @@ namespace JUTPS.DestructibleSystem
         public GameObject DestructionFX;
         IEnumerator _DestroyObject()
         {
-            /*if (TimeToFracture > 0 && GlowEffect != null)
-            {
-                Instantiate(GlowEffect, transform.position, transform.rotation, transform);
-                yield return new WaitForSeconds(TimeToFracture);
-            }*/
             if (IsFractured == false)
             {
                 if (FracturedObject != null)
@@ -51,9 +46,17 @@ namespace JUTPS.DestructibleSystem
                 {
                     JUSlowmotion.DoSlowMotion(0.1f, 5f);
                 }
-                if (DoSlowmotionWhenPlayerIsJumping && FindObjectOfType<JUCharacterController>().IsJumping)
+                if (DoSlowmotionWhenPlayerIsJumping)
                 {
-                    JUSlowmotion.DoSlowMotion(0.1f, 5f);
+#if UNITY_2022_2_OR_NEWER
+                    JUCharacterController character = FindAnyObjectByType<JUCharacterController>();
+#else
+                    JUCharacterController character = FindObjectOfType<JUCharacterController>();
+#endif
+                    if (character != null && character.IsJumping)
+                    {
+                        JUSlowmotion.DoSlowMotion(0.1f, 5f);
+                    }
                 }
 
 

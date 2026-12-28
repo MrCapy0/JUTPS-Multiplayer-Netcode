@@ -26,10 +26,7 @@ namespace JUTPS.ArmorSystem
             MaxItemQuantity = 1;
             foreach (DamageableBodyPart dmg in DamageablesToProtect)
             {
-                if (dmg != null)
-                {
-                    defaultDamageMultiplier.Add(dmg.DamageMultiplier);
-                }
+                defaultDamageMultiplier.Add(dmg != null ? dmg.DamageMultiplier : 1);
             }
         }
 
@@ -59,7 +56,10 @@ namespace JUTPS.ArmorSystem
             if (!EnableArmorProtection) return;
             for (int i = 0; i < parts.Length; i++)
             {
-                parts[i].DamageMultiplier = defaultValues[i];
+                if (parts[i] != null)
+                {
+                    parts[i].DamageMultiplier = defaultValues[i];
+                }
             }
         }
         public void DisableAllParts()

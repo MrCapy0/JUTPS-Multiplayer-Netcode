@@ -48,7 +48,7 @@ namespace JUTPS.AI
 
         public void RefreshWaypoints()
         {
-            if(WaypointsTransforms.Count == 0 && Application.isPlaying == false)
+            if(transform.childCount == 0 && Application.isPlaying == false)
             {
                 Transform t0 = new GameObject("Waypoint").transform;
                 Transform t1 = new GameObject("Waypoint (1)").transform;

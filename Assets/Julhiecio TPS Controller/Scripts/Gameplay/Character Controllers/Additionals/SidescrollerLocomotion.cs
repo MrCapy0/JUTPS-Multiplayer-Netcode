@@ -14,10 +14,6 @@ namespace JUTPS.ActionScripts
         public bool BlockZPosition = true;
 
         private float startZPosition;
-        private void Start()
-        {
-            //startZPosition = transform.position.z;
-        }
         private void Update()
         {
             if (BlockHorizontalLocomotion)

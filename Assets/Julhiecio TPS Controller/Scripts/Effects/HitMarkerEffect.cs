@@ -4,7 +4,10 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace JUTPS.FX
 {
-    public class HitMarkerEffect : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class HitMarkerEffect : MonoBehaviour
     {
         public static HitMarkerEffect instance;
 
@@ -46,7 +49,6 @@ namespace JUTPS.FX
         {
             instance = this;
         }
-        // Update is called once per frame
         void Update()
         {
             if (HitImage != null && EnableHitEffect)
@@ -71,18 +73,6 @@ namespace JUTPS.FX
                     instancedHits.RemoveAt(i);
                 }
             }
-
-            /*  >>> Obsolete Code
-            if (ShowDamage && DamageText != null)
-            {
-                
-                if (DamageText.color != ClearWhite)
-                {
-                    JUTPS.UI.UIElementToWorldPosition.SetUIWorldPosition(DamageText.gameObject, HitDamagePosition, Vector3.zero);
-                    DamageText.color = Color.Lerp(DamageText.color, ClearWhite, TextFadeSpeed * Time.deltaTime);
-                }
-                
-            }*/
         }
         private void Hit()
         {

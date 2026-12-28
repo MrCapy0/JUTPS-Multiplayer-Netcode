@@ -64,7 +64,6 @@ namespace JUTPS.VehicleSystem
             Vehicle = GetComponent<JUWheeledVehicle>();
         }
 
-        // Update is called once per frame
         private void Update()
         {
             if (!UseDefaultInput || !Vehicle || !Vehicle.IsOn)

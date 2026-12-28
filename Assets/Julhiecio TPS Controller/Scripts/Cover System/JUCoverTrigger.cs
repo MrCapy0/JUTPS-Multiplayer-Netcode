@@ -32,10 +32,6 @@ namespace JUTPS.CoverSystem
 
         }
 
-        // > Variable to test functions
-        //public Transform playerTest;
-        //public float LerpValueTest;
-
         private void OnDrawGizmos()
         {
             if (boxColliderTrigger == null)
@@ -43,13 +39,6 @@ namespace JUTPS.CoverSystem
                 boxColliderTrigger = GetComponent<BoxCollider>();
                 return;
             }
-
-            // > View test
-            /*if (playerTest != null)
-            {
-                Gizmos.DrawWireCube(GetClosestPointOnFiniteLine(playerTest.position, LeftEndPoint(), RightEndPoint()), Vector3.one);
-                LerpValueTest = LerpValue(playerTest.position);
-            }*/
 
             Gizmos.matrix = Matrix4x4.TRS(transform.position, transform.rotation, transform.lossyScale);
             Gizmos.color = new Color(0.2f, 0.2f, 0.7f, 0.3f);

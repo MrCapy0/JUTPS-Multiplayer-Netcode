@@ -82,7 +82,7 @@ namespace JU.CharacterSystem.AI
 
             float distanceToFinalPoint = Vector3.Distance(Ai.transform.position, DestinationOnNavmesh);
 
-            IsStopedClosestToDestination = distanceToFinalPoint < StopDistance;
+            IsStopedClosestToDestination = distanceToFinalPoint < StopDistance && IsReachableInStraightLine(DestinationOnNavmesh);
             if (IsStopedClosestToDestination)
             {
                 moveDirection = Vector3.zero;

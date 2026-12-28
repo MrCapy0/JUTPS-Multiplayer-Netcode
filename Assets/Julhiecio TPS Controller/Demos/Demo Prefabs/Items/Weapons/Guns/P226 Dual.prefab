@@ -181,6 +181,7 @@ GameObject:
   - component: {fileID: 2261002572458860519}
   - component: {fileID: 8582944491263796480}
   - component: {fileID: 9069233855358213796}
+  - component: {fileID: 7028262137095007936}
   m_Layer: 14
   m_Name: P226 Dual
   m_TagString: Untagged
@@ -374,6 +375,9 @@ MonoBehaviour:
   ItemName: P226 Dual
   ItemSwitchID: 0
   CanUseItem: 1
+  CanBeRotated: 1
+  SlotWidth: 1
+  SlotHeight: 1
   SingleUseItem: 0
   ContinuousUseItem: 1
   BlockFireMode: 0
@@ -387,11 +391,14 @@ MonoBehaviour:
   HoldPose: 0
   PushItemFrom: 0
   OppositeHandPosition: {fileID: 0}
+  RightHandPose: {fileID: 11400000, guid: d37af0c21b035474c9ee3b0f349fb5e3, type: 2}
+  LeftHandPose: {fileID: 11400000, guid: d37af0c21b035474c9ee3b0f349fb5e3, type: 2}
+  FPSAnimations: {fileID: 11400000, guid: 2c6c6b24ebe1e4846817a3205156e0a0, type: 2}
   RaycastingLayers:
     serializedVersion: 2
     m_Bits: 0
   BulletsPerMagazine: 16
-  TotalBullets: 64
+  TotalBullets: 32
   BulletsAmounts: 16
   NumberOfShotgunBulletsPerShot: 12
   InfiniteAmmo: 0
@@ -411,6 +418,10 @@ MonoBehaviour:
   GenerateProceduralAnimation: 1
   RecoilForce: 0.096
   RecoilForceRotation: 34.7
+  RecoilKickSpeed: 85
+  RecoilBounce: 0.35
+  RecoilSideAmount: 0.35
+  AimRecoilMultiplier: 0.2
   SliderMovementAxis: 0
   GunSlider: {fileID: 366640694005635777}
   SliderMovementOffset: 0.06
@@ -427,6 +438,9 @@ MonoBehaviour:
   EmptyMagazineAudio: {fileID: 8300000, guid: be916288d58d41c449a94afa1c16b3dd, type: 3}
   WeaponEquipAudio: {fileID: 8300000, guid: b77e860d6e13ce24fbcd3ce025a40025, type: 3}
   OnShot:
+    m_PersistentCalls:
+      m_Calls: []
+  OnReload:
     m_PersistentCalls:
       m_Calls: []
 --- !u!114 &8582944491263796480
@@ -455,8 +469,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dec4c0aa2dbee55438193f1f61633e31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxSoundDistance: 20
+  MaxSoundDistance: 50
   SoundTag: {fileID: 0}
+--- !u!114 &7028262137095007936
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5522025127296107316}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a682798f1a064842852d360669913f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  OutlineShader: {fileID: -6465566751694194690, guid: 4645ed8d904f67a43893d49f9c2c9a46,
+    type: 3}
+  OutlineRadius: 0.015
+  OutlineColor: {r: 1, g: 1, b: 1, a: 1}
+  DisableOnStart: 1
 --- !u!1 &6624238273081905882
 GameObject:
   m_ObjectHideFlags: 0

@@ -759,6 +759,9 @@ MonoBehaviour:
   ItemName: Legs Armor
   ItemSwitchID: 0
   CanUseItem: 1
+  CanBeRotated: 1
+  SlotWidth: 1
+  SlotHeight: 1
   Parts:
   - {fileID: 3235182003606697132}
   - {fileID: 1887803014062555480}
@@ -7949,6 +7952,9 @@ MonoBehaviour:
   ItemName: Foot Armor
   ItemSwitchID: 0
   CanUseItem: 1
+  CanBeRotated: 1
+  SlotWidth: 1
+  SlotHeight: 1
   Parts:
   - {fileID: 948933681610804600}
   - {fileID: 3126577526787709018}
@@ -8011,7 +8017,7 @@ GameObject:
   - component: {fileID: 7719652078972149915}
   - component: {fileID: 7588484221647939559}
   - component: {fileID: 1703909469502370960}
-  - component: {fileID: 6222963821641111274}
+  - component: {fileID: 7952895132591991588}
   m_Layer: 9
   m_Name: TPS Character
   m_TagString: Player
@@ -8324,8 +8330,15 @@ MonoBehaviour:
   MeleeWeaponInUseInLeftHand: {fileID: 0}
   CurrentRightHandItemID: -1
   CurrentLeftHandItemID: -1
+  EnableInventoryCapacityLimit: 1
+  InventoryColumns: 6
+  InventoryRows: 8
+  UseLeftHandItemsFilter: 1
   EnableOutlineEffect: 1
   OnPickUpItem:
+    m_PersistentCalls:
+      m_Calls: []
+  OnPickUpBlockedInventoryFull:
     m_PersistentCalls:
       m_Calls: []
   OnSwitchItem:
@@ -8344,12 +8357,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Enabled: 1
+  EnableHandIK: 1
+  EnableFootIK: 1
+  EnableHeadLookAt: 1
+  EnableHintMovement: 1
   FootPlacer: 1
+  EnableLeftFootPlacer: 1
+  EnableRightFootPlacer: 1
+  EnableRevAnimation: 1
   GroundLayer:
     serializedVersion: 2
     m_Bits: 2049
   SpineLean: 1
-  LeanDirection: 1
   ForwardLeanAxis: 0
   SidesLeanAxis: 2
   InvertForwardLean: 0
@@ -8418,15 +8437,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b14e47765b621724f99e7ce7bd1602c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  Root: {fileID: 0}
+  SpineBones: []
+  SpeedLeanIntensity: 0.8
+  AccelerationLeanIntensity: 2
+  SideLeanIntensity: 0.8
+  AccelerationThreshold: 0.5
+  AccelerationSimulationSpeed: 20
+  BrakeLeanIntensity: 2.5
+  BrakeThreshold: 2
+  BrakeFullDeceleration: 8
+  BrakeWhileInputWeight: 0.2
+  BrakeSimulationSpeed: 8
+  UsePlayerInput: 1
+  InputLeanIntensity: 4
+  MaxForwardLean: 25
+  MaxBackwardLean: 10
+  MaxLeftLean: 12
+  MaxRightLean: 12
+  SimulationSpeed: 10
   JUFootPlacer: {fileID: 0}
-  RootBone: {fileID: 2171437106769882719}
-  RootBoneSpineLean: 1
-  RootBoneSpineMovement: 1
-  RootBoneLeanIntensity: 30
-  RootBoneLeanSpeed: 8
-  RootBoneDownMovementIntensity: 0.5
-  BlockForwardLeanWeight: 2
-  AxisToLean: 0
+  EnableBodyDrop: 1
+  BodyDropIntensity: 0.5
+  ShowSpineGizmos: 1
+  ShowLimitGizmos: 1
 --- !u!114 &3489979222139667197
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8676,6 +8710,7 @@ MonoBehaviour:
     _LeftArmLayerIndex: 3
     _BothArmsLayerIndex: 4
     _SwitchWeaponLayerIndex: 5
+    _ThrowSystemLayer: 11
     Moving: Moving
     Running: Running
     Speed: Speed
@@ -8779,7 +8814,19 @@ MonoBehaviour:
   _spawnOnDie: {fileID: 0}
   _onDeath:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: 
+        m_MethodName: 
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   _onDamage:
     m_PersistentCalls:
       m_Calls: []
@@ -8882,10 +8929,13 @@ MonoBehaviour:
   TimeToGetUp: 3
   BlendSpeed: 2
   RagdollDrag: 0.5
+  UseRagdollInterpolation: 1
+  FallOrientationAxis: 0
   RagdollWhenPressKeyG: 0
   ViewHumanBodyBones: 0
   ViewBodyPhysics: 0
   ViewBodyDirection: 0
+  ViewFallOrientationAxis: 0
   FilterByBoneLayer: 1
 --- !u!114 &3489979222139667080
 MonoBehaviour:
@@ -9074,7 +9124,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _onlyOnDeath: 0
---- !u!114 &6222963821641111274
+--- !u!114 &7952895132591991588
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -9083,15 +9133,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 4372868026506870464}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 74702286eff1a4749833123469a5f7f1, type: 3}
+  m_Script: {fileID: 11500000, guid: 8b28f181aaac6b448995bcd0df949895, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  enableDetection: 1
-  OnlyDriving: 1
-  velocityChangeThreshold: 10
-  collisionImpactThreshold: 15
-  ragdollCooldown: 0.5
-  reEnableDelay: 1
+  SecondsToDestroy: 10
+  DestroyOnStart: 1
+  DestroyOnDie: 0
+  DestroyOnDisable: 0
 --- !u!1 &4422377306144402532
 GameObject:
   m_ObjectHideFlags: 0
@@ -11866,7 +11914,7 @@ PrefabInstance:
     - target: {fileID: 9061191107087665080, guid: 31354f2fc9735834d855e7ec008a1cc2,
         type: 3}
       propertyPath: RecoilForceRotation
-      value: 40
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 9061191107087665080, guid: 31354f2fc9735834d855e7ec008a1cc2,
         type: 3}

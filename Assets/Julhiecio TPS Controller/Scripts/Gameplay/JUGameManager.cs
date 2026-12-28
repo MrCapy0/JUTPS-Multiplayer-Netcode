@@ -8,11 +8,18 @@ namespace JUTPS
 	/// Stores informations about player and platform input system.
 	/// </summary>
 	[AddComponentMenu("JU TPS/Gameplay/Game/Game Manager")]
-	public class JUGameManager : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+	public partial class JUGameManager : MonoBehaviour
 	{
 		private static JUCharacterController _playerController;
 
 		[SerializeField] private bool _simulateMobileDevice;
+
+		[Header("Weapons")]
+		// Off: the bullets left in the magazine are thrown away with it. Each weapon can override it in the Reload Mode.
+		public bool KeepMagazineBulletsOnReload;
 
 		/// <summary>
 		/// The player controll instance.
@@ -29,7 +36,11 @@ namespace JUTPS
 					if (playerObject)
 					{
 						_playerController = playerObject.GetComponent<JUCharacterController>();
-						OnPlayerChanged?.Invoke(_playerController ? _playerController.gameObject : null);
+
+						if (_playerController)
+						{
+							OnPlayerChanged?.Invoke(_playerController.gameObject);
+						}
 					}
 				}
 
@@ -47,6 +58,12 @@ namespace JUTPS
 			}
 		}
 
+		// The player can also be a character without a JU Character Controller.
+		public static GameObject PlayerObject
+		{
+			get => PlayerController ? _playerController.gameObject : GameObject.FindWithTag("Player");
+		}
+
 		/// <summary>
 		/// The main instance.
 		/// </summary>
@@ -55,7 +72,7 @@ namespace JUTPS
 		/// <summary>
 		/// Return true if is using touch inputs.
 		/// </summary>
-		public static bool IsMobileControls { get; private set; }
+		public static bool IsMobileControls => JUPlatform.IsMobileControls;
 
 		public static event UnityAction<GameObject> OnPlayerChanged;
 
@@ -87,12 +104,12 @@ namespace JUTPS
             }
 #endif
 
-			IsMobileControls = _simulateMobileDevice;
+			JUPlatform.IsMobileControls = _simulateMobileDevice;
 		}
 
 		private void Update()
 		{
-			IsMobileControls = _simulateMobileDevice;
+			JUPlatform.IsMobileControls = _simulateMobileDevice;
 
 		}
 

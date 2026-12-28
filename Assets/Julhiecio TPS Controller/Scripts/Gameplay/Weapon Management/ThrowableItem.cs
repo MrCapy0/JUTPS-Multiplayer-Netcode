@@ -10,13 +10,16 @@ namespace JUTPS.ItemSystem
     {
         [JUHeader("Throw Settings")]
         public GameObject ActiveOnThrow;
-        public string AnimationTriggerParameterName = "Throw";
         public float ThrowForce = 10, ThrowUpForce = 10, RotationForce = 10;
-        //public float ItemMass;
         public float SecondsToDestroy = 5;
         public Vector3 PositionToThrow = new Vector3(0, 1, 0.8f);
         public Vector3 DirectionToThrow = Vector3.forward;
 
+        [JUHeader("Throw Animation Settings")]
+        public string AnimationTriggerParameterName = "Throw";
+        public int ThrowAnimationLayer = 11;
+        public float TransitionLayerSpeed = 4f;
+        public bool EnableDefaultThrowAnimation = true;
         public bool IsThrowed { get; private set; }
 
         protected override void Start()
@@ -36,6 +39,14 @@ namespace JUTPS.ItemSystem
 
             base.UseItem();
 
+        }
+        public Vector3 GetWorldThrowPosition()
+        {
+            return Owner.transform.TransformPoint(PositionToThrow);
+        }
+        public Vector3 GetWorldThrowDirection()
+        {
+            return Owner.transform.rotation * DirectionToThrow;
         }
         public virtual GameObject ThrowThis(float forceToThrow, float ThrowUpForce, Vector3 positionToThrow, Vector3 directionToThrow, float angularForce = 0)
         {

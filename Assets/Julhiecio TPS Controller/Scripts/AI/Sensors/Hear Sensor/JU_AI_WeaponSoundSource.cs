@@ -43,7 +43,7 @@ namespace JU.CharacterSystem.AI.HearSystem
 
         private void OnShot()
         {
-            HearSensor.AddSoundSource(_weapon.transform.position, MaxSoundDistance, _weapon.TPSOwner.gameObject, SoundTag);
+            HearSensor.AddSoundSource(_weapon.transform.position, MaxSoundDistance, _weapon.Owner, SoundTag);
         }
     }
 }

@@ -24,24 +24,8 @@ namespace JUTPS.AI
                 return new Vector3[0] { };
             }
 
-            // > [ Old Code ]
-            //Calculate path
-            //NavMeshPath navmesh_path = new NavMeshPath();
-
-            //if (NavMesh.FindClosestEdge(TargetPosition, out NavMeshHit hit, NavmeshArea))
-            //{
-            //    NavMesh.CalculatePath(SourcePosition, hit.position, NavmeshArea, navmesh_path);
-            //}
-            //Get path
-            //Vector3[] Path = navmesh_path.corners;
-
-            //Return the path
-            //return Path;
-            // < [ Old Code ]
-
             //Calculate path
             NavMeshPath navmesh_path = new NavMeshPath();
-            //NavMesh.CalculatePath(SourcePosition, hitNv.position, NavmeshArea, navmesh_path);
 
 
             if (navmesh_path.status != NavMeshPathStatus.PathComplete)
@@ -65,25 +49,8 @@ namespace JUTPS.AI
                 if (NavMesh.FindClosestEdge(TargetPosition, out NavMeshHit hitt, NavmeshArea))
                 {
                     NavMesh.CalculatePath(SourcePosition, hitt.position, NavmeshArea, navmesh_path);
-                    //return navmesh_path.corners;
                 }
             }
-            // >[ Old Code ]
-            /* 
-            //If cannot do pathfinding with current position, create a path with the closest navmesh edge
-            if (navmesh_path.status == NavMeshPathStatus.PathInvalid)
-            {
-                NavMeshHit hit;
-                NavMesh.SamplePosition(SourcePosition, out hit, 10, NavmeshArea);
-
-                //Could not calculate path
-                if (!hit.hit) { Debug.LogWarning("Could not calculate NavMesh path, invalid target/source position"); return new Vector3[0] { }; }
-
-                NavMesh.CalculatePath(hit.position, TargetPosition, NavmeshArea, navmesh_path);
-            }*/
-
-            // < [ Old Code ]
-
 
             //Get path
             Vector3[] Path = navmesh_path.corners;
@@ -92,8 +59,6 @@ namespace JUTPS.AI
             return Path;
 
             
-
-            // [ Old Code ]
         }
         /// <summary>
         /// Calculates the path from the source position to a target position. It is necessary to bake NavMesh in the scene.

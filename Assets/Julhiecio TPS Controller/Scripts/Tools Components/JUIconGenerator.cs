@@ -1,38 +1,32 @@
 ﻿#if UNITY_EDITOR
 
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 
-using System.Linq;
-using JUTPSEditor.JUHeader;
-using JUTPS.Utilities;
-
 namespace JUTPS.Utilities
 {
-
     [AddComponentMenu("JU TPS/Tools/Icon Generator")]
-    public class JUIconGenerator : MonoBehaviour
+    public partial class JUIconGenerator : MonoBehaviour
     {
-        [JUHeader("Render Options")]
-        public Vector2 Resolution = new Vector3(256, 256);
+        public Vector2 Resolution = new Vector2(256, 256);
         public RenderModes RenderType;
         public Color VectorColor = Color.white;
+        public bool IsolateObject = true;
+        public bool RenderGizmos = false;
         public enum RenderModes { NormalGraphic, VertexLit, ColorVector };
-        private static Material SolidColorMaterial;
-        [HideInInspector] public Camera cam;
-        [HideInInspector] public RenderTexture currentrendertexture;
 
-        [Range(0, 30)]
-        [JUHeader("Position Settings")]
-        public float Distance = 1.2f;
+        public bool UseOutline = false;
+        public Color OutlineColor = Color.white;
+
+        // Pixels in an icon with 256 of height, grows together with the resolution.
+        [Range(1, 16)] public int OutlineThickness = 3;
+
+        [Range(0, 30)] public float Distance = 1.2f;
         public Vector3 CenterOffset;
-        [HideInInspector] public Quaternion CameraRotation;
+        [HideInInspector] public Quaternion CameraRotation = Quaternion.identity;
         public bool LockZAxisRotation = true;
 
-        //Camera settings
-        [JUHeader("Camera Render Settings")]
         public LayerMask ViewLayer;
         public float FieldOfView = 40;
         public float RenderDistance = 1.5f;
@@ -40,368 +34,424 @@ namespace JUTPS.Utilities
         public enum CameraViewMode { Perspective, Orthographic }
         public string PathToSave = "/Julhiecio TPS Controller/Textures/Generated Icons/";
 
-        [HideInInspector] public Quaternion Angles;
+        [System.NonSerialized] public Camera cam;
+        [System.NonSerialized] public RenderTexture currentrendertexture;
 
-        //OBJECT MESHES, MATERIALS AND ETC...
-        [HideInInspector] public Renderer[] MesheRenderers;
-        private List<MesheMaterials> PreviousMeshMaterials = new List<MesheMaterials>();
+        private const int MaxCaptureSize = 4096;
+        private const float FramePadding = 0.05f;
+        private const float OutlineReferenceHeight = 256;
+        private const float MaxOutlinePixels = 128;
 
+        // Rendered larger than the icon to smooth the edges.
+        private RenderTexture CaptureTexture;
+        private Material IconMaterial;
+        private Material SolidColorMaterial;
+        private Renderer[] MesheRenderers = new Renderer[0];
+        private List<Material[]> PreviousMeshMaterials = new List<Material[]>();
+        private List<Renderer> HiddenRenderers = new List<Renderer>();
+        private List<Terrain> HiddenTerrains = new List<Terrain>();
 
-        private class MesheMaterials
+        private float HalfViewAngle => FieldOfView * 0.5f * Mathf.Deg2Rad;
+        public Vector3 ViewCenter => transform.position + CenterOffset;
+        public Vector3 CameraPosition => ViewCenter - ViewRotation * Vector3.forward * Distance;
+
+        public Vector2Int IconSize => new Vector2Int(Mathf.Clamp((int)Resolution.x, 1, SystemInfo.maxTextureSize), Mathf.Clamp((int)Resolution.y, 1, SystemInfo.maxTextureSize));
+
+        // Size of the icon area in the scene, at the center of the view.
+        public Vector2 ViewSize
         {
-            public List<Material> MaterialsListFromMesh = new List<Material>();
-        }
-
-        public void StartCameraRenderingModes()
-        {
-            //Load Solid Color Material
-            LoadSolidColorMaterial();
-
-            if (MesheRenderers == null || PreviousMeshMaterials == null)
+            get
             {
-                //Get all renderers
-                MesheRenderers = GetComponentsInChildren<Renderer>();
-                ///Debug.Log("RENDERS COUNT: " + MesheRenderers.Length);
+                float viewHeight = Distance * 2;
 
-
-                //Save all started materials
-                for (int Mesh_ID = 0; Mesh_ID < MesheRenderers.Length; Mesh_ID++)
+                if (Projection == CameraViewMode.Perspective)
                 {
-                    var m = new MesheMaterials();
-                    for (int Material_ID = 0; Material_ID < MesheRenderers[Mesh_ID].sharedMaterials.Length; Material_ID++)
-                    {
-                        m.MaterialsListFromMesh.Add(MesheRenderers[Mesh_ID].sharedMaterials[Material_ID]);
-                    }
-                    PreviousMeshMaterials.Add(m);
+                    viewHeight *= Mathf.Tan(HalfViewAngle);
                 }
+
+                return new Vector2(viewHeight * IconSize.x / IconSize.y, viewHeight);
             }
-            ///Debug.Log("START MATERIAL:" + PreviousMeshMaterials.Count);
         }
-        public void SetRenderersMaterialsToSolidColor()
+
+        public Quaternion ViewRotation
         {
-            if (SolidColorMaterial == null) LoadSolidColorMaterial();
-
-            if (SolidColorMaterial == null)
+            get
             {
-                Debug.LogError("Cannot set SolidColor material because it could not be loaded");
-                return;
-            }
-            for (int Mesh_ID = 0; Mesh_ID < MesheRenderers.Length; Mesh_ID++)
-            {
-                var NewSolidColorMaterials = new Material[MesheRenderers[Mesh_ID].sharedMaterials.Length];
+                Vector3 eulerAngles = CameraRotation.normalized.eulerAngles;
 
-                for (int Material_ID = 0; Material_ID < MesheRenderers[Mesh_ID].sharedMaterials.Length; Material_ID++)
+                if (LockZAxisRotation)
                 {
-                    NewSolidColorMaterials[Material_ID] = SolidColorMaterial;
+                    eulerAngles.z = 0;
                 }
-                MesheRenderers[Mesh_ID].sharedMaterials = NewSolidColorMaterials;
+
+                return Quaternion.Euler(eulerAngles);
             }
         }
-        public void SetRenderersMaterialsToOriginalColors()
+
+        #region RENDERING
+        public void CreateRenderDependencies()
         {
-            if (MesheRenderers[0].sharedMaterials[0] == PreviousMeshMaterials[0].MaterialsListFromMesh[0]) return;
+            Vector2Int iconSize = IconSize;
+            int captureScale = Mathf.Clamp(MaxCaptureSize / Mathf.Max(iconSize.x, iconSize.y), 1, 4);
 
+            currentrendertexture = GetResizedTexture(currentrendertexture, iconSize.x, iconSize.y);
+            CaptureTexture = GetResizedTexture(CaptureTexture, iconSize.x * captureScale, iconSize.y * captureScale);
 
-            for (int Mesh_ID = 0; Mesh_ID < MesheRenderers.Length; Mesh_ID++)
+            if (IconMaterial == null)
             {
-                var NewSolidColorMaterials = new Material[MesheRenderers[Mesh_ID].sharedMaterials.Length];
+                IconMaterial = new Material(Shader.Find("Hidden/JU TPS/Icon Generator")) { hideFlags = HideFlags.HideAndDontSave };
+            }
 
-                for (int Material_ID = 0; Material_ID < MesheRenderers[Mesh_ID].sharedMaterials.Length; Material_ID++)
+            if (cam == null)
+            {
+                cam = EditorUtility.CreateGameObjectWithHideFlags("IconGeneratorCameraPreview", HideFlags.HideAndDontSave, typeof(Camera)).GetComponent<Camera>();
+                cam.enabled = false;
+                cam.allowHDR = false;
+                cam.nearClipPlane = 0.01f;
+                cam.clearFlags = CameraClearFlags.Color;
+                cam.backgroundColor = Color.clear;
+            }
+        }
+
+        private static RenderTexture GetResizedTexture(RenderTexture renderTexture, int width, int height)
+        {
+            if (renderTexture != null && renderTexture.width == width && renderTexture.height == height) return renderTexture;
+
+            DestroyImmediate(renderTexture);
+            return new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave };
+        }
+
+        public void RenderIcon()
+        {
+            CaptureObject();
+            DrawIcon();
+        }
+
+        public void CaptureObject()
+        {
+            CreateRenderDependencies();
+            MesheRenderers = GetComponentsInChildren<Renderer>();
+
+            UpdateCameraSettings();
+
+            try
+            {
+                if (IsolateObject)
                 {
-                    NewSolidColorMaterials[Material_ID] = PreviousMeshMaterials[Mesh_ID].MaterialsListFromMesh[Material_ID];
+                    HideOtherObjects();
                 }
-                MesheRenderers[Mesh_ID].sharedMaterials = NewSolidColorMaterials;
+
+                if (RenderType == RenderModes.ColorVector)
+                {
+                    SetRenderersMaterialsToSolidColor();
+                }
+
+                cam.targetTexture = CaptureTexture;
+                cam.Render();
+            }
+            finally
+            {
+                cam.targetTexture = null;
+                SetRenderersMaterialsToOriginalColors();
+                ShowOtherObjects();
             }
         }
-        public void SetSolidColor(Color color)
+
+        public void DrawIcon()
         {
-            SolidColorMaterial.color = color;
-        }
-        public Color CurrentFirstMaterialColor()
-        {
-            if (MesheRenderers != null)
+            CreateRenderDependencies();
+
+            RenderTexture previousRenderTexture = RenderTexture.active;
+
+            IconMaterial.SetFloat("_CaptureScale", CaptureTexture.width / currentrendertexture.width);
+
+            if (UseOutline)
             {
-                Color color = MesheRenderers[0].sharedMaterial.color;
-                return color;
+                IconMaterial.SetColor("_OutlineColor", OutlineColor);
+                IconMaterial.SetFloat("_OutlineThickness", Mathf.Min(OutlineThickness * currentrendertexture.height / OutlineReferenceHeight, MaxOutlinePixels));
+
+                RenderTexture smoothTexture = RenderTexture.GetTemporary(currentrendertexture.width, currentrendertexture.height, 0, RenderTextureFormat.ARGB32);
+                RenderTexture distanceTexture = RenderTexture.GetTemporary(currentrendertexture.width, currentrendertexture.height, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+
+                Graphics.Blit(CaptureTexture, smoothTexture, IconMaterial, 0);
+                Graphics.Blit(smoothTexture, distanceTexture, IconMaterial, 1);
+
+                IconMaterial.SetTexture("_DistanceTex", distanceTexture);
+                Graphics.Blit(smoothTexture, currentrendertexture, IconMaterial, 2);
+
+                RenderTexture.ReleaseTemporary(smoothTexture);
+                RenderTexture.ReleaseTemporary(distanceTexture);
             }
             else
             {
-                return Color.magenta;
+                Graphics.Blit(CaptureTexture, currentrendertexture, IconMaterial, 0);
             }
+
+            RenderTexture.active = previousRenderTexture;
         }
+
+        private void UpdateCameraSettings()
+        {
+            if (ViewLayer == 0)
+            {
+                ViewLayer = GetRenderersLayers();
+            }
+
+            Bounds bounds = GetRenderersBounds();
+            float cameraDistance = Distance;
+
+            // The distance only changes the size in orthographic, so the camera moves back to not cut the object.
+            if (Projection == CameraViewMode.Orthographic)
+            {
+                cameraDistance += bounds.size.magnitude;
+            }
+
+            cam.transform.rotation = ViewRotation;
+            cam.transform.position = ViewCenter - cam.transform.forward * cameraDistance;
+
+            cam.cullingMask = ViewLayer;
+            cam.fieldOfView = FieldOfView;
+            cam.orthographic = Projection == CameraViewMode.Orthographic;
+            cam.orthographicSize = Distance;
+            cam.farClipPlane = Mathf.Max(RenderDistance, Vector3.Distance(cam.transform.position, bounds.center) + bounds.extents.magnitude);
+            cam.renderingPath = RenderType == RenderModes.VertexLit ? RenderingPath.VertexLit : RenderingPath.UsePlayerSettings;
+        }
+
+        private int GetRenderersLayers()
+        {
+            int layers = 0;
+
+            foreach (Renderer meshRenderer in MesheRenderers)
+            {
+                layers |= 1 << meshRenderer.gameObject.layer;
+            }
+
+            return layers;
+        }
+
+        private Bounds GetRenderersBounds()
+        {
+            if (MesheRenderers.Length == 0) return new Bounds(transform.position, Vector3.zero);
+
+            Bounds bounds = MesheRenderers[0].bounds;
+
+            foreach (Renderer meshRenderer in MesheRenderers)
+            {
+                bounds.Encapsulate(meshRenderer.bounds);
+            }
+
+            return bounds;
+        }
+
         public void ClearAllTemporaryReferences()
         {
-            ///MesheRenderers = null;
-            ///PreviousMeshMaterials = null;
             DestroyImmediate(currentrendertexture);
+            DestroyImmediate(CaptureTexture);
+            DestroyImmediate(IconMaterial);
+            DestroyImmediate(SolidColorMaterial);
+
             if (cam != null)
             {
                 DestroyImmediate(cam.gameObject);
             }
-            //Debug.Log("Destroyed All temporary references");
         }
-        public bool IsRenderingSolidColor()
+        #endregion
+
+        #region ISOLATION
+        private void HideOtherObjects()
         {
-            if (MesheRenderers == null)
-            {
-                return false;
-            }
-            else
-            {
-                if (MesheRenderers[0].sharedMaterial == null) return false;
-                if (MesheRenderers[0].sharedMaterial.color == SolidColorMaterial.color)
-                {
-                    return true;
-                }
-                else
-                {
-                    return false;
-                }
-            }
-        }
-        private void LoadSolidColorMaterial()
-        {
-            Material m = Resources.Load("SolidColor") as Material;
-            SolidColorMaterial = m;
-        }
-#if UNITY_EDITOR
-        private void OnDrawGizmos()
-        {
-            if (cam != null)
-            {
-                Gizmos.DrawLine(cam.transform.position, transform.position + CenterOffset);
-                Handles.color = Color.red;
-                Handles.ArrowHandleCap(0, cam.transform.position - cam.transform.forward * 1, cam.transform.rotation, 0.3f, EventType.Repaint);
-            }
-        }
+#if UNITY_2022_2_OR_NEWER
+            Renderer[] sceneRenderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+#else
+            Renderer[] sceneRenderers = FindObjectsOfType<Renderer>();
 #endif
+
+            foreach (Renderer sceneRenderer in sceneRenderers)
+            {
+                if (sceneRenderer.forceRenderingOff || sceneRenderer.transform.IsChildOf(transform)) continue;
+
+                sceneRenderer.forceRenderingOff = true;
+                HiddenRenderers.Add(sceneRenderer);
+            }
+
+            foreach (Terrain terrain in Terrain.activeTerrains)
+            {
+                if (terrain.enabled == false) continue;
+
+                terrain.enabled = false;
+                HiddenTerrains.Add(terrain);
+            }
+        }
+
+        private void ShowOtherObjects()
+        {
+            foreach (Renderer hiddenRenderer in HiddenRenderers)
+            {
+                hiddenRenderer.forceRenderingOff = false;
+            }
+
+            foreach (Terrain hiddenTerrain in HiddenTerrains)
+            {
+                hiddenTerrain.enabled = true;
+            }
+
+            HiddenRenderers.Clear();
+            HiddenTerrains.Clear();
+        }
+        #endregion
+
+        #region FRAMING
+        public void FrameObject()
+        {
+            MesheRenderers = GetComponentsInChildren<Renderer>();
+            if (MesheRenderers.Length == 0) return;
+
+            Bounds bounds = GetRenderersBounds();
+            float narrowestSide = Mathf.Min(1, (float)IconSize.x / IconSize.y);
+            bool previousIsolateObject = IsolateObject;
+
+            CenterOffset = bounds.center - transform.position;
+            Distance = bounds.extents.magnitude / narrowestSide;
+
+            if (Projection == CameraViewMode.Perspective)
+            {
+                Distance /= Mathf.Sin(HalfViewAngle);
+            }
+
+            IsolateObject = true;
+
+            // In perspective, the visible size changes with the distance and needs some attempts to fit.
+            for (int i = 0; i < 8; i++)
+            {
+                RenderIcon();
+                FitVisibleArea(GetVisibleArea());
+            }
+
+            IsolateObject = previousIsolateObject;
+        }
+
+        private void FitVisibleArea(Rect visibleArea)
+        {
+            if (visibleArea.width == 0) return;
+
+            CenterOffset += ViewRotation * Vector2.Scale(visibleArea.center - Vector2.one * 0.5f, ViewSize);
+            Distance *= Mathf.Max(visibleArea.width, visibleArea.height) / (1 - FramePadding * 2);
+        }
+
+        // From 0 to 1, in the icon size.
+        private Rect GetVisibleArea()
+        {
+            Texture2D iconTexture = ConvertRenderTextureTo2DTexture(currentrendertexture);
+            Color32[] pixels = iconTexture.GetPixels32();
+            Vector2Int iconSize = new Vector2Int(iconTexture.width, iconTexture.height);
+            DestroyImmediate(iconTexture);
+
+            Vector2Int minPixel = iconSize;
+            Vector2Int maxPixel = Vector2Int.zero;
+
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (pixels[i].a == 0) continue;
+
+                Vector2Int pixel = new Vector2Int(i % iconSize.x, i / iconSize.x);
+                minPixel = Vector2Int.Min(minPixel, pixel);
+                maxPixel = Vector2Int.Max(maxPixel, pixel + Vector2Int.one);
+            }
+
+            if (maxPixel == Vector2Int.zero) return Rect.zero;
+
+            return Rect.MinMaxRect((float)minPixel.x / iconSize.x, (float)minPixel.y / iconSize.y, (float)maxPixel.x / iconSize.x, (float)maxPixel.y / iconSize.y);
+        }
+        #endregion
+
+        #region MATERIALS
+        private void SetRenderersMaterialsToSolidColor()
+        {
+            if (SolidColorMaterial == null)
+            {
+                SolidColorMaterial = new Material(Resources.Load<Material>("SolidColor")) { hideFlags = HideFlags.HideAndDontSave };
+            }
+
+            SolidColorMaterial.color = VectorColor;
+
+            foreach (Renderer meshRenderer in MesheRenderers)
+            {
+                Material[] originalMaterials = meshRenderer.sharedMaterials;
+                Material[] solidColorMaterials = new Material[originalMaterials.Length];
+
+                for (int Material_ID = 0; Material_ID < solidColorMaterials.Length; Material_ID++)
+                {
+                    solidColorMaterials[Material_ID] = SolidColorMaterial;
+                }
+
+                PreviousMeshMaterials.Add(originalMaterials);
+                meshRenderer.sharedMaterials = solidColorMaterials;
+            }
+        }
+
+        private void SetRenderersMaterialsToOriginalColors()
+        {
+            for (int Mesh_ID = 0; Mesh_ID < PreviousMeshMaterials.Count; Mesh_ID++)
+            {
+                MesheRenderers[Mesh_ID].sharedMaterials = PreviousMeshMaterials[Mesh_ID];
+            }
+
+            PreviousMeshMaterials.Clear();
+        }
+        #endregion
+
+        #region SAVE
         public void SaveTexture()
         {
-            byte[] bytes = ConvertRenderTextureTo2DTexture(currentrendertexture).EncodeToPNG();
-            string path = PathToSave + this.gameObject.name + Random.Range(0000, 9000) + ".png";
-            if (System.IO.Directory.Exists(Application.dataPath + PathToSave) == false)
-            {
-                System.IO.Directory.CreateDirectory(Application.dataPath + PathToSave);
-                Debug.Log("Icon Generator created the directory: " + Application.dataPath + PathToSave);
-            }
-            System.IO.File.WriteAllBytes(Application.dataPath + path, bytes);
-            Debug.Log("Your icon has been saved on folder:   " + path);
-        }
-        public Texture2D ConvertRenderTextureTo2DTexture(RenderTexture rTex)
-        {
-            if (rTex == null)
+            if (currentrendertexture == null)
             {
                 Debug.LogError("Could not save because render texture is null");
-                return EditorGUIUtility.whiteTexture;
+                return;
             }
-            else
+
+            string folder = "Assets/" + PathToSave.Trim('/');
+
+            if (AssetDatabase.IsValidFolder(folder) == false)
             {
-                Texture2D tex = new Texture2D((int)Resolution.x, (int)Resolution.y, TextureFormat.ARGB32, false);
-                RenderTexture.active = rTex;
-                tex.ReadPixels(new Rect(0, 0, rTex.width, rTex.height), 0, 0);
-                tex.alphaIsTransparency = true;
-                tex.Apply();
-                return tex;
+                folder = "Assets";
             }
+
+            string iconName = string.Join("_", gameObject.name.Split(System.IO.Path.GetInvalidFileNameChars()));
+            string path = EditorUtility.SaveFilePanelInProject("Save Icon", iconName + " Icon", "png", "Choose where to save the icon", folder);
+            if (string.IsNullOrEmpty(path)) return;
+
+            Texture2D iconTexture = ConvertRenderTextureTo2DTexture(currentrendertexture);
+            System.IO.File.WriteAllBytes(path, iconTexture.EncodeToPNG());
+            DestroyImmediate(iconTexture);
+
+            ImportAsSprite(path);
+            Debug.Log("Your icon has been saved on folder:   " + path, AssetDatabase.LoadAssetAtPath<Texture2D>(path));
         }
-    }
 
-}
-
-namespace JUTPS.CustomEditors
-{
-    [CustomEditor(typeof(JUIconGenerator))]
-    public class JUIconGeneratorEditor : Editor
-    {
-        JUIconGenerator targeteditor;
-        private RenderTexture renderTexture;
-        private Texture Tex;
-        private void OnEnable()
+        private void ImportAsSprite(string path)
         {
-            JUIconGenerator tg = (JUIconGenerator)target;
-            targeteditor = tg;
+            AssetDatabase.ImportAsset(path);
 
-            GetDependencies();
+            TextureImporter textureImporter = (TextureImporter)AssetImporter.GetAtPath(path);
+            textureImporter.textureType = TextureImporterType.Sprite;
+            textureImporter.spriteImportMode = SpriteImportMode.Single;
+            textureImporter.alphaIsTransparency = true;
+            textureImporter.SaveAndReimport();
         }
 
-        private void OnDestroy()
+        public Texture2D ConvertRenderTextureTo2DTexture(RenderTexture rTex)
         {
-            DestroyDependencies();
+            RenderTexture previousRenderTexture = RenderTexture.active;
+            RenderTexture.active = rTex;
+
+            Texture2D tex = new Texture2D(rTex.width, rTex.height, TextureFormat.ARGB32, false);
+            tex.ReadPixels(new Rect(0, 0, rTex.width, rTex.height), 0, 0);
+            tex.Apply();
+
+            RenderTexture.active = previousRenderTexture;
+            return tex;
         }
-        private void OnDisable()
-        {
-            if (targeteditor.IsRenderingSolidColor() == false) targeteditor.SetRenderersMaterialsToOriginalColors();
-        }
-
-        public void GetDependencies()
-        {
-            renderTexture = new RenderTexture((int)targeteditor.Resolution.x, (int)targeteditor.Resolution.y, (int)RenderTextureFormat.ARGB32);
-
-            if (targeteditor.cam != null) return;
-
-            targeteditor.StartCameraRenderingModes();
-
-            targeteditor.cam = new GameObject("IconGeneratorCameraPreview").AddComponent<Camera>();
-            targeteditor.cam.transform.position = targeteditor.transform.position + targeteditor.transform.right * 5;
-            targeteditor.cam.transform.rotation = targeteditor.CameraRotation;
-
-            targeteditor.cam.clearFlags = CameraClearFlags.Color;
-            targeteditor.cam.backgroundColor = Color.clear;
-            targeteditor.cam.targetTexture = renderTexture;
-            if (targeteditor.ViewLayer == LayerMask.GetMask("Nothing"))
-                targeteditor.ViewLayer = LayerMask.GetMask("Default");
-            targeteditor.cam.cullingMask = targeteditor.ViewLayer;
-
-            targeteditor.cam.fieldOfView = targeteditor.FieldOfView;
-            targeteditor.cam.farClipPlane = targeteditor.Distance;
-        }
-
-        private static Color oldColor;
-        void UpdateCameraRenderingModes()
-        {
-            // >>> CAMERA RENDERING
-
-            //Camera Perspective
-            if (targeteditor.Projection == JUIconGenerator.CameraViewMode.Perspective)
-                targeteditor.cam.orthographic = false;
-            else
-                targeteditor.cam.orthographic = true; targeteditor.cam.orthographicSize = targeteditor.Distance;
-
-            //Camera Vertex Lit
-            if (targeteditor.RenderType == JUIconGenerator.RenderModes.VertexLit)
-            {
-                targeteditor.cam.renderingPath = RenderingPath.VertexLit;
-            }
-            else
-            {
-                targeteditor.cam.renderingPath = RenderingPath.UsePlayerSettings;
-            }
-
-            //Solid Color Rendering
-
-
-            //Update Color
-            if (targeteditor.RenderType == JUIconGenerator.RenderModes.ColorVector && targeteditor.VectorColor != oldColor)
-            {
-                targeteditor.SetSolidColor(targeteditor.VectorColor);
-                targeteditor.SetRenderersMaterialsToSolidColor();
-                oldColor = targeteditor.VectorColor;
-                //Debug.Log("Rendering Solid Color");
-            }
-            else
-            {
-                oldColor = Color.clear;
-            }
-            if (targeteditor.RenderType != JUIconGenerator.RenderModes.ColorVector && targeteditor.IsRenderingSolidColor())
-            {
-                targeteditor.SetRenderersMaterialsToOriginalColors();
-                //Debug.Log("Rendering Original Materials");
-            }
-
-            ///Debug.Log("IS RENDERING SOLID COLOR: " + targeteditor.IsRenderingSolidColor());
-        }
-        void UpdateRenderTextureResolution()
-        {
-            renderTexture = new RenderTexture((int)targeteditor.Resolution.x, (int)targeteditor.Resolution.y, (int)RenderTextureFormat.ARGB32);
-        }
-        public void DestroyDependencies()
-        {
-            targeteditor.ClearAllTemporaryReferences();
-        }
-
-        public void OnSceneGUI()
-        {
-            if (targeteditor == null) return;
-
-
-            if (targeteditor.cam != null)
-            {
-                //Render a render texture
-                targeteditor.cam.cullingMask = targeteditor.ViewLayer;
-                targeteditor.cam.targetTexture = renderTexture;
-                targeteditor.cam.Render();
-                targeteditor.cam.targetTexture = null;
-                targeteditor.currentrendertexture = renderTexture;
-
-                //Apply camera settings
-                targeteditor.cam.fieldOfView = targeteditor.FieldOfView;
-                targeteditor.cam.farClipPlane = targeteditor.RenderDistance;
-                targeteditor.cam.nearClipPlane = 0.01f;
-                if (targeteditor.Projection == JUIconGenerator.CameraViewMode.Perspective)
-                    targeteditor.cam.orthographic = false;
-                else
-                    targeteditor.cam.orthographic = true; targeteditor.cam.orthographicSize = targeteditor.Distance;
-
-
-                //Camera positioning
-                targeteditor.cam.transform.position = targeteditor.transform.position - targeteditor.cam.transform.forward * targeteditor.Distance + targeteditor.CenterOffset;
-
-                //Camera rotation
-
-                //targeteditor.cam.transform.rotation = Handles.DoRotationHandle(targeteditor.cam.transform.rotation, targeteditor.transform.position);
-                //targeteditor.transform.rotation = Handles.Disc(targeteditor.transform.rotation, targeteditor.transform.position, new Vector3(0, 1, 0), 0.5f, true, 0);
-                Handles.color = Color.red;
-                targeteditor.cam.transform.rotation = Handles.Disc(targeteditor.cam.transform.rotation, targeteditor.transform.position + targeteditor.CenterOffset, targeteditor.cam.transform.up, 1, true, 5);
-                Handles.color = Color.green;
-                targeteditor.cam.transform.rotation = Handles.Disc(targeteditor.cam.transform.rotation, targeteditor.transform.position + targeteditor.CenterOffset, targeteditor.cam.transform.right, 1, true, 5f);
-
-
-                targeteditor.CameraRotation = targeteditor.cam.transform.rotation;
-
-                if (targeteditor.LockZAxisRotation)
-                {
-                    Vector3 rot = targeteditor.cam.transform.eulerAngles;
-                    rot.z = 0; targeteditor.cam.transform.eulerAngles = rot;
-                }
-
-                UpdateCameraRenderingModes();
-            }
-        }
-        //Exclude script field
-        private static readonly string[] _dontIncludeMe = new string[] { "m_Script" };
-        public override void OnInspectorGUI()
-        {
-            JUIconGenerator tg = (JUIconGenerator)target;
-
-            JUTPSEditor.CustomEditorUtilities.JUTPSTitle("Icon Generator for JU TPS");
-
-            serializedObject.Update();
-
-            DrawPropertiesExcluding(serializedObject, _dontIncludeMe);
-
-            GUILayout.Space(10);
-
-            //PREVIEW
-            {
-                GUILayout.Label("Preview", JUTPSEditor.CustomEditorStyles.Header(), GUILayout.Width((int)targeteditor.Resolution.x));
-
-                Rect PrevRect = EditorGUILayout.GetControlRect(GUILayout.Width((int)targeteditor.Resolution.x), GUILayout.Height((int)targeteditor.Resolution.y));
-                Tex = renderTexture;
-                EditorGUI.DrawTextureTransparent(PrevRect, Tex);
-            }
-
-            GUILayout.Space(10);
-
-            //Buttons
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Update Resolution", GUILayout.Width((int)targeteditor.Resolution.x / 2)))
-            {
-                UpdateRenderTextureResolution();
-            }
-            if (GUILayout.Button("Reset View", GUILayout.Width((int)targeteditor.Resolution.x / 2)))
-            {
-                tg.CameraRotation = Quaternion.identity;
-                tg.cam.transform.rotation = Quaternion.identity;
-            }
-            GUILayout.EndHorizontal();
-            if (GUILayout.Button("Save icon to Texture", GUILayout.Width((int)targeteditor.Resolution.x)))
-            {
-                targeteditor.SaveTexture();
-            }
-
-            serializedObject.ApplyModifiedProperties();
-
-        }
+        #endregion
     }
 }
 

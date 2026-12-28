@@ -74,10 +74,6 @@ namespace JU.Mobile
         {
             if (!BackgroundImage)
                 Debug.LogError($"The joystick {name} must have a background image assigned.");
-
-            GameObject playerGameObject = GameObject.FindGameObjectWithTag("Player");
-            JUTPS.JUCharacterController tpsController = (playerGameObject != null) ? playerGameObject.GetComponent<JUTPS.JUCharacterController>() : null;
-            if(tpsController != null) { _playerinput = tpsController.Inputs; }
         }
 
         protected override void OnDisable()
@@ -147,14 +143,14 @@ namespace JU.Mobile
                 return;
 
             Vector2 backgroundSize = BackgroundImage.rectTransform.sizeDelta;
+            _playerinput = JUTPS.JUGameManager.PlayerController ? JUTPS.JUGameManager.PlayerController.Inputs : null;
 
             if (JoystickImage)
             {
-                if(isMoveAxisJoystick && InputVector == Vector2.zero)
+                if(isMoveAxisJoystick && _playerinput && InputVector == Vector2.zero)
                 {
                     Vector2 smoothedTargetPosition = Vector2.Lerp(JoystickImage.rectTransform.anchoredPosition, _playerinput.MoveAxis * (backgroundSize * JoystickMaxDistance), 10 * Time.unscaledDeltaTime);
                     JoystickImage.rectTransform.anchoredPosition = smoothedTargetPosition;
-                    //JoystickImage.rectTransform.anchoredPosition = _playerinput.MoveAxis * (backgroundSize * JoystickMaxDistance);
                     return;
                 }
 

@@ -150,9 +150,9 @@ MonoBehaviour:
     UpTargetOffset: 0
     RightTargetOffset: 0
     ForwardTargetOffset: 0
-    RightCameraOffset: 0.6
-    UpCameraOffset: 0.6
-    ForwardCameraOffset: 0
+    RightCameraOffset: 0
+    UpCameraOffset: 0.1
+    ForwardCameraOffset: 0.1
     RotationSensibility: 5
     VerticalRotationSensibility: 0.7
     MaxRotation: 80
@@ -161,6 +161,7 @@ MonoBehaviour:
       serializedVersion: 2
       m_Bits: 0
     SettingsIDName: FPS Camera State
+  EnableHeadFollowOnDriving: 1
   AimInSpeed: 6
   AimOutSpeed: 6
   SwaySpeed: 5

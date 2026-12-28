@@ -1,0 +1,589 @@
+#if UNITY_EDITOR
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using JUTPS;
+using JUTPS.InventorySystem;
+using JUTPS.ItemSystem;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace JUTPSEditor.AITools
+{
+    public enum JUBatchPreset { Advanced, Simple, Sidescroller, TopDown, Zombie }
+
+    public enum JUBatchAIType { None, Zombie, Patrol }
+
+    public static class JUBatchCharacterSetup
+    {
+        // Empty asks for the profile file when the menu runs.
+        public const string SavedProfilePath = "";
+
+        // Empty keeps the characters only in the scene.
+        public const string PrefabsFolder = "";
+
+        public const string PatrolWeaponPrefabPath = "Assets/Julhiecio TPS Controller/Demos/Demo Prefabs/Items/Weapons/Guns/UMP.prefab";
+        public const string GripReferencePath = "Assets/Julhiecio TPS Controller/Demos/Demo Prefabs/Character Prefabs/TPS Character.prefab";
+        public const string ZombieAnimatorPath = "Assets/Julhiecio TPS Controller/Animations/Animator/Animator Zombie Controller.controller";
+
+        private const float SpawnSpacing = 1.5f;
+        private const string BonesLayerName = "Bones";
+        private const BindingFlags MemberBindingFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static readonly Dictionary<string, HumanBodyBones> RagdollBones = new Dictionary<string, HumanBodyBones>
+        {
+            { "pelvis", HumanBodyBones.Hips },
+            { "leftHips", HumanBodyBones.LeftUpperLeg },
+            { "leftKnee", HumanBodyBones.LeftLowerLeg },
+            { "leftFoot", HumanBodyBones.LeftFoot },
+            { "rightHips", HumanBodyBones.RightUpperLeg },
+            { "rightKnee", HumanBodyBones.RightLowerLeg },
+            { "rightFoot", HumanBodyBones.RightFoot },
+            { "leftArm", HumanBodyBones.LeftUpperArm },
+            { "leftElbow", HumanBodyBones.LeftLowerArm },
+            { "rightArm", HumanBodyBones.RightUpperArm },
+            { "rightElbow", HumanBodyBones.RightLowerArm },
+            { "middleSpine", HumanBodyBones.Spine },
+            { "head", HumanBodyBones.Head }
+        };
+
+        #region MENUS
+        [MenuItem("Tools/JUTPS/Batch Setup/Advanced Preset")]
+        private static void SetupWithAdvancedPreset()
+        {
+            SetupSelection(CreatePresetProfile(JUBatchPreset.Advanced), JUBatchAIType.None);
+        }
+
+        [MenuItem("Tools/JUTPS/Batch Setup/Simple Preset")]
+        private static void SetupWithSimplePreset()
+        {
+            SetupSelection(CreatePresetProfile(JUBatchPreset.Simple), JUBatchAIType.None);
+        }
+
+        [MenuItem("Tools/JUTPS/Batch Setup/Top Down Preset")]
+        private static void SetupWithTopDownPreset()
+        {
+            SetupSelection(CreatePresetProfile(JUBatchPreset.TopDown), JUBatchAIType.None);
+        }
+
+        [MenuItem("Tools/JUTPS/Batch Setup/Sidescroller Preset")]
+        private static void SetupWithSidescrollerPreset()
+        {
+            SetupSelection(CreatePresetProfile(JUBatchPreset.Sidescroller), JUBatchAIType.None);
+        }
+
+        [MenuItem("Tools/JUTPS/Batch Setup/Saved Profile")]
+        private static void SetupWithSavedProfile()
+        {
+            string profilePath = string.IsNullOrEmpty(SavedProfilePath) ? AskProfilePath() : SavedProfilePath;
+            JUCharacterSetupProfile profile = LoadSavedProfile(profilePath);
+
+            if (!profile)
+            {
+                EditorUtility.DisplayDialog("JU Batch Setup", $"No Character Setup Profile was found at '{profilePath}'.", "OK");
+                return;
+            }
+
+            SetupSelection(profile, JUBatchAIType.None);
+        }
+
+        [MenuItem("Tools/JUTPS/Batch Setup/Zombie AI")]
+        private static void SetupAsZombieAI()
+        {
+            SetupSelection(CreatePresetProfile(JUBatchPreset.Zombie), JUBatchAIType.Zombie);
+        }
+
+        [MenuItem("Tools/JUTPS/Batch Setup/Patrol AI")]
+        private static void SetupAsPatrolAI()
+        {
+            SetupSelection(CreatePresetProfile(JUBatchPreset.Advanced), JUBatchAIType.Patrol);
+        }
+        #endregion
+
+        #region BATCH
+        public static void SetupSelection(JUCharacterSetupProfile profile, JUBatchAIType aiType)
+        {
+            List<string> report = new List<string>();
+            List<GameObject> characters = GetSelectedCharacters(report);
+
+            if (characters.Count == 0)
+            {
+                EditorUtility.DisplayDialog("JU Batch Setup", "Select the characters in the Hierarchy, or their models and prefabs in the Project window.", "OK");
+                Object.DestroyImmediate(profile);
+                return;
+            }
+
+            report.AddRange(Setup(characters, profile, aiType));
+            Object.DestroyImmediate(profile);
+
+            Selection.objects = characters.ToArray();
+            EditorUtility.DisplayDialog("JU Batch Setup", string.Join("\n", report), "OK");
+        }
+
+        public static List<string> Setup(List<GameObject> characters, JUCharacterSetupProfile profile, JUBatchAIType aiType)
+        {
+            List<string> report = new List<string>();
+
+            if (aiType != JUBatchAIType.None) SetAIType(profile, aiType);
+
+            Undo.IncrementCurrentGroup();
+            Undo.SetCurrentGroupName("JU Batch Setup");
+            int undoGroup = Undo.GetCurrentGroup();
+
+            try
+            {
+                for (int i = 0; i < characters.Count; i++)
+                {
+                    EditorUtility.DisplayProgressBar("JU Batch Setup", characters[i].name, (float)i / characters.Count);
+                    SetupCharacter(characters[i], profile, aiType, report);
+                }
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+                Undo.CollapseUndoOperations(undoGroup);
+            }
+
+            if (aiType == JUBatchAIType.None && characters.Count > 1)
+            {
+                report.Add("New characters get the Player tag. Keep it only on the character the player controls.");
+            }
+
+            return report;
+        }
+
+        private static void SetupCharacter(GameObject character, JUCharacterSetupProfile profile, JUBatchAIType aiType, List<string> report)
+        {
+            if (!JUItemProfileUtility.IsHumanoid(character.GetComponent<Animator>()))
+            {
+                report.Add($"{character.name}: skipped, it has no humanoid Animator.");
+                return;
+            }
+
+            List<string> warnings = new List<string>();
+            Selection.activeGameObject = character;
+
+            if (character.GetComponent<JUCharacterController>())
+            {
+                AddAIController(character, profile);
+                warnings.AddRange(JUCharacterProfileSerializer.ApplyProfile(character, profile).Warnings);
+            }
+            else
+            {
+                CreateCharacter(character, profile, warnings);
+            }
+
+            if (profile.IsModuleEnabled(JUModuleCatalog.RagdollType) && !JURagdollWizardUtility.HasRagdoll(character))
+            {
+                BuildRagdoll(character, warnings);
+            }
+
+            if (profile.SetupHitboxes) JUTPSQuickSetup.SetupHitBoxes();
+
+            LinkAimControllSwitcher(character);
+            JUItemProfileUtility.LoadItems(character, profile, new List<string>(), warnings);
+
+            if (aiType == JUBatchAIType.Zombie) AssignAnimatorController(character, ZombieAnimatorPath, warnings);
+            if (aiType == JUBatchAIType.Patrol) GivePatrolWeapon(character, warnings);
+
+            SaveAsPrefab(character, warnings);
+
+            report.Add(warnings.Count == 0 ? $"{character.name}: done." : $"{character.name}: done with warnings:\n  " + string.Join("\n  ", warnings));
+        }
+
+        private static void CreateCharacter(GameObject character, JUCharacterSetupProfile profile, List<string> warnings)
+        {
+            string controllerType = JUModuleCatalog.CharacterControllerType;
+
+            JUTPSQuickSetup.SetupCharacterController(
+                CharacterGameObject: character,
+                moveSpeed: profile.GetFloat(controllerType, "Speed", 3),
+                rotationSpeed: profile.GetFloat(controllerType, "RotationSpeed", 3),
+                stoppingSpeed: profile.GetFloat(controllerType, "StoppingSpeed", 2),
+                curvedMovement: profile.GetBool(controllerType, "CurvedMovement", true),
+                lerpRotation: profile.GetBool(controllerType, "LerpRotation", true),
+                useRootMotion: profile.GetBool(controllerType, "RootMotion", false),
+                addFootplacer: profile.IsModuleEnabled(JUModuleCatalog.FootPlacementType),
+                addFootstep: profile.IsModuleEnabled(JUModuleCatalog.FootstepType),
+                addDrivingAnimation: profile.IsModuleEnabled(JUModuleCatalog.DrivingAnimationType),
+                addBodyLean: profile.IsModuleEnabled(JUModuleCatalog.BodyLeanType),
+                addRagdoller: profile.IsModuleEnabled(JUModuleCatalog.RagdollType),
+                addInventory: profile.IsModuleEnabled(JUModuleCatalog.InventoryType));
+
+            AddAIController(character, profile);
+            warnings.AddRange(JUCharacterProfileSerializer.ApplyProfile(character, profile).Warnings);
+            JUAimRotationCenterUtility.Rebuild(character, profile.AimRotationCenter, warnings);
+        }
+        #endregion
+
+        #region PROFILES
+        public static JUCharacterSetupProfile CreatePresetProfile(JUBatchPreset preset)
+        {
+            JUCharacterSetupProfile profile = ScriptableObject.CreateInstance<JUCharacterSetupProfile>();
+            profile.hideFlags = HideFlags.HideAndDontSave;
+            profile.ResetToDefaults();
+
+            switch (preset)
+            {
+                case JUBatchPreset.Advanced:
+                    JUWizardPresets.ApplyAdvanced(profile);
+                    break;
+                case JUBatchPreset.Simple:
+                    JUWizardPresets.ApplySimple(profile);
+                    break;
+                case JUBatchPreset.Sidescroller:
+                    JUWizardPresets.ApplySidescroller(profile);
+                    break;
+                case JUBatchPreset.TopDown:
+                    JUWizardPresets.ApplyTopDown(profile);
+                    break;
+                case JUBatchPreset.Zombie:
+                    JUWizardPresets.ApplyAdvanced(profile);
+                    ApplyZombieMovement(profile);
+                    break;
+            }
+
+            return profile;
+        }
+
+        // Same values as the demo Zombie AI. With root motion and sprint on, the zombie animator moves the character too fast.
+        private static void ApplyZombieMovement(JUCharacterSetupProfile profile)
+        {
+            string controllerType = JUModuleCatalog.CharacterControllerType;
+
+            profile.SetBool(controllerType, "RootMotion", false);
+            profile.SetBool(controllerType, "SprintingSkill", false);
+            profile.SetBool(controllerType, "SprintOnRunButton", false);
+            profile.SetFloat(controllerType, "Speed", 1);
+            profile.SetFloat(controllerType, "RunSpeed", 3);
+            profile.SetFloat(controllerType, "RotationSpeed", 4);
+            profile.SetFloat(controllerType, "StoppingSpeed", 0.8f);
+        }
+
+        public static JUCharacterSetupProfile LoadSavedProfile(string profilePath)
+        {
+            if (string.IsNullOrEmpty(profilePath)) return null;
+
+            JUCharacterSetupProfile savedProfile = AssetDatabase.LoadAssetAtPath<JUCharacterSetupProfile>(profilePath);
+            if (!savedProfile) return null;
+
+            JUCharacterSetupProfile profile = Object.Instantiate(savedProfile);
+            profile.hideFlags = HideFlags.HideAndDontSave;
+            profile.UpdateDefaultVariables();
+
+            return profile;
+        }
+
+        private static string AskProfilePath()
+        {
+            string absolutePath = EditorUtility.OpenFilePanel("Character Setup Profile", "Assets", "asset");
+            if (string.IsNullOrEmpty(absolutePath) || !absolutePath.StartsWith(Application.dataPath)) return null;
+
+            return "Assets" + absolutePath.Substring(Application.dataPath.Length);
+        }
+
+        private static void SetAIType(JUCharacterSetupProfile profile, JUBatchAIType aiType)
+        {
+            bool isZombie = aiType == JUBatchAIType.Zombie;
+            string controllerType = JUModuleCatalog.CharacterControllerType;
+
+            profile.SetModuleEnabled(JUModuleCatalog.ZombieAIType, isZombie);
+            profile.SetModuleEnabled(JUModuleCatalog.PatrolAIType, !isZombie);
+
+            profile.SetModuleEnabled(JUModuleCatalog.InventoryType, !isZombie);
+            profile.SetModuleEnabled(JUModuleCatalog.FootPlacementType, !isZombie);
+            profile.SetModuleEnabled(JUModuleCatalog.BodyLeanType, !isZombie);
+            profile.SetModuleEnabled(JUModuleCatalog.DriveVehiclesType, false);
+            profile.SetModuleEnabled(JUModuleCatalog.DrivingAnimationType, false);
+            profile.SetModuleEnabled(JUModuleCatalog.RagdollType, true);
+            profile.SetModuleEnabled(JUModuleCatalog.RagdollMusclesType, true);
+            profile.SetModuleEnabled(JUModuleCatalog.DamageableBodyType, true);
+
+            profile.SetupHitboxes = true;
+            profile.SetBool(controllerType, "RagdollWhenDie", true);
+            profile.SetBool(controllerType, "UseDefaultControllerInput", false);
+        }
+        #endregion
+
+        #region SELECTION
+        private static List<GameObject> GetSelectedCharacters(List<string> report)
+        {
+            List<GameObject> characters = new List<GameObject>();
+            GameObject[] selectedObjects = Selection.gameObjects;
+            int spawnIndex = 0;
+
+            foreach (GameObject selectedObject in selectedObjects)
+            {
+                if (!EditorUtility.IsPersistent(selectedObject))
+                {
+                    characters.Add(selectedObject);
+                    continue;
+                }
+
+                GameObject characterAsset = MakeModelHumanoid(selectedObject, report);
+                GameObject characterInstance = (GameObject)PrefabUtility.InstantiatePrefab(characterAsset);
+
+                Undo.RegisterCreatedObjectUndo(characterInstance, "Instantiate Character");
+                characterInstance.transform.position = Vector3.right * SpawnSpacing * spawnIndex;
+                characters.Add(characterInstance);
+                spawnIndex++;
+            }
+
+            return characters;
+        }
+
+        private static GameObject MakeModelHumanoid(GameObject characterAsset, List<string> report)
+        {
+            string assetPath = AssetDatabase.GetAssetPath(characterAsset);
+            ModelImporter modelImporter = AssetImporter.GetAtPath(assetPath) as ModelImporter;
+
+            if (modelImporter == null || modelImporter.animationType == ModelImporterAnimationType.Human) return characterAsset;
+
+            modelImporter.animationType = ModelImporterAnimationType.Human;
+            modelImporter.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            modelImporter.SaveAndReimport();
+
+            report.Add($"{characterAsset.name}: rig changed to Humanoid.");
+            return AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+        }
+        #endregion
+
+        #region CHARACTER PARTS
+        private static void AddAIController(GameObject character, JUCharacterSetupProfile profile)
+        {
+            AddComponentIfEnabled(character, profile, JUModuleCatalog.ZombieAIType);
+            AddComponentIfEnabled(character, profile, JUModuleCatalog.PatrolAIType);
+        }
+
+        private static void AddComponentIfEnabled(GameObject character, JUCharacterSetupProfile profile, string componentTypeName)
+        {
+            if (!profile.IsModuleEnabled(componentTypeName) || JUCharacterProfileSerializer.HasComponent(character, componentTypeName)) return;
+
+            Type componentType = JUCharacterProfileSerializer.ResolveComponentType(componentTypeName);
+            if (componentType != null) Undo.AddComponent(character, componentType);
+        }
+
+        private static void LinkAimControllSwitcher(GameObject character)
+        {
+            Component switcher = GetCharacterComponent(character, JUModuleCatalog.AimControllSwitcherType);
+            if (!switcher) return;
+
+            SerializedObject serializedSwitcher = new SerializedObject(switcher);
+            LinkReference(serializedSwitcher, "MouseLooker", GetCharacterComponent(character, JUModuleCatalog.AimOnMousePositionType));
+            LinkReference(serializedSwitcher, "JoystickLooker", GetCharacterComponent(character, JUModuleCatalog.AimOnRightJoystickType));
+            serializedSwitcher.ApplyModifiedProperties();
+        }
+
+        private static void LinkReference(SerializedObject serializedObject, string propertyPath, Component reference)
+        {
+            SerializedProperty property = serializedObject.FindProperty(propertyPath);
+            if (property != null && !property.objectReferenceValue) property.objectReferenceValue = reference;
+        }
+
+        private static Component GetCharacterComponent(GameObject character, string componentTypeName)
+        {
+            Type componentType = JUCharacterProfileSerializer.ResolveComponentType(componentTypeName);
+            return componentType != null ? character.GetComponent(componentType) : null;
+        }
+
+        private static void AssignAnimatorController(GameObject character, string animatorControllerPath, List<string> warnings)
+        {
+            RuntimeAnimatorController animatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(animatorControllerPath);
+
+            if (!animatorController)
+            {
+                warnings.Add($"No Animator Controller was found at '{animatorControllerPath}'.");
+                return;
+            }
+
+            Animator animator = character.GetComponent<Animator>();
+            Undo.RecordObject(animator, "Assign Animator Controller");
+            animator.runtimeAnimatorController = animatorController;
+        }
+
+        private static void GivePatrolWeapon(GameObject character, List<string> warnings)
+        {
+            GameObject weaponPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PatrolWeaponPrefabPath);
+            JUHoldableItem prefabItem = weaponPrefab ? weaponPrefab.GetComponentInChildren<JUHoldableItem>(true) : null;
+
+            if (!prefabItem)
+            {
+                warnings.Add($"No holdable item prefab was found at '{PatrolWeaponPrefabPath}'.");
+                return;
+            }
+
+            JUInventory inventory = character.GetComponent<JUInventory>();
+
+            if (!inventory)
+            {
+                warnings.Add("The character has no JU Inventory, so the Patrol AI has no weapon.");
+                return;
+            }
+
+            bool isNewWeapon = JUItemProfileUtility.InstantiateItemOnCharacter(character, weaponPrefab, new List<string>());
+            JUHoldableItem weapon = Array.Find(inventory.HoldableItensRightHand ?? new JUHoldableItem[0], item => item.ItemName == prefabItem.ItemName);
+
+            if (!weapon)
+            {
+                warnings.Add($"{prefabItem.ItemName} is not in the right hand, so the Patrol AI has no weapon.");
+                return;
+            }
+
+            Undo.RecordObject(weapon, "Unlock Patrol Weapon");
+            weapon.Unlocked = true;
+
+            JUCharacterController controller = character.GetComponent<JUCharacterController>();
+            Undo.RecordObject(controller, "Equip Patrol Weapon");
+            controller.ItemToEquipOnStart = Array.IndexOf(inventory.HoldableItensRightHand, weapon);
+
+            if (isNewWeapon && !AlignItemToHand(character, weapon))
+            {
+                warnings.Add($"{weapon.ItemName} was not aligned in the hand. Align it in the Item Alignment tab of the wizard.");
+            }
+        }
+
+        // Item prefabs have no grip pose. The demo character has one for each demo weapon, so it is copied from there.
+        public static bool AlignItemToHand(GameObject character, JUHoldableItem item)
+        {
+            if (!AssetDatabase.LoadAssetAtPath<GameObject>(GripReferencePath)) return false;
+
+            GameObject referenceCharacter = PrefabUtility.LoadPrefabContents(GripReferencePath);
+
+            try
+            {
+                JUHoldableItem referenceItem = Array.Find(referenceCharacter.GetComponentsInChildren<JUHoldableItem>(true), holdableItem => holdableItem.ItemName == item.ItemName && holdableItem.IsLeftHandItem == item.IsLeftHandItem);
+
+                if (!referenceItem) return false;
+                if (!TryGetHandPose(referenceCharacter.GetComponent<Animator>(), item.IsLeftHandItem, out Pose referenceHand)) return false;
+                if (!TryGetHandPose(character.GetComponent<Animator>(), item.IsLeftHandItem, out Pose hand)) return false;
+
+                Quaternion referenceToHand = hand.rotation * Quaternion.Inverse(referenceHand.rotation);
+
+                Undo.RecordObject(item.transform, "Align Item To Hand");
+                item.transform.rotation = referenceToHand * referenceItem.transform.rotation;
+                item.transform.position = hand.position + referenceToHand * (referenceItem.transform.position - referenceHand.position);
+                return true;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(referenceCharacter);
+            }
+        }
+
+        // The rotation comes from the finger directions because the hand bone axes change from rig to rig.
+        private static bool TryGetHandPose(Animator animator, bool isLeftHand, out Pose handPose)
+        {
+            Transform hand = animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+            Transform indexFinger = animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
+            Transform middleFinger = animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+            Transform littleFinger = animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
+
+            handPose = Pose.identity;
+            if (!hand || !indexFinger || !middleFinger || !littleFinger) return false;
+
+            Vector3 fingerDirection = middleFinger.position - hand.position;
+            Vector3 palmDirection = Vector3.Cross(fingerDirection, littleFinger.position - indexFinger.position);
+
+            handPose = new Pose(hand.position, Quaternion.LookRotation(fingerDirection, palmDirection));
+            return true;
+        }
+
+        private static void SaveAsPrefab(GameObject character, List<string> warnings)
+        {
+            if (string.IsNullOrEmpty(PrefabsFolder)) return;
+
+            if (!AssetDatabase.IsValidFolder(PrefabsFolder))
+            {
+                Directory.CreateDirectory(PrefabsFolder);
+                AssetDatabase.Refresh();
+            }
+
+            string prefabPath = AssetDatabase.GenerateUniqueAssetPath($"{PrefabsFolder}/{character.name}.prefab");
+            PrefabUtility.SaveAsPrefabAssetAndConnect(character, prefabPath, InteractionMode.UserAction, out bool isSaved);
+
+            if (!isSaved) warnings.Add($"The prefab could not be saved at '{prefabPath}'.");
+        }
+        #endregion
+
+        #region RAGDOLL
+        private static void BuildRagdoll(GameObject character, List<string> warnings)
+        {
+            Type ragdollBuilderType = typeof(Editor).Assembly.GetType("UnityEditor.RagdollBuilder");
+
+            if (ragdollBuilderType == null)
+            {
+                warnings.Add("Unity's Ragdoll Builder was not found. Create the ragdoll in the Setup Ragdoll tab of the wizard.");
+                return;
+            }
+
+            Animator animator = character.GetComponent<Animator>();
+            ScriptableObject ragdollBuilder = ScriptableObject.CreateInstance(ragdollBuilderType);
+            List<GameObject> hiddenObjects = HideItemsAndHitboxes(character);
+
+            try
+            {
+                foreach (KeyValuePair<string, HumanBodyBones> ragdollBone in RagdollBones)
+                {
+                    FieldInfo boneField = ragdollBuilderType.GetField(ragdollBone.Key, MemberBindingFlags);
+                    if (boneField != null) boneField.SetValue(ragdollBuilder, animator.GetBoneTransform(ragdollBone.Value));
+                }
+
+                InvokeRagdollBuilder(ragdollBuilder, "OnWizardUpdate");
+                InvokeRagdollBuilder(ragdollBuilder, "OnWizardCreate");
+                AssignBonesLayer(animator);
+            }
+            catch (TargetInvocationException exception)
+            {
+                string reason = exception.InnerException != null ? exception.InnerException.Message : exception.Message;
+                warnings.Add($"The ragdoll was not created ({reason}). Create it in the Setup Ragdoll tab of the wizard.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(ragdollBuilder);
+                hiddenObjects.ForEach(hiddenObject => hiddenObject.SetActive(true));
+            }
+        }
+
+        // The Ragdoll Builder deletes every active collider under the bones, including the ones of items and hitboxes.
+        private static List<GameObject> HideItemsAndHitboxes(GameObject character)
+        {
+            List<GameObject> hiddenObjects = new List<GameObject>();
+
+            foreach (Transform child in character.GetComponentsInChildren<Transform>())
+            {
+                if (!child.GetComponent<JUItem>() && !child.GetComponent<Damager>()) continue;
+
+                child.gameObject.SetActive(false);
+                hiddenObjects.Add(child.gameObject);
+            }
+
+            return hiddenObjects;
+        }
+
+        private static void InvokeRagdollBuilder(ScriptableObject ragdollBuilder, string methodName)
+        {
+            MethodInfo method = ragdollBuilder.GetType().GetMethod(methodName, MemberBindingFlags);
+            if (method != null) method.Invoke(ragdollBuilder, null);
+        }
+
+        private static void AssignBonesLayer(Animator animator)
+        {
+            int bonesLayer = LayerMask.NameToLayer(BonesLayerName);
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+
+            if (bonesLayer < 0 || !hips) return;
+
+            foreach (Rigidbody boneBody in hips.GetComponentsInChildren<Rigidbody>())
+            {
+                Undo.RecordObject(boneBody.gameObject, "Assign Ragdoll Bones Layer");
+                boneBody.gameObject.layer = bonesLayer;
+            }
+        }
+        #endregion
+    }
+}
+
+#endif

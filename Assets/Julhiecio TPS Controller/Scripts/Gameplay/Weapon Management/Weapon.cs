@@ -1,5 +1,8 @@
 ﻿using System.Linq;
 using JUTPS.ItemSystem;
+using JUTPS.PoolSystem;
+using JUTPS.UI;
+using JUTPS.Utilities;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
@@ -11,7 +14,7 @@ namespace JUTPS.WeaponSystem
     [RequireComponent(typeof(AudioSource))]
     public class Weapon : JUHoldableItem
     {
-        private Collider[] ListToIgnoreBulletCollision;
+        private Collider[] ListToIgnoreBulletCollision = new Collider[0];
         private bool enableBulletDirectionCorrection = true;
 
         [Header("Weapon Setting")]
@@ -23,6 +26,9 @@ namespace JUTPS.WeaponSystem
         public int BulletsAmounts = 10;
         public int NumberOfShotgunBulletsPerShot = 12;
         public bool InfiniteAmmo = false;
+        public WeaponReloadMode ReloadMode;
+        // Name of the inventory item that stores the bullets. When the character doesn't have it, the weapon uses its own Total Bullets.
+        public string AmmoItemName;
         //Fire Rate
         public float Fire_Rate = 0.3f;
         public float CurrentFireRateToShoot { get; set; }
@@ -50,10 +56,21 @@ namespace JUTPS.WeaponSystem
         [Header("Procedural Animation")]
         public bool GenerateProceduralAnimation = true;
 
+        // Seconds between the shot and the recoil. The slider moves back and ejects the shell in the first half.
+        [Range(0f, 0.15f)]
+        public float RecoilDelay = 0.06f;
         [Range(0f, 0.3f)]
         public float RecoilForce = 0.1f;
         [Range(-100, 100)]
         public float RecoilForceRotation = 20;
+        [Range(10, 120)]
+        public float RecoilKickSpeed = 60;
+        [Range(0, 0.9f)]
+        public float RecoilBounce = 0.4f;
+        [Range(0, 1)]
+        public float RecoilSideAmount = 0.3f;
+        [Range(0, 1)]
+        public float AimRecoilMultiplier = 0.25f;
         public Axis SliderMovementAxis;
         public Transform GunSlider;
         [Range(-0.1f, 0.1f)]
@@ -64,6 +81,14 @@ namespace JUTPS.WeaponSystem
         public float WeaponPositionSpeed = 20;
         public float WeaponRotationSpeed = 20;
         public float CameraRecoilMultiplier = 1;
+
+        private readonly JUProceduralSpring RecoilPosition = new JUProceduralSpring();
+        private readonly JUProceduralSpring RecoilRotation = new JUProceduralSpring();
+        private int RecoilWieldPositionID;
+
+        private float TimeSinceShot;
+        private bool IsSliderMovingBack;
+        private bool IsRecoilPending;
 
         [Header("Bullet Casing Emitter")]
         public GameObject BulletCasingPrefab;
@@ -77,6 +102,7 @@ namespace JUTPS.WeaponSystem
         public AudioClip WeaponEquipAudio;
         private AudioSource mAudioSource;
         private bool PlayedEmptySound;
+        private int SyncedBullets;
 
         [Header("Events")]
         public UnityEvent OnShot;
@@ -85,12 +111,14 @@ namespace JUTPS.WeaponSystem
         public UnityAction<Bullet> OnSpawnBullet;
 
         public JUCharacterController TPSControllerUser { get; private set; }
+        public JUItem AmmoItem { get; private set; }
         public Vector3 ShootDirection { get; private set; }
         public Vector3 CameraPosition { get; private set; }
         public RaycastHit CameraRaycastHit { get; private set; }
 
         public enum WeaponFireMode { Auto, SemiAuto, BoltAction, Shotgun }
         public enum WeaponAimMode { None, CameraApproach, Scope }
+        public enum WeaponReloadMode { UseGameManager, KeepBullets, LoseBullets }
         public enum Axis { Z, X, Y }
 
         protected override void Start()
@@ -105,24 +133,7 @@ namespace JUTPS.WeaponSystem
                 RaycastingLayers = LayerMask.GetMask("Character", "Bones", "Default", "Walls", "Terrain", "Vehicle", "VehicleMeshCollider");
             }
 
-            if (Owner != null)
-            {
-                if (Owner.TryGetComponent(out JUCharacterController thirdPersonController))
-                {
-                    TPSControllerUser = thirdPersonController;
-                    ListToIgnoreBulletCollision = thirdPersonController.HitBoxes.ToArray();
-                }
-
-                if (Owner.TryGetComponent(out JUTPS.ActionScripts.AimOnMousePosition aimOnMousePos))
-                {
-                    enableBulletDirectionCorrection = false;
-                }
-                if (Owner.TryGetComponent(out JUTPS.ActionScripts.AimOnRightJoystickDirection aimOnJoystickPos))
-                {
-                    enableBulletDirectionCorrection = false;
-                }
-            }
-
+            RefreshWeaponUser();
 
             if (GunSlider != null)
             {
@@ -134,6 +145,22 @@ namespace JUTPS.WeaponSystem
                 BulletCasingParticle = BulletCasingPrefab.GetComponent<ParticleSystem>();
             }
         }
+        private void RefreshWeaponUser()
+        {
+            TPSControllerUser = TPSOwner;
+            if (WeaponHolder != null) ListToIgnoreBulletCollision = WeaponHolder.HitBoxes.ToArray();
+
+            if (Owner == null) return;
+
+            if (Owner.TryGetComponent(out JUTPS.ActionScripts.AimOnMousePosition aimOnMousePos))
+            {
+                enableBulletDirectionCorrection = false;
+            }
+            if (Owner.TryGetComponent(out JUTPS.ActionScripts.AimOnRightJoystickDirection aimOnJoystickPos))
+            {
+                enableBulletDirectionCorrection = false;
+            }
+        }
         protected virtual void OnEnable()
         {
             if (mAudioSource != null && WeaponEquipAudio != null)
@@ -142,11 +169,16 @@ namespace JUTPS.WeaponSystem
                 mAudioSource.PlayOneShot(WeaponEquipAudio);
             }
         }
+        protected virtual void OnDisable()
+        {
+            ResetRecoil();
+        }
         public override void Update()
         {
             WeaponControl();
 
             if (GenerateProceduralAnimation == false) return;
+            ShotAnimation();
             ProceduralAnimation();
         }
         // >>> Control
@@ -158,7 +190,6 @@ namespace JUTPS.WeaponSystem
                 CurrentFireRateToShoot += Time.deltaTime;
                 if (CurrentFireRateToShoot >= Fire_Rate)
                 {
-                    //CurrentFireRateToShoot = 0;
                     CanUseItem = true;
                     IsUsingItem = false;
                     CancelInvoke("StopUseItemDelayed");
@@ -175,46 +206,115 @@ namespace JUTPS.WeaponSystem
             if (BulletsAmounts == 0 && CanUseItem == true)
             {
                 CanUseItem = false;
-                //CurrentFireRateToShoot = 0;
             }
 
             // >>> Weapon Accuracy Control
             ShotErrorProbability = Mathf.Lerp(ShotErrorProbability, 0, Precision * Time.deltaTime);
         }
+        private void StartShotAnimation()
+        {
+            // Fast shots can start before the last one ends.
+            if (IsSliderMovingBack) FinishSliderBackMovement();
+            if (IsRecoilPending) FinishRecoilDelay();
+
+            TimeSinceShot = 0;
+            IsSliderMovingBack = true;
+            IsRecoilPending = true;
+        }
+        private void ShotAnimation()
+        {
+            if (IsRecoilPending == false) return;
+
+            TimeSinceShot += Time.deltaTime;
+
+            if (IsSliderMovingBack)
+            {
+                float sliderBackTime = RecoilDelay * 0.5f;
+
+                if (TimeSinceShot >= sliderBackTime)
+                {
+                    FinishSliderBackMovement();
+                }
+                else if (GunSlider != null)
+                {
+                    float sliderBackSpeed = Mathf.Abs(SliderMovementOffset) / sliderBackTime;
+                    GunSlider.localPosition = Vector3.MoveTowards(GunSlider.localPosition, GetSliderBackPosition(), sliderBackSpeed * Time.deltaTime);
+                }
+            }
+
+            if (TimeSinceShot >= RecoilDelay) FinishRecoilDelay();
+        }
+        private void FinishSliderBackMovement()
+        {
+            IsSliderMovingBack = false;
+
+            if (GunSlider != null) GunSlider.localPosition = GetSliderBackPosition();
+            if (IsAutomaticEjection()) EmitBulletShell();
+        }
+        private void FinishRecoilDelay()
+        {
+            IsRecoilPending = false;
+            WeaponRecoil();
+        }
+        private Vector3 GetSliderBackPosition()
+        {
+            switch (SliderMovementAxis)
+            {
+                case Axis.X: return SliderStartLocalPosition + Vector3.left * SliderMovementOffset;
+                case Axis.Y: return SliderStartLocalPosition + Vector3.down * SliderMovementOffset;
+                default: return SliderStartLocalPosition + Vector3.back * SliderMovementOffset;
+            }
+        }
+        // Shotguns and bolt action weapons eject the shell in the pull bolt animation.
+        private bool IsAutomaticEjection()
+        {
+            return FireMode == WeaponFireMode.Auto || FireMode == WeaponFireMode.SemiAuto;
+        }
         private void ProceduralAnimation()
         {
-            if (WeaponRotationCenter == null) return;
-            // >>> Recoil Animation
-
-            if (ItemWieldPositionID >= WeaponRotationCenter.WeaponPositionTransform.Count) { ItemWieldPositionID -= 1; return; }
-
             // >>> Weapon Slider/Bolt Animation
-            if (GunSlider != null && BulletsAmounts > 0 && FireMode != WeaponFireMode.BoltAction)
+            if (GunSlider != null && IsSliderMovingBack == false && BulletsAmounts > 0 && FireMode != WeaponFireMode.BoltAction)
             {
                 GunSlider.transform.localPosition = Vector3.MoveTowards(GunSlider.transform.localPosition, SliderStartLocalPosition, SliderMovementSpeed * Time.deltaTime);
             }
 
-            //if (ItemWieldPositionID < 0) { ItemWieldPositionID = 0; return; }
+            // >>> Recoil Animation
+            if (WeaponRotationCenter == null) return;
+            if (ItemWieldPositionID >= WeaponRotationCenter.WeaponPositionTransform.Count) { ItemWieldPositionID -= 1; return; }
 
-            //Get stored transform properties
-            Vector3 stored_weapon_pos = WeaponRotationCenter._storedLocalPositions[ItemWieldPositionID];
-            Quaternion stored_weapon_rot = WeaponRotationCenter._storedLocalRotations[ItemWieldPositionID];
-            if (TPSOwner)
+            if (RecoilWieldPositionID != ItemWieldPositionID)
             {
-                if (TPSOwner.IsAiming)
-                {
-                    WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].localPosition = stored_weapon_pos;
-                    WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].localRotation = stored_weapon_rot;
-                    return;
-                }
-
+                SetWieldPositionOffset(RecoilWieldPositionID, Vector3.zero, Vector3.zero);
+                RecoilWieldPositionID = ItemWieldPositionID;
             }
-            //Set transform position smoothed
-            WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].localPosition = Vector3.Lerp(
-                WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].localPosition, stored_weapon_pos, WeaponPositionSpeed * Time.deltaTime);
-            //Set transform rotation smoothed
-            WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].localRotation = Quaternion.Lerp(
-                WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].localRotation, stored_weapon_rot, WeaponRotationSpeed * Time.deltaTime);
+
+            RecoilPosition.Simulate(RecoilKickSpeed, WeaponPositionSpeed, RecoilBounce, Time.deltaTime);
+            RecoilRotation.Simulate(RecoilKickSpeed, WeaponRotationSpeed, RecoilBounce, Time.deltaTime);
+
+            SetWieldPositionOffset(ItemWieldPositionID, RecoilPosition.Value, RecoilRotation.Value);
+        }
+        // The offsets follow the aim direction instead of the hand axes, which are mirrored on the left hand.
+        private void SetWieldPositionOffset(int wieldPositionID, Vector3 positionOffset, Vector3 rotationOffset)
+        {
+            Transform wieldPosition = WeaponRotationCenter.WeaponPositionTransform[wieldPositionID];
+            Quaternion aimToWieldSpace = Quaternion.Inverse(wieldPosition.parent.rotation) * WeaponRotationCenter.transform.rotation;
+            Quaternion localRotationOffset = aimToWieldSpace * Quaternion.Euler(rotationOffset) * Quaternion.Inverse(aimToWieldSpace);
+
+            wieldPosition.localPosition = WeaponRotationCenter._storedLocalPositions[wieldPositionID] + aimToWieldSpace * positionOffset;
+            wieldPosition.localRotation = localRotationOffset * WeaponRotationCenter._storedLocalRotations[wieldPositionID];
+        }
+        private void ResetRecoil()
+        {
+            bool isWieldPositionDisplaced = RecoilPosition.Value != Vector3.zero || RecoilRotation.Value != Vector3.zero;
+
+            IsSliderMovingBack = false;
+            IsRecoilPending = false;
+            RecoilPosition.Reset();
+            RecoilRotation.Reset();
+
+            if (isWieldPositionDisplaced == false || WeaponRotationCenter == null) return;
+
+            SetWieldPositionOffset(RecoilWieldPositionID, Vector3.zero, Vector3.zero);
         }
 
         // >>> Actions
@@ -229,7 +329,7 @@ namespace JUTPS.WeaponSystem
             {
                 if (BulletsAmounts <= 0)
                 {
-                    WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].Rotate(0, 2, 0);
+                    RecoilRotation.AddKick(new Vector3(2, 0, 0));
                     if (mAudioSource != null && EmptyMagazineAudio != null)
                     {
                         mAudioSource.PlayOneShot(EmptyMagazineAudio);
@@ -253,25 +353,63 @@ namespace JUTPS.WeaponSystem
         {
             PlayedEmptySound = false;
         }
-        private void BulletSpawn(GameObject BulletPrefab, Vector3 ShootStart, Vector3 ShootEnd, Quaternion ShootDirection, Vector3 FinalPointNormal, float SecondsToDestroy = 10)
+        private void BulletSpawn(Vector3 position, Quaternion rotation, Vector3 finalPoint, Vector3 finalPointNormal)
         {
-            if (TPSOwner == null)
-            {
-                RefreshItemDependencies();
-            }
-            //Spawn bullet
-            var bullet = (GameObject)Instantiate(BulletPrefab, ShootStart, ShootDirection);
-            if (bullet.TryGetComponent(out Bullet _bullet))
-            {
-                _bullet.FinalPoint = ShootEnd != Vector3.zero ? ShootEnd : Vector3.zero;
-                _bullet.FinalPointNormal = FinalPointNormal;
+            GameObject bulletObject;
+            bool isReused = false;
 
-                _bullet.SetOwner(TPSControllerUser.gameObject);
-                _bullet.Ignore(ListToIgnoreBulletCollision);
-
-                OnSpawnBullet?.Invoke(_bullet);
+            if (BulletPrefab.TryGetComponent(out Bullet prefabBullet) && prefabBullet.UsePool)
+            {
+                isReused = JUPool.Get(BulletPrefab, position, rotation, out bulletObject) == JUPool.ResultModes.Reused;
             }
-            Destroy(bullet, 10f);
+            else
+            {
+                bulletObject = Instantiate(BulletPrefab, position, rotation);
+            }
+
+            if (bulletObject.TryGetComponent(out Bullet bullet))
+            {
+                if (isReused)
+                {
+                    bullet.ResetBullet();
+                }
+
+                bullet.FinalPoint = finalPoint;
+                bullet.FinalPointNormal = finalPointNormal;
+
+                bullet.SetOwner(Owner != null ? Owner : gameObject);
+                bullet.Ignore(ListToIgnoreBulletCollision);
+
+                OnSpawnBullet?.Invoke(bullet);
+
+                if (isReused)
+                {
+                    bullet.Launch();
+                }
+            }
+
+            JUPool.Release(bulletObject, 10f);
+        }
+        private void SpawnMuzzleFlash()
+        {
+            if (MuzzleFlashParticlePrefab == null) return;
+
+            JUPool.ResultModes result = JUPool.Get(MuzzleFlashParticlePrefab, out GameObject muzzleFlash);
+
+            muzzleFlash.transform.SetParent(transform, false);
+            muzzleFlash.transform.localScale = MuzzleFlashParticlePrefab.transform.localScale;
+            muzzleFlash.transform.SetPositionAndRotation(Shoot_Position.position, Shoot_Position.rotation);
+
+            if (result == JUPool.ResultModes.Reused)
+            {
+                // The light of the flash turns itself off after the shot.
+                foreach (AutoDisable autoDisable in muzzleFlash.GetComponentsInChildren<AutoDisable>(true))
+                {
+                    autoDisable.Restart();
+                }
+            }
+
+            JUPool.Release(muzzleFlash, 2);
         }
         /// <summary>
         /// Call it before shooting. Creates an orientation for the shot. 
@@ -284,12 +422,33 @@ namespace JUTPS.WeaponSystem
             CameraPosition = cameraPosition;
             ShootDirection = shootDirection;
         }
+        // The arms can be between the camera and the target in first person.
+        private bool CameraRaycast(out RaycastHit cameraHit)
+        {
+            cameraHit = default(RaycastHit);
+            bool hasHit = false;
+
+            foreach (RaycastHit hit in Physics.RaycastAll(CameraPosition, ShootDirection, 500, RaycastingLayers))
+            {
+                if (Owner != null && hit.collider.transform.IsChildOf(Owner.transform)) continue;
+                if (hasHit && hit.distance >= cameraHit.distance) continue;
+
+                cameraHit = hit;
+                hasHit = true;
+            }
+
+            return hasHit;
+        }
         public void Shot()
         {
             if (CanUseItem == false)
             {
-                Debug.Log("Tried to shot but the CanUseItem variable is false, if using Prevent Gun Clipping ignore this message.");
                 return;
+            }
+            if (TPSOwner == null)
+            {
+                RefreshItemDependencies();
+                RefreshWeaponUser();
             }
             RaycastHit CrosshairHit;
 
@@ -297,7 +456,7 @@ namespace JUTPS.WeaponSystem
             {
                 if (enableBulletDirectionCorrection && CameraPosition != Vector3.zero)
                 {
-                    if (Physics.Raycast(CameraPosition, ShootDirection, out RaycastHit CameraHit, 500, RaycastingLayers))
+                    if (CameraRaycast(out RaycastHit CameraHit))
                     {
                         CameraRaycastHit = CameraHit;
                         ShootDirection = (CameraRaycastHit.point - Shoot_Position.position).normalized;
@@ -305,7 +464,6 @@ namespace JUTPS.WeaponSystem
                         {
                             ShootDirection = Shoot_Position.forward;
                         }
-                        //Debug.Log("Modified Direction");
                     }
                 }
 
@@ -325,7 +483,7 @@ namespace JUTPS.WeaponSystem
                 {
                     Shoot_Position.LookAt(CrosshairHit.point);
                     ShotErrorProbability += LossOfAccuracyPerShot;
-                    BulletSpawn(BulletPrefab, Shoot_Position.position, CrosshairHit.point, Shoot_Position.rotation, CrosshairHit.normal);
+                    BulletSpawn(Shoot_Position.position, Shoot_Position.rotation, CrosshairHit.point, CrosshairHit.normal);
 
                     //Audio
                     if (ShootAudio != null)
@@ -333,14 +491,11 @@ namespace JUTPS.WeaponSystem
                         mAudioSource.pitch = Random.Range(0.7f, 1.3f);
                         mAudioSource.PlayOneShot(ShootAudio);
                     }
-
-                    //Debug.Log("Shoot from raycast");
                 }
                 else
                 {
-                    //Debug.Log("Shoot from shoot position");
                     Shoot_Position.rotation = Quaternion.LookRotation(BulletRotationPrecision);
-                    BulletSpawn(BulletPrefab, Shoot_Position.position, Vector3.zero, Quaternion.LookRotation(BulletRotationPrecision), -Shoot_Position.forward);
+                    BulletSpawn(Shoot_Position.position, Quaternion.LookRotation(BulletRotationPrecision), Vector3.zero, -Shoot_Position.forward);
                     ShotErrorProbability += LossOfAccuracyPerShot;
 
 
@@ -351,17 +506,12 @@ namespace JUTPS.WeaponSystem
                         mAudioSource.PlayOneShot(ShootAudio);
                     }
                 }
-
-                if (FireMode == WeaponFireMode.Auto || FireMode == WeaponFireMode.SemiAuto)
-                {
-                    EmitBulletShell();
-                }
             }
             else
             {
                 if (enableBulletDirectionCorrection && CameraPosition != Vector3.zero)
                 {
-                    if (Physics.Raycast(CameraPosition, ShootDirection, out RaycastHit CameraHit, 500, RaycastingLayers))
+                    if (CameraRaycast(out RaycastHit CameraHit))
                     {
                         CameraRaycastHit = CameraHit;
                         ShootDirection = (CameraRaycastHit.point - Shoot_Position.position).normalized;
@@ -369,7 +519,6 @@ namespace JUTPS.WeaponSystem
                         {
                             ShootDirection = Shoot_Position.forward;
                         }
-                        //Debug.Log("Modified Direction");
                     }
                 }
 
@@ -395,17 +544,7 @@ namespace JUTPS.WeaponSystem
                         Debug.DrawLine(Shoot_Position.transform.position, CrosshairHit.point, Color.red);
 
                         //Spawn bullet
-                        var bullet = (GameObject)Instantiate(BulletPrefab, Shoot_Position.position, Shoot_Position.rotation);
-                        if (bullet.TryGetComponent(out Bullet _bullet))
-                        {
-                            _bullet.SetOwner(TPSControllerUser.gameObject);
-                            _bullet.FinalPoint = CrosshairHit.point;
-                            _bullet.FinalPointNormal = CrosshairHit.normal;
-                            _bullet.Ignore(ListToIgnoreBulletCollision);
-                            OnSpawnBullet?.Invoke(_bullet);
-                        }
-
-                        Destroy(bullet, 10f);
+                        BulletSpawn(Shoot_Position.position, Shoot_Position.rotation, CrosshairHit.point, CrosshairHit.normal);
                     }
                     else
                     {
@@ -417,14 +556,7 @@ namespace JUTPS.WeaponSystem
                         BulletRotationPrecisionShootgun.w += Random.Range(-LossOfAccuracyPerShot, LossOfAccuracyPerShot);
 
                         //Spawn bullet
-                        var bullet = (GameObject)Instantiate(BulletPrefab, Shoot_Position.position, BulletRotationPrecisionShootgun);
-                        if (bullet.TryGetComponent(out Bullet _bullet))
-                        {
-                            _bullet.SetOwner(TPSControllerUser.gameObject);
-                            _bullet.Ignore(ListToIgnoreBulletCollision);
-                            OnSpawnBullet?.Invoke(_bullet);
-                        }
-                        Destroy(bullet, 10f);
+                        BulletSpawn(Shoot_Position.position, BulletRotationPrecisionShootgun, Vector3.zero, Vector3.zero);
                     }
                 }
 
@@ -443,11 +575,7 @@ namespace JUTPS.WeaponSystem
             Shoot_Position.localEulerAngles = Vector3.zero;
 
             //Spawn Muzzle Flash
-            if (MuzzleFlashParticlePrefab != null)
-            {
-                var muzzleflesh = (GameObject)Instantiate(MuzzleFlashParticlePrefab, Shoot_Position.position, Shoot_Position.rotation, transform);
-                Destroy(muzzleflesh, 2);
-            }
+            SpawnMuzzleFlash();
 
 
             //Reset Fire Rate
@@ -460,23 +588,11 @@ namespace JUTPS.WeaponSystem
             //Procedural Animation Trigger
             if (GenerateProceduralAnimation == true)
             {
-                //Slider Animation
-                if (GunSlider != null)
-                {
-                    Vector3 RecoilSliderPosition = new Vector3(SliderStartLocalPosition.x, SliderStartLocalPosition.y, SliderStartLocalPosition.z - SliderMovementOffset);
-                    switch (SliderMovementAxis)
-                    {
-                        case Axis.X:
-                            RecoilSliderPosition = new Vector3(SliderStartLocalPosition.x - SliderMovementOffset, SliderStartLocalPosition.y, SliderStartLocalPosition.z);
-                            break;
-                        case Axis.Y:
-                            RecoilSliderPosition = new Vector3(SliderStartLocalPosition.x, SliderStartLocalPosition.y - SliderMovementOffset, SliderStartLocalPosition.z);
-                            break;
-                    }
-                    GunSlider.localPosition = RecoilSliderPosition;
-                }
-                //Recoil Animation
-                Invoke("WeaponRecoil", 0.06f);
+                StartShotAnimation();
+            }
+            else if (IsAutomaticEjection())
+            {
+                EmitBulletShell();
             }
 
             OnShot.Invoke();
@@ -500,54 +616,83 @@ namespace JUTPS.WeaponSystem
         }
         public void WeaponRecoil()
         {
-            if (CamPivot != null) CamPivot.RecoilReaction(CameraRecoilMultiplier * 20 * RecoilForce);
-
+            if (WeaponHolder != null) WeaponHolder.CameraRecoil(CameraRecoilMultiplier * 20 * RecoilForce);
             if (WeaponRotationCenter == null) return;
 
-            //Apply recoil
-            WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].Translate(0, 0, -RecoilForce);
+            float recoilMultiplier = WeaponHolder != null && WeaponHolder.IsAiming ? AimRecoilMultiplier : 1;
+            // Left hand weapons can use a negative rotation force, the gun still kicks up.
+            float upRotation = Mathf.Abs(RecoilForceRotation) * Random.Range(0.5f, 1f);
+            float sideRotation = RecoilForceRotation * RecoilSideAmount * Random.Range(-1f, 1f);
+            float rollRotation = RecoilForceRotation * Random.Range(-0.125f, 0.125f);
 
-            if (CamPivot == null)
-            {
-                WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].Rotate(Random.Range(-RecoilForceRotation / 2, RecoilForceRotation / 2), Random.Range(-RecoilForceRotation, 0), Random.Range(-RecoilForceRotation / 8, RecoilForceRotation / 8));
-                return;
-            }
-
-
-            if (!CamPivot.Aiming)
-            {
-                WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].Rotate(Random.Range(-RecoilForceRotation / 2, RecoilForceRotation / 2), Random.Range(-RecoilForceRotation, 0), Random.Range(-RecoilForceRotation / 8, RecoilForceRotation / 8));
-            }
-            else
-            {
-                WeaponRotationCenter.WeaponPositionTransform[ItemWieldPositionID].Rotate(0, Random.Range(-RecoilForceRotation / 2, 0), 0);
-            }
+            RecoilPosition.AddKick(new Vector3(0, 0, -RecoilForce) * recoilMultiplier);
+            RecoilRotation.AddKick(new Vector3(-upRotation, sideRotation, rollRotation) * recoilMultiplier);
         }
         public void Reload()
         {
+            SyncAmmoItem();
+
             //Reload
             if (BulletsAmounts < BulletsPerMagazine)
             {
-                if (TotalBullets >= BulletsPerMagazine)
-                {
-                    BulletsAmounts = BulletsPerMagazine;
-                    TotalBullets -= BulletsPerMagazine;
-                }
-                else
-                {
-                    BulletsAmounts = TotalBullets;
-                    TotalBullets = 0;
-                }
+                int bulletsToLoad = Mathf.Min(BulletsPerMagazine - BulletsAmounts, TotalBullets);
+                bool isLosingBullets = IsKeepingBulletsOnReload() == false && TotalBullets >= BulletsPerMagazine;
+
+                BulletsAmounts += bulletsToLoad;
+                TotalBullets -= isLosingBullets ? BulletsPerMagazine : bulletsToLoad;
             }
+
+            SyncAmmoItem();
+
             //Play reloading audio
             mAudioSource.PlayOneShot(ReloadAudio);
             OnReload.Invoke();
         }
 
+        private bool IsKeepingBulletsOnReload()
+        {
+            if (ReloadMode == WeaponReloadMode.UseGameManager)
+            {
+                return JUGameManager.Instance != null && JUGameManager.Instance.KeepMagazineBulletsOnReload;
+            }
+
+            return ReloadMode == WeaponReloadMode.KeepBullets;
+        }
+
+        #region AMMO ITEM
+        internal void LinkAmmoItem(JUItem ammoItem)
+        {
+            if (AmmoItem == ammoItem) return;
+
+            AmmoItem = ammoItem;
+            if (AmmoItem == null) return;
+
+            TotalBullets = AmmoItem.Unlocked ? AmmoItem.ItemQuantity : 0;
+            SyncedBullets = TotalBullets;
+        }
+
+        // Weapons can share the same ammo item, so each one only sends the difference.
+        internal void SyncAmmoItem()
+        {
+            if (AmmoItem == null) return;
+
+            int quantity = AmmoItem.Unlocked ? AmmoItem.ItemQuantity : 0;
+            if (TotalBullets != SyncedBullets)
+            {
+                quantity = Mathf.Clamp(quantity + TotalBullets - SyncedBullets, 0, AmmoItem.MaxItemQuantity);
+                AmmoItem.ItemQuantity = quantity;
+                AmmoItem.Unlocked = quantity > 0;
+            }
+
+            TotalBullets = quantity;
+            SyncedBullets = quantity;
+        }
+        #endregion
+
 #if UNITY_EDITOR
         private void OnDrawGizmosSelected()
         {
-            // DRAW LEFT HAND PREVIEW PREVIEW
+            // DRAW LEFT HAND PREVIEW
             if (OppositeHandPosition != null)
             {
                 var pos = OppositeHandPosition.position;

@@ -4,7 +4,10 @@ using UnityEngine;
 namespace JUTPS.FX
 {
 	[AddComponentMenu("JU TPS/FX/Slow Motion")]
-	public class JUSlowmotion : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+	public partial class JUSlowmotion : MonoBehaviour
 	{
 		public static JUSlowmotion Instance;
 
@@ -19,7 +22,6 @@ namespace JUTPS.FX
 			Time.fixedDeltaTime = 0.015f;
 		}
 
-		// Update is called once per frame
 		protected virtual void Update()
 		{
 			if (!EnableSlowmotion) { return; }

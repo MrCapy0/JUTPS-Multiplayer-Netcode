@@ -3,8 +3,7 @@ using UnityEngine.UI;
 namespace JUTPS.Utilities
 {
 
-    [AddComponentMenu("JU TPS/Utilities/Trigger Menssage")]
-    //[RequireComponent(typeof(BoxCollider))]
+    [AddComponentMenu("JU TPS/Utilities/Trigger Message")]
     public class UIMenssengerTrigger : MonoBehaviour
     {
         private GameObject TextPanel;

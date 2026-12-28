@@ -21,10 +21,10 @@ namespace JUTPS.UI
 
         private Collider[] detectedObjects = new Collider[] { };
         private List<GameObject> warnings = new List<GameObject>();
+        private GameObject foundPlayer;
+
         private void Start()
         {
-            if (DetectorCenter == null) DetectorCenter = GameObject.FindGameObjectWithTag("Player");
-
             InvokeRepeating("Detect", RefreshRate, RefreshRate);
         }
         private void LateUpdate()
@@ -42,7 +42,6 @@ namespace JUTPS.UI
                 if (warnings[i] == null || detectedObjects[i] == null) return;
 
                 UIElementToWorldPosition.SetUIWorldPosition(warnings[i], detectedObjects[i].transform.position, PositionOffset, ClampOffscreen: false);
-                //warnings[i].transform.localScale = Vector3.Lerp(warnings[i].transform.localScale, new Vector3(1,1,1), 5 * Time.deltaTime);
             }
         }
         private void RefreshWarningsCount()
@@ -75,6 +74,19 @@ namespace JUTPS.UI
         }
         private void Detect()
         {
+            // Only follows the player when no other center was assigned.
+            if (DetectorCenter == foundPlayer)
+            {
+                foundPlayer = JUGameManager.PlayerObject;
+                DetectorCenter = foundPlayer;
+            }
+
+            if (DetectorCenter == null)
+            {
+                detectedObjects = new Collider[] { };
+                return;
+            }
+
             List<Collider> detectedColliders = Physics.OverlapSphere(DetectorCenter.transform.position + transform.up, DetectRadius, Layer).ToList();
 
             foreach (Collider collider in detectedColliders.ToArray())

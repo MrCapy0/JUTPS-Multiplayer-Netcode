@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using JUTPS.ArmorSystem;
+using JUTPS.GameSettings;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -44,7 +45,7 @@ namespace JUTPS.ArmorSystem
             foreach (Collider bone in bonesWithColliders)
             {
                 // >>> IF HAVE DMB COMPONENT
-                if (bone.gameObject.layer == 15 && bone.GetComponent<DamageableBodyPart>() == null)
+                if (bone.gameObject.layer == JULayerSettings.Bones && bone.GetComponent<DamageableBodyPart>() == null)
                 {
                     parts.Add(bone.gameObject.AddComponent<DamageableBodyPart>());
                     if (bone.gameObject.TryGetComponent(out Rigidbody rb))
@@ -60,7 +61,7 @@ namespace JUTPS.ArmorSystem
                     }
                 }
                 // >>> IF DONT HAVE DMB COMPONENT
-                if (bone.gameObject.layer == 15 && bone.GetComponent<DamageableBodyPart>() != null)
+                if (bone.gameObject.layer == JULayerSettings.Bones && bone.GetComponent<DamageableBodyPart>() != null)
                 {
                     parts.Add(bone.gameObject.GetComponent<DamageableBodyPart>());
                     if (bone.gameObject.TryGetComponent(out Rigidbody rb))
@@ -123,6 +124,8 @@ namespace JUTPS.CustomEditors
     {
         public override void OnInspectorGUI()
         {
+            using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
             base.OnInspectorGUI();
             DamageableBody dmBody = ((DamageableBody)target);
             if (GUILayout.Button("Distribute Values"))

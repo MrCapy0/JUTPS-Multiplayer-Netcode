@@ -20,7 +20,7 @@ GameObject:
   - component: {fileID: 338664082914934957}
   m_Layer: 0
   m_Name: ShootingTarget
-  m_TagString: Skin
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -115,7 +115,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 112
+  m_Constraints: 126
   m_CollisionDetection: 1
 --- !u!65 &1601540952
 BoxCollider:
@@ -223,10 +223,8 @@ MonoBehaviour:
     Delay: 0
     Speed: 0
   _bloodScreenEffect: 0
-  _spawnOnHit: {fileID: 6079834135112903994, guid: 62ac816a3081b684092e03f0ec31a51c,
-    type: 3}
-  _spawnOnDamage: {fileID: 6079834135112903994, guid: 62ac816a3081b684092e03f0ec31a51c,
-    type: 3}
+  _spawnOnHit: {fileID: 0}
+  _spawnOnDamage: {fileID: 0}
   _spawnOnDie: {fileID: 0}
   _onDeath:
     m_PersistentCalls:

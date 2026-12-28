@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b2958ebd53eece4fa67c6e269bf9a90, type: 3}
+  m_Name: Dual Pistols Idle
+  m_EditorClassIdentifier: 
+  Duration: 5
+  Loop: 1
+  SyncWithSteps: 0
+  BlendTime: 0.25
+  UseItemWieldPosition: 1
+  SupportHand: 2
+  Keyframes:
+  - Time: 0
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0, y: -0.025, z: -0.03}
+      Rotation: {x: -1, y: -2, z: 4}
+      ElbowAngle: 28
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 0}
+    LeftHand:
+      Position: {x: 0, y: -0.025, z: -0.05}
+      Rotation: {x: -1, y: 2, z: -4}
+      ElbowAngle: 28
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 0}
+  - Time: 0.5
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0, y: -0.03, z: -0.032}
+      Rotation: {x: -2, y: -1.4, z: 4.6}
+      ElbowAngle: 29
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 0}
+    LeftHand:
+      Position: {x: 0, y: -0.021, z: -0.05}
+      Rotation: {x: 0, y: 2.6, z: -3.4}
+      ElbowAngle: 28
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 0}
+  Motion:
+    BreathingPosition: {x: 0.0015, y: 0.004, z: 0.001}
+    BreathingRotation: {x: 0.6, y: 0.25, z: 0.4}
+    StepPosition: {x: 0.007, y: 0.007, z: 0.004}
+    StepRotation: {x: 0.8, y: 0.9, z: 1}
+  DamageStart: 0.35
+  DamageEnd: 0.6
+  NextAttackTime: 0.65
+  UseRightHandDamage: 1
+  UseLeftHandDamage: 1

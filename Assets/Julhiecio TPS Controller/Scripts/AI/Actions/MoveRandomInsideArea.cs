@@ -116,7 +116,8 @@ namespace JU.CharacterSystem.AI
                     throw new UnityException("Invalid Option");
             }
 
-            if (Vector3.Distance(aiPosition, CurrentDestination) < StopDistance)
+            bool isCloseToDestination = Vector3.Distance(aiPosition, CurrentDestination) < StopDistance;
+            if (isCloseToDestination && IsReachableInStraightLine(CurrentDestination))
             {
                 moveDirection = Vector3.zero;
             }

@@ -13,9 +13,10 @@ namespace JUTPS.FX
         {
             for (int i = 0; i < SurfaceAudioClips.Count; i++)
             {
-                if (SurfaceAudioClips[i].SurfaceTag == surfaceTag)
+                List<AudioClip> audioClips = SurfaceAudioClips[i].AudioClips;
+                if (SurfaceAudioClips[i].SurfaceTag == surfaceTag && audioClips.Count > 0)
                 {
-                    audioSource.PlayOneShot(SurfaceAudioClips[i].AudioClips[Random.Range(0, SurfaceAudioClips.Count)]);
+                    audioSource.PlayOneShot(audioClips[Random.Range(0, audioClips.Count)]);
                 }
             }
         }
@@ -61,10 +62,9 @@ namespace JUTPS.FX
         /// Create a new surfaceFX.
         /// </summary>
         /// <param name="tagName">The surface tag.</param>
-        public SurfaceAudiosWithFX(string tagName = "Skin")
+        public SurfaceAudiosWithFX(string tagName = "Skin") : this()
         {
             SurfaceTag = tagName;
-            EffectsLifeTime = 5f;
         }
 
         /// <summary>
@@ -82,12 +82,15 @@ namespace JUTPS.FX
             SurfaceAudiosWithFX selectedSurface = surfaceAudioClips[0];
             for (int i = 0; i < surfaceAudioClips.Count; i++)
             {
-                if (surfaceAudioClips[i].SurfaceTag.Equals(surfaceTag))
+                if (surfaceAudioClips[i].SurfaceTag == surfaceTag)
                 {
                     selectedSurface = surfaceAudioClips[i];
                     break;
                 }
             }
+
+            if (selectedSurface.AudioClips.Count < 1)
+                return;
 
             int randomAudio = Random.Range(0, selectedSurface.AudioClips.Count);
             audioSource.PlayOneShot(selectedSurface.AudioClips[randomAudio]);
@@ -110,7 +113,7 @@ namespace JUTPS.FX
             SurfaceAudiosWithFX selectedSurface = surfaceAudioClips[0];
             for (int i = 0; i < surfaceAudioClips.Count; i++)
             {
-                if (surfaceAudioClips[i].SurfaceTag.Equals(surfaceTag))
+                if (surfaceAudioClips[i].SurfaceTag == surfaceTag)
                 {
                     selectedSurface = surfaceAudioClips[i];
                     break;
@@ -137,9 +140,9 @@ namespace JUTPS.FX
         /// <summary>
         /// Play a surface audio and spawn an effect.
         /// </summary>
-        /// <param name="audioSource">The <see cref="AudioSource" to play the surface audio./></param>
+        /// <param name="audioSource">The <see cref="AudioSource"/> to play the surface audio.</param>
         /// <param name="surfaceAudioClips">The surfaces.</param>
-        /// <param name="fxPosition"><The position to spawn the effect./param>
+        /// <param name="fxPosition">The position to spawn the effect.</param>
         /// <param name="fxRotation">The rotation to spawn the effect.</param>
         /// <param name="parent">The spawned effect parent.</param>
         /// <param name="surfaceTag">The surface tag to spawn.</param>
@@ -160,7 +163,7 @@ namespace JUTPS.FX
                 }
             }
 
-            if (audioSource)
+            if (audioSource && selectedSurface.AudioClips.Count > 0)
                 audioSource.PlayOneShot(selectedSurface.AudioClips[Random.Range(0, selectedSurface.AudioClips.Count)]);
 
             if (selectedSurface.Effects.Count < 1)
@@ -176,8 +179,7 @@ namespace JUTPS.FX
 
                 obj.transform.SetParent(parent, true);
 
-                JUPool.Release(obj, surfaceAudioClips[randomFx].EffectsLifeTime);
-                return obj;
+                JUPool.Release(obj, selectedSurface.EffectsLifeTime);
             }
 
             return obj;
@@ -185,11 +187,13 @@ namespace JUTPS.FX
     }
 
     [System.Serializable]
-    public class SurfaceFX
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class SurfaceFX
     {
         public string SurfaceTag;
         public GameObject ParticleFXPrefab;
-        private static bool Instantiated;
 
         /// <summary>
         /// Instantiates a ParticleFX according to the surface tag
@@ -201,43 +205,28 @@ namespace JUTPS.FX
         /// <param name="TimeToDestroy"> Time to auto destroy ParticleFX</param>
         public static void InstantiateParticleFX(SurfaceFX[] SurfaceFx, string SurfaceTag = "Untagged", Vector3 Postion = default, Quaternion Rotation = default, Transform parent = null, float TimeToDestroy = 5f)
         {
-            Instantiated = false;
+            if (SurfaceFx.Length == 0)
+                return;
 
+            SurfaceFX selectedSurface = SurfaceFx[0];
             for (int i = 0; i < SurfaceFx.Length; i++)
             {
-                if (SurfaceTag == SurfaceFx[i].SurfaceTag && SurfaceFx[i].ParticleFXPrefab != null)
+                if (SurfaceFx[i].SurfaceTag == SurfaceTag)
                 {
-                    if (JUPool.Get(SurfaceFx[i].ParticleFXPrefab, Postion, Rotation, out GameObject pfx) != JUPool.ResultModes.Failed)
-                    {
-                        pfx.transform.SetParent(parent, true);
-                        if (TimeToDestroy > 0)
-                        {
-                            JUPool.Release(pfx, TimeToDestroy);
-                        }
-
-                        Instantiated = true;
-                    }
+                    selectedSurface = SurfaceFx[i];
+                    break;
                 }
             }
 
-            //If the code has come this far and the particle has not yet been instantiated,
-            //it means that a tag that matches the surface was not found, then it will instantiate the first ParticleFX in the list
-            if (Instantiated == false && SurfaceFx.Length > 0)
-            {
-                if (GameObject.Instantiate(SurfaceFx[0].ParticleFXPrefab, Postion, Rotation) != null)
-                {
-                    if (JUPool.Get(SurfaceFx[0].ParticleFXPrefab, Postion, Rotation, out GameObject pfx) != JUPool.ResultModes.Failed)
-                    {
-                        pfx.transform.SetParent(parent, true);
-                        pfx.hideFlags = HideFlags.HideInHierarchy;
+            if (JUPool.Get(selectedSurface.ParticleFXPrefab, Postion, Rotation, out GameObject particleFx) == JUPool.ResultModes.Failed)
+                return;
 
-                        if (TimeToDestroy > 0)
-                        {
-                            JUPool.Release(pfx, TimeToDestroy);
-                        }
-                        Instantiated = true;
-                    }
-                }
+            particleFx.transform.SetParent(parent, true);
+            particleFx.hideFlags = HideFlags.HideInHierarchy;
+
+            if (TimeToDestroy > 0)
+            {
+                JUPool.Release(particleFx, TimeToDestroy);
             }
         }
     }

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c5cd665f80f4104889c5e67ad3843bf, type: 3}
+  m_Name: Dash Addon Profile
+  m_EditorClassIdentifier: 
+  AddonName: Dash
+  Version: 1.0.3
+  Category: 0
+  Cover: {fileID: 2800000, guid: 86ca27130881ff24cac9e0e43ef441de, type: 3}
+  Description: A quick dash move with animation, sound and a demo scene.
+  Changelog: "- Fixed new input system problems\n- Added smooth transition"
+  RecommendWhenUsingURP: 0
+  Package: {fileID: 102900000, guid: 225d60ab43df18742a9efb7f963e305c, type: 3}
+  InstalledMarkerGuid: c2a62d3e82baaba41a61e8aa85adf824

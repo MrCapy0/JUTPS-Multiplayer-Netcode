@@ -26,30 +26,30 @@ namespace JUTPS.UI
         [SerializeField] private bool ChangeHPTextColorToo = true;
 
         private float oldFillAmount;
+        private GameObject currentPlayer;
+        private IHealth currentHealth;
+
         void Start()
         {
-            if (IsPlayerHealthBar)
-            {
-                GameObject pl = GameObject.FindGameObjectWithTag("Player");
-                HealthComponent = pl.GetComponent<JUHealth>();
-            }
-
+            currentHealth = HealthComponent;
             oldFillAmount = HealthBarImage.fillAmount;
         }
 
         void Update()
         {
-            if (HealthComponent == null || HealthBarImage == null) return;
+            if (IsPlayerHealthBar) RefreshPlayerHealth();
 
+            // The Component cast also detects a destroyed object, the interface alone doesn't.
+            if ((currentHealth as Component) == null || HealthBarImage == null) return;
 
-            float healthValueNormalized = HealthComponent.Health / HealthComponent.MaxHealth;
+            float healthValueNormalized = currentHealth.Health / currentHealth.MaxHealth;
             HealthBarImage.fillAmount = Mathf.MoveTowards(HealthBarImage.fillAmount, healthValueNormalized, Speed * Time.deltaTime);
 
             HealthBarImage.color = Color.Lerp(EmptyHPColor, FullHPColor, HealthBarImage.fillAmount);
 
             if (HealthPointsText != null)
             {
-                HealthPointsText.text = HealthComponent.Health.ToString("000") + "/" + HealthComponent.MaxHealth;
+                HealthPointsText.text = currentHealth.Health.ToString("000") + "/" + currentHealth.MaxHealth;
                 if (ChangeHPTextColorToo) HealthPointsText.color = Color.Lerp(HealthBarImage.color, Color.white, 0.6f);
             }
             if (oldFillAmount != HealthBarImage.fillAmount)
@@ -68,6 +68,15 @@ namespace JUTPS.UI
                 oldFillAmount = HealthBarImage.fillAmount;
             }
 
+        }
+
+        private void RefreshPlayerHealth()
+        {
+            GameObject player = JUGameManager.PlayerObject;
+            if (player == currentPlayer) return;
+
+            currentPlayer = player;
+            currentHealth = player ? player.GetComponent<IHealth>() : null;
         }
     }
 

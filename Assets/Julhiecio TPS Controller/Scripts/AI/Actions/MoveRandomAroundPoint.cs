@@ -30,7 +30,7 @@ namespace JU.CharacterSystem.AI
             /// <summary>
             /// Look to a random direction.
             /// </summary>
-            [Tooltip("Look to a random direction. (Useful for)")]
+            [Tooltip("Look to a random direction.")]
             Random
         }
 
@@ -49,15 +49,15 @@ namespace JU.CharacterSystem.AI
         public float Range;
 
         /// <summary>
-        /// The time to chance the random destination around the point.
+        /// The time to change the random destination around the point.
         /// </summary>
-        [Tooltip("The time to chance the random destination around the point.")]
+        [Tooltip("The time to change the random destination around the point.")]
         public float ChangeDestinationInterval;
 
         /// <summary>
         /// Runs if the AI is distant from the destination.
         /// </summary>
-        [Header("Moviment")]
+        [Header("Movement")]
         [Min(1f)]
         [Tooltip("Runs if the AI is distant from the destination.")]
         public float StartRunDistance;
@@ -138,7 +138,7 @@ namespace JU.CharacterSystem.AI
             // Generate a random destination to move.
             if (_changeDestinationTimer >= ChangeDestinationInterval || _requestNewRandomDestination)
             {
-                Vector3 randomPosition = center + (new Vector3(Random.Range(-1, 1), 0, Random.Range(-1, 1)) * Range / 2);
+                Vector3 randomPosition = center + (new Vector3(Random.Range(-1f, 1f), 0, Random.Range(-1f, 1f)) * Range / 2);
 
                 switch (NavigationSettings.Mode)
                 {
@@ -221,7 +221,7 @@ namespace JU.CharacterSystem.AI
 
             float distanceToTarget = Vector3.Distance(CurrentRandomDestination, aiPosition);
 
-            if (distanceToTarget < StopDistance)
+            if (distanceToTarget < StopDistance && IsReachableInStraightLine(CurrentRandomDestination))
             {
                 moveDirection = Vector3.zero;
             }

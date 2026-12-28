@@ -286,7 +286,10 @@ namespace JUTPS.ActionScripts
             IsCharacterEntering = false;
             CurrentVehicle = null;
             CurrentVehicleCharacterIK = null;
-            InteractionSystem.BlockInteractions = false;
+
+            if (InteractionSystem)
+                InteractionSystem.BlockInteractions = false;
+
             TPSCharacter.enableMove();
             CancelInvoke(nameof(EndEnterVehicleState));
 
@@ -320,7 +323,9 @@ namespace JUTPS.ActionScripts
                 return;
 
             IsCharacterEntering = true;
-            InteractionSystem.BlockInteractions = true;
+
+            if (InteractionSystem)
+                InteractionSystem.BlockInteractions = true;
 
             OnStartEnterVehicle?.Invoke(CurrentVehicle);
         }
@@ -334,6 +339,7 @@ namespace JUTPS.ActionScripts
 
             IsDriving = true;
             CurrentVehicle.IsOn = true;
+            CurrentVehicle.Driver = TPSCharacter;
             IsCharacterEntering = false;
 
             if (CurrentVehicle.TryGetComponent(out IIsDead dead))
@@ -361,7 +367,11 @@ namespace JUTPS.ActionScripts
 
             IsDriving = false;
             IsCharacterExiting = true;
+
+            bool isRagdolling = _ragdoller && _ragdoller.State == AdvancedRagdollController.RagdollState.Ragdolled;
             CurrentVehicle.IsOn = false;
+            CurrentVehicle.IsParking = CurrentVehicle.CanPark && !isRagdolling;
+            CurrentVehicle.Driver = null;
 
             if (DisableCharacterOnEnter)
                 TPSCharacter.gameObject.SetActive(true);
@@ -381,7 +391,9 @@ namespace JUTPS.ActionScripts
             IsCharacterExiting = false;
             CurrentVehicle = null;
             CurrentVehicleCharacterIK = null;
-            InteractionSystem.BlockInteractions = false;
+
+            if (InteractionSystem)
+                InteractionSystem.BlockInteractions = false;
 
             TPSCharacter.enableMove();
 

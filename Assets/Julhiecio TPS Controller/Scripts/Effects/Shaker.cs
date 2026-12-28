@@ -5,7 +5,10 @@ namespace JUTPS.FX
 {
 
     [AddComponentMenu("JU TPS/FX/Shaker")]
-    public class Shaker : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class Shaker : MonoBehaviour
     {
         // >>> Inspector Properties
         public Transform ShakeTarget;
@@ -21,6 +24,8 @@ namespace JUTPS.FX
 
         public bool AwaysShaking;
 
+        public bool UseStartLocalRotation;
+        private Vector3 StartLocalRotation;
         //Shaking Runtime Properties
         private float CurrentShakeIntensity;
         [HideInInspector] public bool IsShaking;
@@ -48,7 +53,17 @@ namespace JUTPS.FX
             CoordY = Random.Range(-1000, 1000);
             CoordZ = Random.Range(-1000, 1000);
 
-            if (ShakeTarget == null) ShakeTarget = transform;
+            if (ShakeTarget == null)
+            {
+                ShakeTarget = transform;
+                StartLocalRotation = transform.localEulerAngles;
+
+            }
+            else
+            {
+                StartLocalRotation = ShakeTarget.localEulerAngles;
+            }
+
         }
         void Update()
         {
@@ -65,7 +80,7 @@ namespace JUTPS.FX
             RotZ = (ShakeIntensity * IntensityQuadratic) * MaxAngle * PerlinNoise(CoordZ, time);
 
             ShakingEulerRotation.Set(RotX, RotY, RotZ);
-            ShakeTarget.localEulerAngles = ShakingEulerRotation;
+            ShakeTarget.localEulerAngles = UseStartLocalRotation ? (StartLocalRotation + ShakingEulerRotation) : ShakingEulerRotation;
 
 
             if (!AwaysShaking)
@@ -107,37 +122,20 @@ namespace JUTPS.FX
         private static Shaker currentCameraInstance;
         public static Shaker GetCurrentCameraInstance()
         {
-            if (currentCameraInstance == null)
-            {
-                //Debug.LogWarning("Camera Instance no found");
+            if (currentCameraInstance) return currentCameraInstance;
 
-                if (Camera.current != null)
-                {
-                    currentCameraInstance = Camera.current.GetComponent<Shaker>();
-                    return currentCameraInstance;
-                }
-                else
-                {
-                    return FindObjectOfType<Shaker>(true);
-                    //Debug.LogWarning("Shaker no found");
-                    //return null;
-                }
-            }
-            else
-            {
-                return currentCameraInstance;
+            if (Camera.main) currentCameraInstance = Camera.main.GetComponent<Shaker>();
 
-                /*
-                if (Camera.current != null && Camera.current != currentCameraInstance.GetComponent<Camera>())
-                {
-                    currentCameraInstance = Camera.current.GetComponent<Shaker>();
-                    return currentCameraInstance;
-                }
-                else
-                {
-                    return currentCameraInstance;
-                }*/
+            if (!currentCameraInstance)
+            {
+#if UNITY_2022_2_OR_NEWER
+                currentCameraInstance = FindAnyObjectByType<Shaker>(FindObjectsInactive.Include);
+#else
+                currentCameraInstance = FindObjectOfType<Shaker>(true);
+#endif
             }
+
+            return currentCameraInstance;
         }
 
         /// <summary>

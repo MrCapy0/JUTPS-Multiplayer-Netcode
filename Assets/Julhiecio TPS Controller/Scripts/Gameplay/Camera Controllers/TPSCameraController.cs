@@ -23,10 +23,8 @@ namespace JUTPS.CameraSystems
         public float VehicleAutoRotateTime = 3;
         public float VehicleAutoRotationSpeed = 8;
 
-        //[Header("WeaponSway")]
         public WeaponSwayOptions AimingSwaySettings = new WeaponSwayOptions(true, 1, 1, 1);
 
-        //[Header("Camera States")]
         public CameraState NormalCameraState = new CameraState("Normal Camera State");
         public CameraState FireModeCameraState = new CameraState("Fire Mode Camera State", movementSpeed: 40);
         public CameraState AimModeCameraState = new CameraState("Scope Mode Camera State", 0, 15, 40, 0, 0, 0, 0, 0, 0, 2.5f);
@@ -42,12 +40,14 @@ namespace JUTPS.CameraSystems
         public float SmoothedMouseX { get; private set; }
         public float SmoothedMouseY { get; private set; }
 
-        protected override void Start()
+        protected override void SetupTarget()
         {
             var defaultTargetToFollow = TargetToFollow;
 
             // Find the target to follow if is null.
-            base.Start();
+            base.SetupTarget();
+
+            if (TargetToFollow == null) return;
 
             if (TargetToFollow.TryGetComponent(out JUCharacterController JUcharacter))
             {
@@ -61,6 +61,8 @@ namespace JUTPS.CameraSystems
         //Rotate camera and update camera states
         protected virtual void Update()
         {
+            if (HasTargetToFollow() == false) return;
+
             SmoothedMouseY = Mathf.Lerp(SmoothedMouseY, RawMouseY, 10 * Time.deltaTime);
             SmoothedMouseX = Mathf.Lerp(SmoothedMouseX, RawMouseX, 10 * Time.deltaTime);
 
@@ -98,14 +100,14 @@ namespace JUTPS.CameraSystems
         {
             if (!InputAsset)
             {
-                Debug.LogError($"The camera {name} hasn't a input asset assigned");
+                Debug.LogError($"The camera {name} doesn't have an input asset assigned");
 
                 RawMouseX = 0;
                 RawMouseY = 0;
                 return;
             }
 
-            if (Cursor.lockState != CursorLockMode.Locked && JU.Editor.JUEditor.IsGameFocused && !JUGameManager.IsMobileControls)
+            if (Cursor.lockState != CursorLockMode.Locked && JU.Editor.JUEditor.IsGameFocused && !JUPlatform.IsMobileControls)
             {
                 RawMouseX = 0;
                 RawMouseY = 0;
@@ -119,7 +121,8 @@ namespace JUTPS.CameraSystems
         //Move camera pivot
         protected virtual void FixedUpdate()
         {
-            //SetPivotCameraPosition(GetCurrentCameraState.GetCameraPivotPosition(TargetToFollow), true);
+            if (TargetToFollow == null) return;
+
             if (characterTarget != null)
             {
                 DriveVehicles driveAbility = characterTarget.DriveVehicles;
@@ -204,8 +207,6 @@ namespace JUTPS.CameraSystems
             }
         }
 
-        //[HideInInspector]Vector3 SmoothedScopeCameraPosition;
-
         protected virtual void SetCameraToScopePosition()
         {
             if (characterTarget == null) return;
@@ -235,7 +236,6 @@ namespace JUTPS.CameraSystems
             }
             else
             {
-                //SmoothedScopeCameraPosition = mCamera.transform.position;
                 AimModeCameraState.CameraFieldOfView = GetCurrentCameraState.CameraFieldOfView;
             }
         }
@@ -262,7 +262,6 @@ namespace JUTPS.CameraSystems
         {
             if (Vector3.Angle(targetRotation.up, Vector3.up) > AngleToStopAutoRotation)
             {
-                Debug.Log("Disabled Camera Auto Rotation in angle " + AngleToStopAutoRotation);
                 return;
             }
             if (IsAutoRotationActivated == true)
@@ -286,7 +285,6 @@ namespace JUTPS.CameraSystems
         }
         public virtual void StopAutoRotation()
         {
-            //Debug.Log("Stopped Camera Auto Rotation");
             CurrentTimeToAutoRotation = 0; IsAutoRotationActivated = false;
         }
 

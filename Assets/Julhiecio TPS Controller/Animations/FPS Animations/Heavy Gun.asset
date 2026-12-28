@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1cb7969e98f6e540beca4234d85318d, type: 3}
+  m_Name: Heavy Gun
+  m_EditorClassIdentifier: 
+  Idle: {fileID: 11400000, guid: 49b14b81b0f053641a964be88731922d, type: 2}
+  Run: {fileID: 11400000, guid: 7f4d6c9078866e14d834d48614466983, type: 2}
+  Equip: {fileID: 11400000, guid: b98ad3cc2d894734c99f13ad8ab7db98, type: 2}
+  Attacks: []
+  DualWieldSet: {fileID: 0}

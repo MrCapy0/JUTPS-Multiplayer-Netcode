@@ -14,17 +14,18 @@ namespace JU.AI
         /// <param name="start">Start point.</param>
         /// <param name="end">Destination.</param>
         /// <param name="path">The navmesh data that will receive the new path.</param>
-        public static void CalculatePath(Vector3 start, Vector3 end, NavMeshPath path)
+        /// <returns>Return true if a complete or partial path was found.</returns>
+        public static bool CalculatePath(Vector3 start, Vector3 end, NavMeshPath path)
         {
+            Debug.Assert(path != null, "Path data can't be null.");
+
             if ((start - end).magnitude < 0.5f)
             {
-                return;
+                path.ClearCorners();
+                return false;
             }
 
-            Debug.Assert(path != null, "Path data can't be null.");
-            Debug.Assert((start - end).magnitude > 0.5f, "The start position can't be equal to end position.");
-
-            NavMesh.CalculatePath(start, end, NavMesh.AllAreas, path);
+            return NavMesh.CalculatePath(start, end, NavMesh.AllAreas, path);
         }
 
         /// <summary>

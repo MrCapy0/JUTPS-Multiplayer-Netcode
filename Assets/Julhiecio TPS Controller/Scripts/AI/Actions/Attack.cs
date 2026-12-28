@@ -531,7 +531,7 @@ namespace JU.CharacterSystem.AI
 
             float distanceToTarget = Vector3.Distance(aiPosition, _currentMoveToPosition);
             bool running = distanceToTarget > MeleeAttack.StartRunDistance;
-            bool attacking = distanceToTarget < MeleeAttack.AttackDistance;
+            bool attacking = distanceToTarget < MeleeAttack.AttackDistance && IsReachableInStraightLine(_currentMoveToPosition);
 
             if (attacking)
             {

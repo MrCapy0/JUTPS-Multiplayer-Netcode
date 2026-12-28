@@ -47,19 +47,20 @@ namespace JUTPS.Utilities
         {
             ClearEmpty();
 
-            if (EmptyInstantiatePorcentage == 100) return;
+            if (EmptyInstantiatePorcentage >= 100) return;
 
             if (EmptyInstantiatePorcentage > 0)
             {
-                float chance = Random.Range(0, 100);
+                float chance = Random.Range(0f, 100f);
                 if (chance < EmptyInstantiatePorcentage) return;
             }
 
-            if (Spawneds.Count - 1 >= InstancesLimit && InstancesLimit > 0) return;
-
+            if (InstancesLimit > 0 && Spawneds.Count >= InstancesLimit) return;
 
             if (SwitchToRandomInstantiate == false)
             {
+                if (!Prefab) return;
+
                 GameObject new_instance = Instantiate(Prefab, transform.position, transform.rotation);
                 if (InstanceLifeTime > 0) { Destroy(new_instance, InstanceLifeTime); }
 
@@ -67,8 +68,11 @@ namespace JUTPS.Utilities
             }
             else
             {
-                Quantity = Mathf.Clamp(Quantity, 0, InstancesLimit);
-                for (int i = 0; i < Quantity; i++)
+                if (PrefabsToInstantiate == null || PrefabsToInstantiate.Length == 0) return;
+
+                int availableSlots = InstancesLimit > 0 ? InstancesLimit - Spawneds.Count : int.MaxValue;
+                int spawnCount = Mathf.Min(Quantity, availableSlots);
+                for (int i = 0; i < spawnCount; i++)
                 {
                     Vector3 randomPosOnArea = transform.position;
                     randomPosOnArea.x += Random.Range(-SpawnArea.x, SpawnArea.x);
@@ -83,7 +87,7 @@ namespace JUTPS.Utilities
                         continue;
                     }
 
-                    GameObject new_instance = Instantiate(prefab, randomPosOnArea + PositionOffset, RandomRotation ? Quaternion.Euler(0, Random.Range(-360, 360), 0) : PrefabsToInstantiate[idToInstantiate].transform.rotation);
+                    GameObject new_instance = Instantiate(prefab, randomPosOnArea + PositionOffset, RandomRotation ? Quaternion.Euler(0, Random.Range(0f, 360f), 0) : PrefabsToInstantiate[idToInstantiate].transform.rotation);
 
                     if (InstanceLifeTime > 0) { Destroy(new_instance, InstanceLifeTime); }
 
@@ -91,27 +95,18 @@ namespace JUTPS.Utilities
                 }
             }
 
-            if (Spawneds.Count - 1 > InstancesLimit && InstancesLimit > 0)
-            {
-                for (int id = InstancesLimit; id < Spawneds.Count - 1; id++)
-                {
-                    Destroy(Spawneds[id]);
-                    Spawneds.RemoveAt(id);
-                }
-            }
-
             OnInstantiate.Invoke();
         }
         private void ClearEmpty()
         {
-            foreach (GameObject instance in Spawneds.ToArray())
-            {
-                if (instance == null) Spawneds.Remove(instance);
-            }
+            Spawneds.RemoveAll(instance => instance == null);
         }
         public void SetRepeatingTime(float time)
         {
-            RepeatingTime = time;
+            RepeatingTime = Mathf.Max(time, 0.01f);
+
+            if (Repeat == false || !IsInvoking(nameof(InstantiatePrefab))) return;
+
             CancelInvoke(nameof(InstantiatePrefab));
             InvokeRepeating(nameof(InstantiatePrefab), RepeatingTime, RepeatingTime);
         }
@@ -127,7 +122,7 @@ namespace JUTPS.Utilities
 
         private void OnDrawGizmos()
         {
-            Gizmos.DrawWireCube(transform.position + PositionOffset, SpawnArea*2);
+            Gizmos.DrawWireCube(transform.position + PositionOffset, SpawnArea * 2);
         }
     }
 }

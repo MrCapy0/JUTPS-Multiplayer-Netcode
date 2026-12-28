@@ -151,4 +151,12 @@ MonoBehaviour:
       m_Groups: 
       m_Action: Nitro
       m_Flags: 0
+    - m_Name: 
+      m_Id: e904ab34-0e9f-4993-9c04-368f3adeb09b
+      m_Path: <Gamepad>/leftStick/down
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Nitro
+      m_Flags: 0
     m_Flags: 0

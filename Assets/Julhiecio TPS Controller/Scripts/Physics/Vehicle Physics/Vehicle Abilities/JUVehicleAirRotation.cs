@@ -88,8 +88,8 @@ namespace JUTPS.VehicleSystem
             HorizontalAction.AddCompositeBinding("Axis")
              .With("Positive", "<Keyboard>/d")
              .With("Negative", "<Keyboard>/a")
-             .With("Positive", "<Gamepad>/leftStick/left")
-             .With("Negative", "<Gamepad>/leftStick/right");
+             .With("Positive", "<Gamepad>/leftStick/right")
+             .With("Negative", "<Gamepad>/leftStick/left");
         }
 
         private void Awake()
@@ -113,7 +113,7 @@ namespace JUTPS.VehicleSystem
         {
             if (!UseInputs || !Vehicle || Vehicle.IsGrounded || !Vehicle.IsOn)
                 return;
-            RotateVehicle(new Vector3(VerticalAxis, HorizontalAxis, 0) * Time.deltaTime);
+            RotateVehicle(new Vector3(VerticalAxis, HorizontalAxis, -HorizontalAxis) * Time.deltaTime);
         }
 
         public void RotateVehicle(Vector3 torque)

@@ -80,19 +80,19 @@ namespace JUTPSEditor.JUHeader
 
         public override float GetHeight()
         {
+            if (JUInspectorScope.IsActive) return 0;
+
             return base.GetHeight() + 5;
         }
 
         public override void OnGUI(Rect position)
         {
-            //float lineX = (position.x + (position.width / 2)) - header.lineWidth / 2;
+            if (JUInspectorScope.IsActive) return;
+
             float lineY = position.y + 0;
-            //float lineWidth = header.lineWidth;
 
             var g = new GUIStyle(EditorStyles.toolbar);
-            //g.fontStyle = FontStyle.Bold;
             g.alignment = TextAnchor.LowerLeft;
-            //g.font = JUEditor.CustomEditorStyles.JUEditorFont();
 
             if (EditorGUIUtility.isProSkin == false)
             {
@@ -103,7 +103,6 @@ namespace JUTPSEditor.JUHeader
                 g.normal.textColor = Color.white;
             }
 
-            //g.normal.textColor = new Color(1f, 0.7f, 0.5f);
             g.fontSize = 16;
             g.richText = true;
             Rect newposition = new Rect(position.x - 17, lineY, position.width + 28, position.height);
@@ -126,12 +125,9 @@ namespace JUTPSEditor.JUHeader
         }
         public override void OnGUI(Rect position)
         {
-            //float lineX = (position.x + (position.width / 2)) - header.lineWidth / 2;
             float lineY = position.y + 1;
-            //float lineWidth = header.lineWidth;
             var g = new GUIStyle(EditorStyles.boldLabel);
             g.fontStyle = FontStyle.Bold;
-            //g.font = JUEditor.CustomEditorStyles.JUEditorFont();
             g.alignment = TextAnchor.MiddleLeft;
 
             if (EditorGUIUtility.isProSkin == false)
@@ -143,7 +139,6 @@ namespace JUTPSEditor.JUHeader
                 g.normal.textColor = Color.white;
             }
 
-            //g.normal.textColor = new Color(1f, 0.7f, 0.5f);
             g.fontSize = 15;
             g.richText = true;
 
@@ -189,8 +184,6 @@ namespace JUTPSEditor.JUHeader
             }
             else
             {
-                //var cond = (JUReadOnly)attribute;
-
                 GUI.enabled = GetAttributeConditionValue(jureadonly, property);
                 EditorGUI.PropertyField(position, property, label, true);
                 GUI.enabled = true;

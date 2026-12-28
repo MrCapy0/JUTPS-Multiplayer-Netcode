@@ -8,7 +8,7 @@ namespace JUTPS.CameraSystems.AimAssistent
     /// <summary>
     /// Useful for objects that must be ignored by a <see cref="JUCameraAimAssistent"/>.
     /// </summary>
-    [AddComponentMenu("JU TPS/Cameras/Aim Assistant System/JU Ignore Aim Assistent")]
+    [AddComponentMenu("JU TPS/Cameras/Aim Assistant System/JU Ignore Aim Assistant")]
     [DisallowMultipleComponent]
     public class JUIgnoreAimAssist : MonoBehaviour
     {
@@ -16,7 +16,7 @@ namespace JUTPS.CameraSystems.AimAssistent
 
         private HashSet<JUIgnoreAimAssist> _childs;
 
-        [Tooltip("If true, this object will be ignored by Aim Assistent only after die.\nThis option requires a component that inherit from " + nameof(IIsDead))]
+        [Tooltip("If true, this object will be ignored by Aim Assistant only after death.\nThis option requires a component that inherit from " + nameof(IIsDead))]
         [SerializeField] private bool _onlyOnDeath;
 
         public JUIgnoreAimAssist()
@@ -31,7 +31,7 @@ namespace JUTPS.CameraSystems.AimAssistent
                 enabled = false;
 
                 IIsDead death = GetComponent<IIsDead>();
-                Debug.Assert(death != null, $"{nameof(JUIgnoreAimAssist)}:The object {name} is marked to be ignored by Aim Assistent only on Die, but theresn't a {nameof(IIsDead)} added to the object.");
+                Debug.Assert(death != null, $"{nameof(JUIgnoreAimAssist)}:The object {name} is marked to be ignored by Aim Assistant only on Die, but there isn't a {nameof(IIsDead)} added to the object.");
 
                 death.OnDeath += OnDeath;
 

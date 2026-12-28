@@ -81,6 +81,7 @@ namespace JUTPS.VehicleSystem
 
         private Transform _rotationPivotParent;
         private Transform _rotationPivotChild;
+        private JUVehicleWheelieAbility _wheelieAbility;
 
         /// <summary>
         /// The front wheel of the motorcycle.
@@ -102,6 +103,13 @@ namespace JUTPS.VehicleSystem
         /// Stores properties related with motorcycle inclination on curves in high speed.
         /// </summary>
         public InclinationSettings Inclination;
+
+        // Leans with torque instead of rotating the transform. Uses the same Inclination settings.
+        [Header("Physical Lean")]
+        public bool UsePhysicalLean;
+
+        // Lower values let impacts and bumps tilt the motorcycle more.
+        [Range(5, 30)] public float PhysicalLeanStiffness = 15;
 
         /// <summary>
         /// If true, the vehicle will align the up with the ground if the ground collider tag is <seealso cref="LoopTag"/>.
@@ -129,6 +137,8 @@ namespace JUTPS.VehicleSystem
         /// When is looping, he vehicle will align the normal with the ground direction.
         /// </summary>
         public bool IsLooping { get; private set; }
+
+        private bool IsRotatedByWheelie => _wheelieAbility && _wheelieAbility.isActiveAndEnabled && _wheelieAbility.IsRotatingVehicle;
 
         /// <summary>
         /// Create a <see cref="MotorcycleController"/> gameObject component instance.
@@ -171,10 +181,25 @@ namespace JUTPS.VehicleSystem
             Engine.CenterOfMass = Vector3.up * 0.1f;
         }
 
+#if UNITY_EDITOR
+
+        /// <inheritdoc/>
+        protected override void OnValidate()
+        {
+            base.OnValidate();
+
+            // Update the wheels when set in runtime on the editor.
+            UpdateWheelsData();
+        }
+#endif
+
         /// <inheritdoc/>
         protected override void Start()
         {
             base.Start();
+
+            _wheelieAbility = GetComponent<JUVehicleWheelieAbility>();
+            UpdateInertia();
 
             // Create transforms to manage motorcycle inclination.
             _rotationPivotParent = new GameObject("Motorcycle Lean Angle Pivot").transform;
@@ -199,16 +224,32 @@ namespace JUTPS.VehicleSystem
 
             // Anti Overturn
             OverturnCheck.OverturnCheck(transform);
-            OverturnCheck.AntiOverturn(transform);
+
+            if (!UsePhysicalLean)
+            {
+                OverturnCheck.AntiOverturn(transform);
+            }
         }
 
         /// <inheritdoc/>
         protected override void FixedUpdate()
         {
+            CanTurnToUpInAir = IsOn && !IsLooping;
+
             base.FixedUpdate();
 
-            if (!IsOn)
+            if (IsParking)
+            {
+                ParkingSystem();
                 return;
+            }
+
+            // Without a driver the motorcycle falls and rolls freely.
+            if (!IsOn)
+            {
+                RigidBody.constraints = RigidbodyConstraints.None;
+                return;
+            }
 
             // Inclination
             if (!IsLooping)
@@ -216,8 +257,12 @@ namespace JUTPS.VehicleSystem
 
             if (EnableLooping)
                 LoopSystem();
+        }
 
-            CanTurnToUpInAir = !IsLooping;
+        protected virtual void ParkingSystem()
+        {
+            RigidBody.constraints = UsePhysicalLean ? RigidbodyConstraints.None : RigidbodyConstraints.FreezeRotationZ;
+            MotorcycleLeanSystem();
         }
 
         protected virtual void MotorcycleLeanSystem()
@@ -232,7 +277,14 @@ namespace JUTPS.VehicleSystem
             if (!FrontWheel.WheelCollider || !FrontWheel.WheelMesh || !BackWheel.WheelCollider || !BackWheel.WheelMesh)
                 return;
 
-            if (!FrontWheel.WheelCollider.GetGroundHit(out WheelHit frontHit) || !BackWheel.WheelCollider.GetGroundHit(out WheelHit rearHit))
+            bool isFrontWheelGrounded = FrontWheel.WheelCollider.GetGroundHit(out WheelHit frontHit);
+            bool isBackWheelGrounded = BackWheel.WheelCollider.GetGroundHit(out WheelHit rearHit);
+
+            if (!isFrontWheelGrounded && !isBackWheelGrounded)
+                return;
+
+            // With the physical lean a single wheel on the ground is enough to keep the balance.
+            if (!UsePhysicalLean && (!isFrontWheelGrounded || !isBackWheelGrounded))
                 return;
 
             Vector3 groundNormal = (frontHit.normal + rearHit.normal).normalized;
@@ -255,7 +307,15 @@ namespace JUTPS.VehicleSystem
             {
                 // Align the motorcycle with the loop face.
                 Vector3 loopNormal = (frontHit.normal + rearHit.normal).normalized;
-                AlignVehicleToNormal(loopNormal, AlignWithLoopSpeed);
+
+                if (UsePhysicalLean)
+                {
+                    PhysicalLean(loopNormal, 0, AlignWithLoopSpeed);
+                }
+                else
+                {
+                    AlignVehicleToNormal(loopNormal, AlignWithLoopSpeed);
+                }
             }
         }
 
@@ -269,18 +329,23 @@ namespace JUTPS.VehicleSystem
             else CurrentInclination = Mathf.Lerp(CurrentInclination, Inclination.StopedInclination, Time.deltaTime);
             CurrentInclination = Mathf.Clamp(CurrentInclination, -Inclination.MaxAngle, Inclination.MaxAngle);
 
-            //float inclinationSpeed = Mathf.Clamp01(Inclination.Speed * DrivePadSmooth.RiseRateSteer * CurrentSteerVsSpeed * Time.deltaTime);
+            if (UsePhysicalLean)
+            {
+                PhysicalLean(groundAligment, CurrentInclination, Inclination.Speed);
+                return;
+            }
+
             float inclinationSpeed = Mathf.Clamp01(Inclination.Speed * Time.deltaTime);
 
             // Vehicle rotation.
             Quaternion pivotTargetRotation = Quaternion.FromToRotation(_rotationPivotParent.up, groundAligment) * _rotationPivotParent.rotation;
             _rotationPivotChild.localEulerAngles = new Vector3(0, 0, -CurrentInclination);
             _rotationPivotParent.position = transform.position;
-            _rotationPivotParent.rotation = Quaternion.Slerp(_rotationPivotParent.rotation, pivotTargetRotation, inclinationSpeed);
+            _rotationPivotParent.rotation = Quaternion.Lerp(_rotationPivotParent.rotation, pivotTargetRotation, inclinationSpeed);
             _rotationPivotParent.localEulerAngles = new Vector3(_rotationPivotParent.localEulerAngles.x, transform.localEulerAngles.y, _rotationPivotParent.localEulerAngles.z);
 
             // Apply the inclination.
-            transform.rotation = Quaternion.Lerp(transform.rotation, _rotationPivotChild.rotation, inclinationSpeed);
+            transform.rotation = Quaternion.Slerp(transform.rotation, _rotationPivotChild.rotation, inclinationSpeed);
 
             // Freeze rigidbody rotation.
             if (IsGrounded)
@@ -294,6 +359,65 @@ namespace JUTPS.VehicleSystem
                 RigidBody.constraints = RigidbodyConstraints.None;
             }
         }
+
+        private void UpdateInertia()
+        {
+            // Equal inertia on all axes, otherwise the tire forces pitch and spin a leaned motorcycle.
+            Vector3 inertia = RigidBody.inertiaTensor;
+            RigidBody.inertiaTensor = Vector3.one * Mathf.Max(inertia.x, inertia.y, inertia.z);
+        }
+
+        #region PHYSICAL LEAN
+        private void PhysicalLean(Vector3 groundNormal, float leanAngle, float leanSpeed)
+        {
+            RigidBody.angularDamping = Inclination.OnGroundDrag;
+            RigidBody.constraints = RigidbodyConstraints.None;
+
+            Vector3 groundForward = Vector3.ProjectOnPlane(transform.forward, groundNormal);
+            if (IsRotatedByWheelie || groundForward == Vector3.zero) return;
+
+            _rotationPivotParent.SetPositionAndRotation(transform.position, Quaternion.LookRotation(groundForward, groundNormal));
+            _rotationPivotChild.localEulerAngles = new Vector3(0, 0, -leanAngle);
+
+            AddAlignmentTorque(transform.forward, _rotationPivotChild.up, leanSpeed, PhysicalLeanStiffness);
+        }
+
+        /// <inheritdoc/>
+        protected override void AlignVehicleToNormal(Vector3 Normal, float alignmentSpeed)
+        {
+            if (!UsePhysicalLean)
+            {
+                base.AlignVehicleToNormal(Normal, alignmentSpeed);
+                return;
+            }
+
+            RigidBody.angularDamping = Inclination.OffGroundDrag;
+            RigidBody.constraints = RigidbodyConstraints.None;
+
+            if (IsRotatedByWheelie) return;
+
+            AddAlignmentTorque(transform.forward, Normal, alignmentSpeed, PhysicalLeanStiffness);
+            AddAlignmentTorque(transform.right, Normal, alignmentSpeed, RigidBody.angularDamping);
+        }
+
+        // Has the same timing of a Lerp using the alignment speed.
+        private void AddAlignmentTorque(Vector3 axis, Vector3 targetUp, float alignmentSpeed, float stiffness)
+        {
+            Quaternion.FromToRotation(transform.up, targetUp).ToAngleAxis(out float errorAngle, out Vector3 errorAxis);
+
+            float axisError = errorAngle * Mathf.Deg2Rad * Vector3.Dot(errorAxis, axis);
+            float axisVelocity = Vector3.Dot(RigidBody.angularVelocity, axis);
+
+            stiffness = Mathf.Max(stiffness, alignmentSpeed);
+            float spring = alignmentSpeed * stiffness;
+            float damping = Mathf.Max(alignmentSpeed + stiffness - RigidBody.angularDamping, 0);
+
+            // Keeps the torque stable on low physics rates.
+            float resistance = 1 + damping * Time.fixedDeltaTime + spring * Time.fixedDeltaTime * Time.fixedDeltaTime;
+
+            RigidBody.AddTorque(axis * ((axisError * spring - axisVelocity * damping) / resistance), ForceMode.Acceleration);
+        }
+        #endregion
 
         /// <inheritdoc/>
         protected override void OnDrawGizmos()

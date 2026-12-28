@@ -57,7 +57,7 @@ MonoBehaviour:
   RaycastDistance: 0.9
   RaycastLayer:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 32769
   IgnoreRootColliders: 1
   LockStartPosition: 1
   AllCollidersToIgnore: []
@@ -66,6 +66,8 @@ MonoBehaviour:
   - Player
   - Enemy
   - Untagged
+  - Patrol
+  - Zombie
   HitParticlesList:
   - SurfaceTag: Untagged
     AudioClips:

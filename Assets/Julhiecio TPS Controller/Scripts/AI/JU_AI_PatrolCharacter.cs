@@ -185,7 +185,7 @@ namespace JU.CharacterSystem.AI
         /// <summary>
         /// Search the losed target.
         /// </summary>
-        [Tooltip("Search the losed target.")]
+        [Tooltip("Search the lost target.")]
         public MoveRandomAroundPoint SearchLosedTarget;
 
         /// <summary>
@@ -203,7 +203,7 @@ namespace JU.CharacterSystem.AI
         /// <summary>
         /// Used to escape from escape areas, like granades or explosions.
         /// </summary>
-        [Tooltip("Used to escape from escape areas, like granades or explosions.")]
+        [Tooltip("Used to escape from escape areas, like grenades or explosions.")]
         public Escape EscapeAreas;
 
         /// <summary>

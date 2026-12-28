@@ -308,7 +308,7 @@ namespace JU.TPS.Netcode
                 }
 
                 // The client started ragdoll but the server needs to be notified.
-                CharacterController.OnStartRagdollCollision += OnRagdollStartedRpc;
+                CharacterController.Ragdoller.OnStartRagdoll += OnRagdollStartedRpc;
             }
         }
 

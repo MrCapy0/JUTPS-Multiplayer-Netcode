@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 using JUTPS.JUInputSystem;
 using JUTPS.CameraSystems;
+using JUTPS.GameSettings;
 using JUTPS.WeaponSystem;
 using JUTPS;
 using UnityEngine.InputSystem;
@@ -12,7 +13,10 @@ using UnityEngine.InputSystem;
 namespace JUTPS.UI
 {
     [AddComponentMenu("JU TPS/UI/Crosshair")]
-    public class Crosshair : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class Crosshair : MonoBehaviour
     {
         public static Crosshair Instance;
         public static bool AimingOnTarget;
@@ -53,12 +57,11 @@ namespace JUTPS.UI
             Instance = this;
 
             //Assign camera
+#if UNITY_2022_2_OR_NEWER
+            cameraController = FindAnyObjectByType<JUCameraController>();
+#else
             cameraController = FindObjectOfType<JUCameraController>();
-
-            //if theres no player, theres nothing to 
-            var playerobject = GameObject.FindGameObjectWithTag("Player");
-            player = playerobject.GetComponent<JUCharacterController>();
-            if (player == null) return;
+#endif
 
             //Save Crosshairs start positions
             CrosshairsStartPositions = GetCrosshairPositions(Crosshairs);
@@ -72,6 +75,8 @@ namespace JUTPS.UI
         }
         protected virtual void Update()
         {
+            player = JUGameManager.PlayerController;
+
             //if theres no player, no crosshair update
             if (player == null) return;
             UpdateObjectOnCrosshairPoint();
@@ -152,16 +157,16 @@ namespace JUTPS.UI
 
         protected virtual void UpdateObjectOnCrosshairPoint()
         {
-            if (cameraController == null)
+            if (cameraController == null) cameraController = player.MyPivotCamera;
+            if (cameraController == null || cameraController.mCamera == null)
             {
                 ObjectOnCrosshairPoint = null;
                 return;
             }
-            //Debug.Log(ObjectOnCrosshairPoint);
             GetObjectOnCrosshairPoint(cameraController.mCamera, cameraController.CrosshairRaycastLayerMask, out ObjectOnCrosshairPoint);
             if (ObjectOnCrosshairPoint != null && FilterPlayer)
             {
-                if (ObjectOnCrosshairPoint.layer == 15)
+                if (ObjectOnCrosshairPoint.layer == JULayerSettings.Bones)
                 {
                     JUTPS.CharacterBrain.JUCharacterBrain controllerBrain = ObjectOnCrosshairPoint.GetComponentInParent<JUTPS.CharacterBrain.JUCharacterBrain>();
                     if (controllerBrain != null)
@@ -286,7 +291,11 @@ namespace JUTPS.UI
         {
             if (Instance == null)
             {
+#if UNITY_2022_2_OR_NEWER
+                Instance = FindAnyObjectByType<Crosshair>();
+#else
                 Instance = FindObjectOfType<Crosshair>();
+#endif
                 return 0;
             }
             var precision = Mathf.Lerp(Current, Instance.CrosshairSensibility * 100 * (WeaponInUse ? WeaponInUse.ShotErrorProbability : 0), Speed * Time.deltaTime);

@@ -5,6 +5,7 @@ using UnityEngine.Events;
 
 using JUTPS.WeaponSystem;
 using JUTPS.CameraSystems;
+using JUTPS.FPSAnimation;
 
 using JUTPSEditor.JUHeader;
 
@@ -37,13 +38,21 @@ namespace JUTPS.ItemSystem
 		[JUHeader("IK Settings")]
 		public Transform OppositeHandPosition;
 
+		[JUHeader("Hand Poses")]
+		public JUHandPose RightHandPose;
+		public JUHandPose LeftHandPose;
+
+		[JUHeader("First Person")]
+		public JUFPSAnimationSet FPSAnimations;
+
 		public GameObject Owner { get; private set; }
 		public JUCharacterController TPSOwner { get; private set; }
+		public IWeaponHolder WeaponHolder { get; private set; }
 		public WeaponAimRotationCenter WeaponRotationCenter { get; private set; }
 
 		public JUCameraController CamPivot
 		{
-			get => TPSOwner.MyPivotCamera;
+			get => TPSOwner != null ? TPSOwner.MyPivotCamera : null;
 		}
 
 		public enum ItemSwitchPosition { Hips, Back }
@@ -66,6 +75,7 @@ namespace JUTPS.ItemSystem
 				{
 					Owner = transform.GetComponentInParent<JUCharacterController>().gameObject;
 					TPSOwner = Owner.GetComponent<JUCharacterController>();
+					WeaponHolder = TPSOwner;
 
 					if (TPSOwner.anim.GetBoneTransform(HumanBodyBones.LeftHand) == null)
 					{
@@ -76,6 +86,12 @@ namespace JUTPS.ItemSystem
 					IsLeftHandItem = (TPSOwner.anim.GetBoneTransform(HumanBodyBones.LeftHand).transform == transform.parent) ? true : false;
 
 					WeaponRotationCenter = TPSOwner != null ? TPSOwner.PivotItemRotation.GetComponent<WeaponAimRotationCenter>() : null;
+				}
+				else
+				{
+					WeaponHolder = transform.GetComponentInParent<IWeaponHolder>();
+					Owner = WeaponHolder != null ? WeaponHolder.gameObject : null;
+					WeaponRotationCenter = Owner != null ? Owner.GetComponentInChildren<WeaponAimRotationCenter>() : null;
 				}
 			}
 		}
@@ -100,6 +116,12 @@ namespace JUTPS.ItemSystem
 			{
 				ItemQuantity = 0;
 			}
+		}
+
+		// Called every frame while the item is in hand. Return true to replace the default use of the item.
+		public virtual bool HandleCharacterInput(JUItemInput itemInput)
+		{
+			return false;
 		}
 
 		public virtual void StopUseItem()

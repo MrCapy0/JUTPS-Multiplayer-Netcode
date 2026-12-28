@@ -1,448 +1,399 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 
-using System.Collections;
 using System.Collections.Generic;
-
-using UnityEngine;
-using UnityEditor;
-
+using JUTPS.ItemSystem;
 using JUTPS.WeaponSystem;
+using JUTPSEditor;
+using UnityEditor;
+using UnityEngine;
 
 namespace JUTPS.CustomEditors
 {
-
-    [CustomEditor(typeof(Weapon))]
-    public class WeaponComponentEditor : Editor
+    [CustomEditor(typeof(Weapon), true)]
+    public class WeaponComponentEditor : JUItemEditor
     {
-        public bool WeaponSettings, Precision, Shooting, Wield, ProceduralAnimations, IKSettings, Audio, Events;
-        Weapon w;
+        private const float MinCameraFOV = 10;
+        private const float MaxCameraFOV = 75;
+        private const float MaxRecoilReturnSpeed = 60;
+        private const float MaxCameraRecoil = 5;
+        private const float ShootingDiscRadius = 0.04f;
 
-        private const string PrefKeyPrefix = "JUTPS_WeaponEditor_";
-
-        private void OnEnable()
+        private static readonly string[] ShootingProperties =
         {
-            WeaponSettings = EditorPrefs.GetBool(PrefKeyPrefix + "WeaponSettings", false);
-            Precision = EditorPrefs.GetBool(PrefKeyPrefix + "Precision", false);
-            Shooting = EditorPrefs.GetBool(PrefKeyPrefix + "Shooting", false);
-            Wield = EditorPrefs.GetBool(PrefKeyPrefix + "Wield", false);
-            ProceduralAnimations = EditorPrefs.GetBool(PrefKeyPrefix + "ProceduralAnimations", false);
-            IKSettings = EditorPrefs.GetBool(PrefKeyPrefix + "IKSettings", false);
-            Audio = EditorPrefs.GetBool(PrefKeyPrefix + "Audio", false);
-            Events = EditorPrefs.GetBool(PrefKeyPrefix + "Events", false);
+            nameof(Weapon.RaycastingLayers),
+            nameof(Weapon.Shoot_Position),
+            nameof(Weapon.BulletPrefab),
+            nameof(Weapon.MuzzleFlashParticlePrefab),
+            nameof(Weapon.FireMode),
+            nameof(Weapon.Fire_Rate),
+            nameof(Weapon.NumberOfShotgunBulletsPerShot)
+        };
+
+        private static readonly string[] AmmoProperties =
+        {
+            nameof(Weapon.BulletsAmounts),
+            nameof(Weapon.TotalBullets),
+            nameof(Weapon.BulletsPerMagazine),
+            nameof(Weapon.InfiniteAmmo),
+            nameof(Weapon.ReloadMode),
+            nameof(Weapon.AmmoItemName)
+        };
+
+        private static readonly string[] AimProperties =
+        {
+            nameof(Weapon.Precision),
+            nameof(Weapon.LossOfAccuracyPerShot),
+            nameof(Weapon.AimMode),
+            nameof(Weapon.ScopeTexture),
+            nameof(Weapon.CameraAimingPosition),
+            nameof(Weapon.CameraFOV)
+        };
+
+        private static readonly string[] RecoilProperties =
+        {
+            nameof(Weapon.RecoilDelay),
+            nameof(Weapon.RecoilForce),
+            nameof(Weapon.RecoilForceRotation),
+            nameof(Weapon.RecoilKickSpeed),
+            nameof(Weapon.RecoilBounce),
+            nameof(Weapon.RecoilSideAmount),
+            nameof(Weapon.AimRecoilMultiplier)
+        };
+
+        private static readonly string[] SliderMovementProperties =
+        {
+            nameof(Weapon.SliderMovementAxis),
+            nameof(Weapon.SliderMovementOffset),
+            nameof(Weapon.SliderMovementSpeed)
+        };
+
+        private static readonly string[] AudioProperties =
+        {
+            nameof(Weapon.ShootAudio),
+            nameof(Weapon.ReloadAudio),
+            nameof(Weapon.EmptyMagazineAudio),
+            nameof(Weapon.WeaponEquipAudio)
+        };
+
+        private static readonly string[] EventProperties =
+        {
+            nameof(Weapon.OnShot),
+            nameof(Weapon.OnReload)
+        };
+
+        private bool isShootingOpen;
+        private bool isAmmoOpen;
+        private bool isAimOpen;
+        private bool isProceduralAnimationOpen;
+        private bool isBulletCasingOpen;
+        private bool isAudioOpen;
+        private bool isEventsOpen;
+
+        private Weapon EditedWeapon => (Weapon)target;
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            isShootingOpen = LoadTabState(nameof(isShootingOpen), true);
+            isAmmoOpen = LoadTabState(nameof(isAmmoOpen));
+            isAimOpen = LoadTabState(nameof(isAimOpen));
+            isProceduralAnimationOpen = LoadTabState(nameof(isProceduralAnimationOpen));
+            isBulletCasingOpen = LoadTabState(nameof(isBulletCasingOpen));
+            isAudioOpen = LoadTabState(nameof(isAudioOpen));
+            isEventsOpen = LoadTabState(nameof(isEventsOpen));
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
-            EditorPrefs.SetBool(PrefKeyPrefix + "WeaponSettings", WeaponSettings);
-            EditorPrefs.SetBool(PrefKeyPrefix + "Precision", Precision);
-            EditorPrefs.SetBool(PrefKeyPrefix + "Shooting", Shooting);
-            EditorPrefs.SetBool(PrefKeyPrefix + "Wield", Wield);
-            EditorPrefs.SetBool(PrefKeyPrefix + "ProceduralAnimations", ProceduralAnimations);
-            EditorPrefs.SetBool(PrefKeyPrefix + "IKSettings", IKSettings);
-            EditorPrefs.SetBool(PrefKeyPrefix + "Audio", Audio);
-            EditorPrefs.SetBool(PrefKeyPrefix + "Events", Events);
+            SaveTabState(nameof(isShootingOpen), isShootingOpen);
+            SaveTabState(nameof(isAmmoOpen), isAmmoOpen);
+            SaveTabState(nameof(isAimOpen), isAimOpen);
+            SaveTabState(nameof(isProceduralAnimationOpen), isProceduralAnimationOpen);
+            SaveTabState(nameof(isBulletCasingOpen), isBulletCasingOpen);
+            SaveTabState(nameof(isAudioOpen), isAudioOpen);
+            SaveTabState(nameof(isEventsOpen), isEventsOpen);
+            base.OnDisable();
         }
 
-        private GUIContent Icon(string iconName, string text)
+        protected virtual void OnSceneGUI()
         {
-            GUIContent icon = EditorGUIUtility.IconContent(iconName);
-
-            if (icon == null || icon.image == null)
-            {
-                icon = new GUIContent();
-            }
-
-            return new GUIContent(" " + text, icon.image);
+            DrawShootingPositionHandle();
+            DrawLeftHandHandle();
+            DrawItemLabels();
         }
 
-        private void DrawProperty(string name)
+        #region TABS
+        protected override void DrawExtraTabs()
         {
-            SerializedProperty property = serializedObject.FindProperty(name);
+            isShootingOpen = DrawTab(isShootingOpen, "RaycastCollider Icon", "Shooting");
+            DrawShooting();
 
-            if (property != null)
-            {
-                EditorGUILayout.PropertyField(property, true);
-            }
+            isAmmoOpen = DrawTab(isAmmoOpen, "Package Manager", "Ammo");
+            DrawAmmo();
+
+            isAimOpen = DrawTab(isAimOpen, "ToolHandleCenter", "Precision and Aim");
+            DrawAim();
+
+            isProceduralAnimationOpen = DrawTab(isProceduralAnimationOpen, "AnimationClip Icon", "Procedural Animation");
+            DrawProceduralAnimation();
+
+            isBulletCasingOpen = DrawTab(isBulletCasingOpen, "ParticleSystem Icon", "Bullet Casing");
+            DrawBulletCasing();
+
+            isAudioOpen = DrawTab(isAudioOpen, "AudioSource Icon", "Audio");
+            DrawAudio();
+
+            isEventsOpen = DrawTab(isEventsOpen, "SignalAsset Icon", "Events");
+            DrawEvents();
         }
 
-        public override void OnInspectorGUI()
+        protected override void AddTabProperties(HashSet<string> tabProperties)
         {
-            serializedObject.Update();
+            base.AddTabProperties(tabProperties);
 
-            try
-            {
-                w = (Weapon)target;
+            tabProperties.UnionWith(ShootingProperties);
+            tabProperties.UnionWith(AmmoProperties);
+            tabProperties.UnionWith(AimProperties);
+            tabProperties.UnionWith(RecoilProperties);
+            tabProperties.UnionWith(SliderMovementProperties);
+            tabProperties.UnionWith(AudioProperties);
+            tabProperties.UnionWith(EventProperties);
 
-                if (w != null)
-                {
-                    JUTPSEditor.CustomEditorUtilities.JUTPSTitle("Weapon System");
+            tabProperties.Add(nameof(Weapon.GenerateProceduralAnimation));
+            tabProperties.Add(nameof(Weapon.WeaponPositionSpeed));
+            tabProperties.Add(nameof(Weapon.WeaponRotationSpeed));
+            tabProperties.Add(nameof(Weapon.CameraRecoilMultiplier));
+            tabProperties.Add(nameof(Weapon.GunSlider));
 
-                    EditorGUIUtility.SetIconSize(new Vector2(16, 16));
-
-                    WeaponSettings = GUILayout.Toggle(
-                        WeaponSettings,
-                        Icon("SettingsIcon", "Settings"),
-                        JUTPSEditor.CustomEditorStyles.Toolbar()
-                    );
-                    WeaponSettingsVariables(w);
-
-                    Wield = GUILayout.Toggle(
-                        Wield,
-                        Icon("d_ViewToolMove On", "Wielding"),
-                        JUTPSEditor.CustomEditorStyles.Toolbar()
-                    );
-                    WieldingTabVariables(w);
-
-                    Precision = GUILayout.Toggle(
-                        Precision,
-                        Icon("d_ToolHandleCenter", "Precision"),
-                        JUTPSEditor.CustomEditorStyles.Toolbar()
-                    );
-                    PrecisionVariables(w);
-
-                    Shooting = GUILayout.Toggle(
-                        Shooting,
-                        Icon("d_RaycastCollider Icon", "Shooting"),
-                        JUTPSEditor.CustomEditorStyles.Toolbar()
-                    );
-                    ShootingVariables(w);
-
-                    ProceduralAnimations = GUILayout.Toggle(
-                        ProceduralAnimations,
-                        Icon("d_preAudioAutoPlayOff", "Procedural Animations"),
-                        JUTPSEditor.CustomEditorStyles.Toolbar()
-                    );
-                    ProceduralAnimationVariables(w);
-
-                    IKSettings = GUILayout.Toggle(
-                        IKSettings,
-                        Icon("Avatar Icon", "Left Hand IK"),
-                        JUTPSEditor.CustomEditorStyles.Toolbar()
-                    );
-                    IKVariables(w);
-
-                    Audio = GUILayout.Toggle(
-                        Audio,
-                        Icon("AudioSource Icon", "Audios"),
-                        JUTPSEditor.CustomEditorStyles.Toolbar()
-                    );
-                    AudioVariables(w);
-
-                    Events = GUILayout.Toggle(
-                        Events,
-                        Icon("d_SignalAsset Icon", "Events"),
-                        JUTPSEditor.CustomEditorStyles.Toolbar()
-                    );
-                    EventVariables(w);
-                }
-            }
-            finally
-            {
-                EditorGUIUtility.SetIconSize(Vector2.zero);
-            }
-
-            serializedObject.ApplyModifiedProperties();
+            tabProperties.Add(nameof(Weapon.BulletCasingPrefab));
+            tabProperties.Add(nameof(Weapon.BulletCasingParticle));
+            tabProperties.Add(nameof(Weapon.IsParticle));
         }
 
-        public void WeaponSettingsVariables(Weapon w)
+        private void DrawShooting()
         {
-            if (WeaponSettings)
+            if (!isShootingOpen) return;
+
+            DrawProperty(nameof(Weapon.RaycastingLayers));
+
+            SerializedProperty shootPosition = DrawProperty(nameof(Weapon.Shoot_Position));
+            DrawAddShootingPosition(shootPosition);
+
+            SerializedProperty bulletPrefab = DrawProperty(nameof(Weapon.BulletPrefab));
+
+            if (bulletPrefab.objectReferenceValue == null)
             {
-                serializedObject.FindProperty("Unlocked").boolValue = EditorGUILayout.Toggle("Unlocked", w.Unlocked);
-                serializedObject.FindProperty("ItemName").stringValue = EditorGUILayout.TextField("Item Name", w.ItemName);
-                serializedObject.FindProperty("ItemSwitchID").intValue = EditorGUILayout.IntField("Item Switch ID", w.ItemSwitchID);
-
-                GUILayout.Space(3);
-                serializedObject.FindProperty("ItemFilterTag").stringValue = EditorGUILayout.TextField("Item Filter Tag", w.ItemFilterTag);
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("ItemIcon"));
-
-                GUILayout.Space(3);
-                serializedObject.FindProperty("ItemQuantity").intValue = EditorGUILayout.IntField("Item Quantity", w.ItemQuantity);
-                serializedObject.FindProperty("MaxItemQuantity").intValue = EditorGUILayout.IntField("Max Item Quantity", w.MaxItemQuantity);
-
-                GUILayout.Space(3);
-                EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(w.ItemModelInBody)));
-                serializedObject.FindProperty("SingleUseItem").boolValue = EditorGUILayout.Toggle("Single Use Item", w.SingleUseItem);
-                serializedObject.FindProperty("ContinuousUseItem").boolValue = EditorGUILayout.Toggle("Continuous Use Item", w.ContinuousUseItem);
-                serializedObject.FindProperty("BlockFireMode").boolValue = EditorGUILayout.Toggle("Block Fire Mode", w.BlockFireMode);
+                GUILayout.Label("This weapon needs a Bullet Prefab to shoot", CustomEditorStyles.WarningStyle());
             }
+
+            DrawProperty(nameof(Weapon.MuzzleFlashParticlePrefab));
+
+            GUILayout.Space(SectionSpace);
+            SerializedProperty fireMode = DrawProperty(nameof(Weapon.FireMode));
+            DrawProperty(nameof(Weapon.Fire_Rate));
+
+            if (fireMode.intValue == (int)Weapon.WeaponFireMode.Shotgun)
+            {
+                DrawProperty(nameof(Weapon.NumberOfShotgunBulletsPerShot));
+            }
+
+            GUILayout.Space(SectionSpace);
         }
 
-        public void PrecisionVariables(Weapon w)
+        private void DrawAmmo()
         {
-            if (Precision == true)
-            {
-                serializedObject.FindProperty("Precision").floatValue = EditorGUILayout.FloatField("Accuracy", w.Precision);
-                serializedObject.FindProperty("LossOfAccuracyPerShot").floatValue = EditorGUILayout.FloatField("Loss of Acurracy per Shot", w.LossOfAccuracyPerShot);
-            }
+            if (!isAmmoOpen) return;
+
+            DrawProperties(AmmoProperties);
+            GUILayout.Space(SectionSpace);
         }
 
-        public void WieldingTabVariables(Weapon w)
+        private void DrawAim()
         {
-            if (Wield == true)
+            if (!isAimOpen) return;
+
+            DrawProperty(nameof(Weapon.Precision));
+            DrawProperty(nameof(Weapon.LossOfAccuracyPerShot));
+
+            GUILayout.Space(SectionSpace);
+            int aimMode = DrawProperty(nameof(Weapon.AimMode)).intValue;
+
+            if (aimMode == (int)Weapon.WeaponAimMode.Scope)
             {
-                var HoldPose = serializedObject.FindProperty(nameof(w.HoldPose));
-                EditorGUILayout.PropertyField(HoldPose);
-
-                var PushItemSwitchMovement = serializedObject.FindProperty(nameof(w.PushItemFrom));
-                EditorGUILayout.PropertyField(PushItemSwitchMovement);
-
-                GUILayout.Space(10);
-
-                serializedObject.FindProperty("ItemWieldPositionID").intValue = EditorGUILayout.IntField("Item Wield Position ID", w.ItemWieldPositionID);
-                serializedObject.FindProperty("IsLeftHandItem").boolValue = EditorGUILayout.Toggle("Is Left Hand Item", w.IsLeftHandItem);
-
-                GUILayout.Space(10);
-
-                serializedObject.FindProperty("ForceDualWielding").boolValue = EditorGUILayout.Toggle("Force Dual Wielding", w.ForceDualWielding);
-                EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(w.DualItemToWielding)));
+                DrawProperty(nameof(Weapon.ScopeTexture));
             }
+
+            if (aimMode != (int)Weapon.WeaponAimMode.None)
+            {
+                DrawProperty(nameof(Weapon.CameraAimingPosition));
+                DrawSlider(nameof(Weapon.CameraFOV), MinCameraFOV, MaxCameraFOV);
+            }
+
+            GUILayout.Space(SectionSpace);
         }
 
-        public void ShootingVariables(Weapon w)
+        private void DrawProceduralAnimation()
         {
-            if (Shooting == true)
-            {
-                serializedObject.FindProperty("Shoot_Position").objectReferenceValue =
-                    EditorGUILayout.ObjectField("Shooting Position", w.Shoot_Position, typeof(Transform), true) as Transform;
+            if (!isProceduralAnimationOpen) return;
 
-                serializedObject.FindProperty("BulletPrefab").objectReferenceValue =
-                    EditorGUILayout.ObjectField("Bullet Prefab", w.BulletPrefab, typeof(GameObject), false);
+            SerializedProperty generateProceduralAnimation = DrawProperty(nameof(Weapon.GenerateProceduralAnimation));
 
-                serializedObject.FindProperty("MuzzleFlashParticlePrefab").objectReferenceValue =
-                    EditorGUILayout.ObjectField("Muzzle Flash Prefab", w.MuzzleFlashParticlePrefab, typeof(GameObject), false);
+            EditorGUI.BeginDisabledGroup(!generateProceduralAnimation.boolValue);
+            DrawProperties(RecoilProperties);
+            DrawSlider(nameof(Weapon.WeaponPositionSpeed), 0, MaxRecoilReturnSpeed);
+            DrawSlider(nameof(Weapon.WeaponRotationSpeed), 0, MaxRecoilReturnSpeed);
+            EditorGUI.EndDisabledGroup();
 
-                GUILayout.Space(10);
+            DrawSlider(nameof(Weapon.CameraRecoilMultiplier), 0, MaxCameraRecoil);
 
-                var firemode = serializedObject.FindProperty("FireMode");
-                EditorGUILayout.PropertyField(firemode);
+            GUILayout.Space(SectionSpace);
+            DrawProperty(nameof(Weapon.GunSlider));
 
-                var aimmode = serializedObject.FindProperty("AimMode");
-                EditorGUILayout.PropertyField(aimmode);
+            EditorGUI.BeginDisabledGroup(!generateProceduralAnimation.boolValue);
+            DrawProperties(SliderMovementProperties);
+            EditorGUI.EndDisabledGroup();
 
-                if (w.AimMode == Weapon.WeaponAimMode.Scope)
-                {
-                    var scopetexture = serializedObject.FindProperty("ScopeTexture");
-                    EditorGUILayout.PropertyField(scopetexture);
-
-                    var cameraposition = serializedObject.FindProperty("CameraAimingPosition");
-                    EditorGUILayout.PropertyField(cameraposition);
-
-                    serializedObject.FindProperty("CameraFOV").floatValue =
-                        EditorGUILayout.Slider("Camera FOV", w.CameraFOV, 10, 75);
-                }
-
-                if (w.AimMode == Weapon.WeaponAimMode.CameraApproach)
-                {
-                    var cameraposition = serializedObject.FindProperty("CameraAimingPosition");
-                    EditorGUILayout.PropertyField(cameraposition);
-
-                    serializedObject.FindProperty("CameraFOV").floatValue =
-                        EditorGUILayout.Slider("Camera FOV", w.CameraFOV, 10, 75);
-                }
-
-                GUILayout.Space(10);
-
-                serializedObject.FindProperty("Fire_Rate").floatValue =
-                    EditorGUILayout.FloatField("Fire Rate", w.Fire_Rate);
-
-                serializedObject.FindProperty("BulletsAmounts").intValue =
-                    EditorGUILayout.IntField("Bullets in the Gun", w.BulletsAmounts);
-
-                serializedObject.FindProperty("TotalBullets").intValue =
-                    EditorGUILayout.IntField("Total Amount of Bullets", w.TotalBullets);
-
-                serializedObject.FindProperty("BulletsPerMagazine").intValue =
-                    EditorGUILayout.IntField("Bullets For Reload", w.BulletsPerMagazine);
-
-                GUILayout.Space(5);
-
-                serializedObject.FindProperty("NumberOfShotgunBulletsPerShot").intValue =
-                    EditorGUILayout.IntField("Number Of Shotgun Bullets Per Shot", w.NumberOfShotgunBulletsPerShot);
-
-                serializedObject.FindProperty(nameof(w.InfiniteAmmo)).boolValue =
-                    EditorGUILayout.Toggle("Infinite Ammo", w.InfiniteAmmo);
-            }
+            GUILayout.Space(SectionSpace);
         }
 
-        public void ProceduralAnimationVariables(Weapon w)
+        private void DrawBulletCasing()
         {
-            if (ProceduralAnimations)
+            if (!isBulletCasingOpen) return;
+
+            SerializedProperty bulletCasingPrefab = DrawProperty(nameof(Weapon.BulletCasingPrefab));
+            SerializedProperty isParticle = DrawProperty(nameof(Weapon.IsParticle));
+
+            EditorGUI.BeginDisabledGroup(!isParticle.boolValue);
+            DrawProperty(nameof(Weapon.BulletCasingParticle));
+            EditorGUI.EndDisabledGroup();
+
+            bool hasGunSlider = serializedObject.FindProperty(nameof(Weapon.GunSlider)).objectReferenceValue != null;
+
+            if (bulletCasingPrefab.objectReferenceValue != null && !isParticle.boolValue && !hasGunSlider)
             {
-                serializedObject.FindProperty("GenerateProceduralAnimation").boolValue =
-                    EditorGUILayout.Toggle("Enable", w.GenerateProceduralAnimation);
-
-                serializedObject.FindProperty("WeaponPositionSpeed").floatValue =
-                    EditorGUILayout.Slider("Weapon Position Speed", w.WeaponPositionSpeed, 0, 60);
-
-                serializedObject.FindProperty("WeaponRotationSpeed").floatValue =
-                    EditorGUILayout.Slider("Weapon Rotation Speed", w.WeaponRotationSpeed, 0, 60);
-
-                serializedObject.FindProperty("RecoilForce").floatValue =
-                    EditorGUILayout.Slider("Recoil Force", w.RecoilForce, -1f, 1f);
-
-                serializedObject.FindProperty("RecoilForceRotation").floatValue =
-                    EditorGUILayout.Slider("Recoil Rotation Force", w.RecoilForceRotation, -60, 60);
-
-                serializedObject.FindProperty("CameraRecoilMultiplier").floatValue =
-                    EditorGUILayout.Slider("Camera Recoil Multiplier", w.CameraRecoilMultiplier, 0f, 5f);
-
-                GUILayout.Space(10);
-
-                var SliderMovementAxisProperty = serializedObject.FindProperty("SliderMovementAxis");
-                EditorGUILayout.PropertyField(SliderMovementAxisProperty);
-
-                serializedObject.FindProperty("GunSlider").objectReferenceValue =
-                    EditorGUILayout.ObjectField("Gun Bolt/Slider", w.GunSlider, typeof(Transform), true) as Transform;
-
-                serializedObject.FindProperty("SliderMovementOffset").floatValue =
-                    EditorGUILayout.Slider("Slider/Bolt Movement", w.SliderMovementOffset, -0.1f, 0.1f);
-
-                serializedObject.FindProperty("SliderMovementSpeed").floatValue =
-                    EditorGUILayout.Slider("Slider/Bolt Speed", w.SliderMovementSpeed, 0f, 2f);
-
-                GUILayout.Space(10);
-
-                serializedObject.FindProperty("BulletCasingPrefab").objectReferenceValue =
-                    EditorGUILayout.ObjectField("Bullet Casing", w.BulletCasingPrefab, typeof(GameObject), true);
-
-                serializedObject.FindProperty("IsParticle").boolValue =
-                    EditorGUILayout.Toggle("Is Particle System", w.IsParticle);
+                GUILayout.Label("The casing is ejected from the Gun Slider, which is empty", CustomEditorStyles.WarningStyle());
             }
+
+            GUILayout.Space(SectionSpace);
         }
 
-        public void IKVariables(Weapon w)
+        private void DrawAudio()
         {
-            if (IKSettings)
+            if (!isAudioOpen) return;
+
+            DrawProperties(AudioProperties);
+            GUILayout.Space(SectionSpace);
+        }
+
+        private void DrawEvents()
+        {
+            if (!isEventsOpen) return;
+
+            DrawProperties(EventProperties);
+            GUILayout.Space(SectionSpace);
+        }
+
+        protected override void DrawStateFields()
+        {
+            base.DrawStateFields();
+            EditorGUILayout.FloatField("Current Fire Rate To Shoot", EditedWeapon.CurrentFireRateToShoot);
+            EditorGUILayout.FloatField("Shot Error Probability", EditedWeapon.ShotErrorProbability);
+            EditorGUILayout.ObjectField("Ammo Item", EditedWeapon.AmmoItem, typeof(JUItem), true);
+        }
+
+        private void DrawSlider(string propertyName, float minValue, float maxValue)
+        {
+            EditorGUILayout.Slider(serializedObject.FindProperty(propertyName), minValue, maxValue);
+        }
+        #endregion
+
+        #region PIVOTS
+        private void DrawAddShootingPosition(SerializedProperty shootPosition)
+        {
+            if (shootPosition.objectReferenceValue != null) return;
+
+            GUILayout.Label("This weapon needs a Shooting Position to shoot", CustomEditorStyles.WarningStyle());
+
+            Vector3 pivotPosition = EditedWeapon.transform.position + EditedWeapon.transform.forward * 0.15f + EditedWeapon.transform.up * 0.1f;
+            DrawAddPivotButton(shootPosition, "Shooting Position", pivotPosition);
+        }
+
+        protected override void DrawHandsTools()
+        {
+            SerializedProperty oppositeHandPosition = serializedObject.FindProperty(nameof(Weapon.OppositeHandPosition));
+            if (oppositeHandPosition.objectReferenceValue != null) return;
+
+            DrawAddPivotButton(oppositeHandPosition, "Left Hand IK Position", EditedWeapon.transform.position + EditedWeapon.transform.forward * 0.03f);
+        }
+
+        private void DrawAddPivotButton(SerializedProperty property, string pivotName, Vector3 pivotPosition)
+        {
+            EditorGUI.BeginDisabledGroup(EditorUtility.IsPersistent(target));
+
+            if (GUILayout.Button($"Add {pivotName}"))
             {
-                EditorGUILayout.BeginHorizontal();
+                GameObject pivot = new GameObject(pivotName);
+                pivot.transform.SetPositionAndRotation(pivotPosition, EditedWeapon.transform.rotation);
+                pivot.transform.SetParent(EditedWeapon.transform);
+                Undo.RegisterCreatedObjectUndo(pivot, $"Add {pivotName}");
 
-                serializedObject.FindProperty("OppositeHandPosition").objectReferenceValue =
-                    EditorGUILayout.ObjectField(
-                        "Left Hand Position",
-                        w.OppositeHandPosition,
-                        typeof(Transform),
-                        true
-                    ) as Transform;
+                property.objectReferenceValue = pivot.transform;
+            }
 
-                if (!w.OppositeHandPosition)
-                {
-                    if (GUILayout.Button("Add Pivot"))
-                    {
-                        GameObject lefthandikposition = new GameObject("Left Hand IK Position");
-                        lefthandikposition.transform.position =
-                            w.transform.position + w.transform.forward * 0.03f;
-                        lefthandikposition.transform.rotation = w.transform.rotation;
+            EditorGUI.EndDisabledGroup();
+        }
+        #endregion
 
-                        w.OppositeHandPosition = lefthandikposition.transform;
-                        lefthandikposition.transform.SetParent(w.transform);
-                    }
-                }
+        #region SCENE VIEW
+        private void DrawShootingPositionHandle()
+        {
+            Transform shootPosition = EditedWeapon.Shoot_Position;
+            if (!isShootingOpen || shootPosition == null) return;
 
-                EditorGUILayout.EndHorizontal();
+            DrawPositionHandle(shootPosition);
+            Handles.Label(shootPosition.position, "Shooting Position");
+            Handles.DrawWireDisc(shootPosition.position, shootPosition.forward, ShootingDiscRadius);
+        }
+
+        private void DrawLeftHandHandle()
+        {
+            Transform leftHandPosition = EditedWeapon.OppositeHandPosition;
+            if (!IsHandsOpen || leftHandPosition == null) return;
+
+            EditorGUI.BeginChangeCheck();
+            Quaternion rotation = Handles.RotationHandle(leftHandPosition.rotation, leftHandPosition.position);
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(leftHandPosition, "Rotate Left Hand Position");
+                leftHandPosition.rotation = rotation;
+            }
+
+            DrawPositionHandle(leftHandPosition);
+        }
+
+        private void DrawPositionHandle(Transform pivot)
+        {
+            EditorGUI.BeginChangeCheck();
+            Vector3 position = Handles.PositionHandle(pivot.position, EditedWeapon.transform.rotation);
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(pivot, $"Move {pivot.name}");
+                pivot.position = position;
             }
         }
 
-        public void AudioVariables(Weapon w)
+        private void DrawItemLabels()
         {
-            if (Audio == true)
-            {
-                var ShotAudio = serializedObject.FindProperty("ShootAudio");
-                EditorGUILayout.PropertyField(ShotAudio);
+            if (!IsItemOpen) return;
 
-                var ReloadAudio = serializedObject.FindProperty("ReloadAudio");
-                EditorGUILayout.PropertyField(ReloadAudio);
-
-                var WeaponEquipAudio = serializedObject.FindProperty("WeaponEquipAudio");
-                EditorGUILayout.PropertyField(WeaponEquipAudio);
-
-                var EmptyMagazineAudio = serializedObject.FindProperty("EmptyMagazineAudio");
-                EditorGUILayout.PropertyField(EmptyMagazineAudio);
-            }
+            Vector3 weaponPosition = EditedWeapon.transform.position;
+            Handles.Label(weaponPosition + Vector3.up * 0.23f, $"Name: {EditedWeapon.ItemName}");
+            Handles.Label(weaponPosition + Vector3.up * 0.2f, $"Switch ID: {EditedWeapon.ItemSwitchID}");
+            Handles.Label(weaponPosition + Vector3.up * 0.18f, $"Ammunition: {EditedWeapon.BulletsAmounts} / {EditedWeapon.TotalBullets} Bullets");
         }
-
-        public void EventVariables(Weapon w)
-        {
-            if (Events)
-            {
-                var ShotEvent = serializedObject.FindProperty(nameof(w.OnShot));
-                EditorGUILayout.PropertyField(ShotEvent);
-
-                var ReloadEvent = serializedObject.FindProperty(nameof(w.OnReload));
-                EditorGUILayout.PropertyField(ReloadEvent);
-            }
-        }
-
-        private void OnSceneGUI()
-        {
-            if (w == null) return;
-
-            Vector3 RealCameraAimingPosition =
-                w.transform.position +
-                w.transform.right * w.CameraAimingPosition.x +
-                w.transform.up * w.CameraAimingPosition.y +
-                w.transform.forward * w.CameraAimingPosition.z;
-
-            if (Shooting)
-            {
-                if (w.Shoot_Position != null)
-                {
-                    w.Shoot_Position.position =
-                        Handles.PositionHandle(w.Shoot_Position.position, w.transform.rotation);
-
-                    Handles.Label(w.Shoot_Position.position, "Shooting Position");
-                    Handles.DrawWireDisc(w.Shoot_Position.position, w.Shoot_Position.forward, 0.04f);
-                }
-                else
-                {
-                    GameObject shootposition = new GameObject("Shooting Position");
-                    shootposition.transform.position =
-                        w.transform.position +
-                        w.transform.forward * 0.15f +
-                        w.transform.up * 0.1f;
-
-                    shootposition.transform.rotation = w.transform.rotation;
-                    w.Shoot_Position = shootposition.transform;
-                    shootposition.transform.SetParent(w.transform);
-                }
-            }
-
-            if (IKSettings)
-            {
-                if (w.OppositeHandPosition != null)
-                {
-                    w.OppositeHandPosition.rotation =
-                        Handles.RotationHandle(
-                            w.OppositeHandPosition.rotation,
-                            w.OppositeHandPosition.position
-                        );
-
-                    w.OppositeHandPosition.position =
-                        Handles.PositionHandle(
-                            w.OppositeHandPosition.position,
-                            w.transform.rotation
-                        );
-                }
-            }
-
-            if (WeaponSettings)
-            {
-                Handles.Label(
-                    w.transform.position + Vector3.up * 0.23f,
-                    "Name: " + w.ItemName
-                );
-
-                Handles.Label(
-                    w.transform.position + Vector3.up * 0.2f,
-                    "Switch ID: " + w.ItemSwitchID
-                );
-
-                Handles.Label(
-                    w.transform.position + Vector3.up * 0.18f,
-                    "Ammunition: " + w.BulletsAmounts + " / " + w.TotalBullets + " Bullets"
-                );
-            }
-        }
+        #endregion
     }
 }
 

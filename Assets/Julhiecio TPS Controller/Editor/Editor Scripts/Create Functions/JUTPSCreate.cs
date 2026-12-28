@@ -52,14 +52,12 @@ namespace JUTPSEditor
         public static void QuickSceneSetup()
         {
             CreateGameManager();
-            //CreateNewCamera();
         }
 
 
 
         //>>>> WEAPONS
 
-        //[MenuItem("GameObject/JUTPS Create/Weapons.../Weapon Aim Rotation Center", false, 0)]
         public static void CreateNewWeaponRotationCenter()
         {
             var ItemWieldPivotRotation = new GameObject("Item Wield Rotation Center");

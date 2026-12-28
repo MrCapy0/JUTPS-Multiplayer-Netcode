@@ -18,23 +18,29 @@ namespace JUTPS.WeaponSystem
         /// </summary>
         public JUCharacterController PlayerCharacter;
 
+        private JUCharacterController foundPlayer;
+
         /// <summary>
         /// Return true if the scope UI is active.
         /// </summary>
         public bool IsShowingScope { get; private set; }
 
-        private void Start()
-        {
-            if (!PlayerCharacter)
-                PlayerCharacter = GameObject.FindGameObjectWithTag("Player")?.GetComponent<JUCharacterController>();
-        }
-
         private void Update()
         {
-            if (!PlayerCharacter || !PlayerCharacter.HoldableItemInUseRightHand)
-                return;
+            // Only follows the player when no other character was assigned.
+            if (PlayerCharacter == foundPlayer)
+            {
+                foundPlayer = JUGameManager.PlayerController;
+                PlayerCharacter = foundPlayer;
+            }
 
             IsShowingScope = false;
+
+            if (!PlayerCharacter || !PlayerCharacter.HoldableItemInUseRightHand)
+            {
+                ScopeImage.gameObject.SetActive(false);
+                return;
+            }
 
             //if item is a weapon
             if (PlayerCharacter.HoldableItemInUseRightHand is Weapon weapon)

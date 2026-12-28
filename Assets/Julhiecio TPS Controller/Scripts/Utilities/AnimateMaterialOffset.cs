@@ -2,178 +2,154 @@ using UnityEngine;
 
 namespace JUTPS.Utility
 {
-    /// <summary>
-    /// Very simple material offset animator.
-    /// - Finds Renderer on Start()
-    /// - Uses runtime material at materialIndex (renderer.materials)
-    /// - Auto-detects common texture property (_MainTex, _BaseMap) if field left empty
-    /// - Public API: Play, Stop, Toggle, SetSpeed, ResetOffset
-    /// </summary>
-    [AddComponentMenu("JUTPS/Utility/Simple Material Offset Animator")]
+    [AddComponentMenu("JU TPS/Utilities/Animate Material Offset")]
     [DisallowMultipleComponent]
-    public class SimpleMaterialOffsetAnimator : MonoBehaviour
+    public partial class AnimateMaterialOffset : MonoBehaviour
     {
         [Header("Target")]
-        [Tooltip("Material index on the renderer (0 = first).")]
-        [SerializeField] private int materialIndex = 0;
-
-        [Tooltip("Texture property to animate. Leave empty to auto-detect _MainTex/_BaseMap.")]
-        [SerializeField] private string texturePropertyName = "";
+        [UnityEngine.Serialization.FormerlySerializedAs("materialIndex")]
+        public int MaterialIndex = 0;
+        [Tooltip("Empty uses _MainTex or _BaseMap.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("texturePropertyName")]
+        public string TexturePropertyName = "";
 
         [Header("Animation")]
-        [Tooltip("Offset speed in UV units per second.")]
-        [SerializeField] private Vector2 speed = new Vector2(1f, 0f);
+        [UnityEngine.Serialization.FormerlySerializedAs("speed")]
+        public Vector2 Speed = new Vector2(1f, 0f);
+        [UnityEngine.Serialization.FormerlySerializedAs("playOnStart")]
+        public bool EnableAutoPlay = true;
+        [UnityEngine.Serialization.FormerlySerializedAs("subtract")]
+        public bool UseInvertedDirection = false;
 
-        [Tooltip("Play automatically on Start.")]
-        [SerializeField] private bool playOnStart = true;
+#if UNITY_6000_5_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+        private static readonly string[] DefaultTextureProperties = new string[] { "_MainTex", "_BaseMap" };
 
-        [Tooltip("Direction: + (add) or - (subtract) the offset each frame.")]
-        [SerializeField] private bool subtract = false;
+        private Material RuntimeMaterial;
+        private Vector2 CurrentOffset = Vector2.zero;
 
-        // runtime
-        private Renderer rend;
-        private Material runtimeMaterial;
-        private int texturePropID = -1;
-        private Vector2 currentOffset = Vector2.zero;
-        private bool isPlaying = false;
-
-        private static readonly string[] fallbackProps = new string[] { "_MainTex", "_BaseMap" };
+        public bool IsPlaying { get; private set; }
 
         private void Start()
         {
-            // find renderer
-            rend = GetComponent<Renderer>();
-            if (rend == null)
-            {
-                Debug.LogWarning($"{nameof(SimpleMaterialOffsetAnimator)}: no Renderer found on GameObject. Disabling.");
-                enabled = false;
-                return;
-            }
-
-            // get materials and clamp index
-            var mats = rend.materials;
-            if (mats == null || mats.Length == 0)
-            {
-                Debug.LogWarning($"{nameof(SimpleMaterialOffsetAnimator)}: Renderer has no materials. Disabling.");
-                enabled = false;
-                return;
-            }
-
-            if (materialIndex < 0 || materialIndex >= mats.Length)
-            {
-                Debug.LogWarning($"{nameof(SimpleMaterialOffsetAnimator)}: materialIndex {materialIndex} out of range (0..{mats.Length - 1}). Clamping.");
-                materialIndex = Mathf.Clamp(materialIndex, 0, mats.Length - 1);
-            }
-
-            // pick runtime material (this will create/return an instance for this renderer)
-            runtimeMaterial = mats[materialIndex];
-
-            // resolve texture property
-            texturePropertyName = ResolveTextureProperty(texturePropertyName, runtimeMaterial);
-            if (string.IsNullOrEmpty(texturePropertyName))
-            {
-                Debug.LogWarning($"{nameof(SimpleMaterialOffsetAnimator)}: no valid texture property found on material. Tried {_Join(fallbackProps)}. Disabling.");
-                enabled = false;
-                return;
-            }
-
-            texturePropID = Shader.PropertyToID(texturePropertyName);
-
-            // read current offset (if supported)
-            currentOffset = GetMaterialOffsetSafe(runtimeMaterial, texturePropertyName);
-
-            if (playOnStart) Play();
+            SetupMaterial();
         }
 
         private void Update()
         {
-            if (!isPlaying || runtimeMaterial == null) return;
-
-            float dir = subtract ? -1f : 1f;
-            currentOffset += speed * Time.deltaTime * dir;
-            runtimeMaterial.SetTextureOffset(texturePropertyName, currentOffset);
+            MoveOffset();
         }
-
-        #region Public API
-        public void Play()
-        {
-            if (!enabled) return;
-            isPlaying = true;
-        }
-
-        public void Stop()
-        {
-            isPlaying = false;
-        }
-
-        public void Toggle()
-        {
-            isPlaying = !isPlaying;
-        }
-
-        public void SetSpeed(Vector2 newSpeed)
-        {
-            speed = newSpeed;
-        }
-
-        public void ResetOffset()
-        {
-            currentOffset = Vector2.zero;
-            if (runtimeMaterial != null)
-                runtimeMaterial.SetTextureOffset(texturePropertyName, currentOffset);
-        }
-        #endregion
-
-        #region Helpers
-        private string ResolveTextureProperty(string requested, Material mat)
-        {
-            if (mat == null) return string.Empty;
-
-            if (!string.IsNullOrEmpty(requested))
-            {
-                if (mat.HasProperty(requested)) return requested;
-                // support if user passed *_ST
-                if (requested.EndsWith("_ST"))
-                {
-                    var baseName = requested.Substring(0, requested.Length - 3);
-                    if (mat.HasProperty(baseName)) return baseName;
-                }
-            }
-
-            // fallback common names
-            foreach (var p in fallbackProps)
-            {
-                if (mat.HasProperty(p)) return p;
-            }
-
-            return string.Empty;
-        }
-
-        private Vector2 GetMaterialOffsetSafe(Material mat, string prop)
-        {
-            try
-            {
-                return mat.GetTextureOffset(prop);
-            }
-            catch
-            {
-                return Vector2.zero;
-            }
-        }
-
-        private string _Join(string[] arr)
-        {
-            if (arr == null || arr.Length == 0) return "";
-            return string.Join(", ", arr);
-        }
-        #endregion
 
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            if (materialIndex < 0) materialIndex = 0;
-            //if (speed == Vector2.zero) speed = new Vector2(1f, 0f);
+            if (MaterialIndex < 0)
+            {
+                MaterialIndex = 0;
+            }
         }
 #endif
+
+        #region OFFSET ANIMATION
+        public void Play()
+        {
+            if (!enabled) return;
+
+            IsPlaying = true;
+        }
+
+        public void Stop()
+        {
+            IsPlaying = false;
+        }
+
+        public void Toggle()
+        {
+            IsPlaying = !IsPlaying;
+        }
+
+        public void SetSpeed(Vector2 newSpeed)
+        {
+            Speed = newSpeed;
+        }
+
+        public void ResetOffset()
+        {
+            CurrentOffset = Vector2.zero;
+            if (RuntimeMaterial != null)
+            {
+                RuntimeMaterial.SetTextureOffset(TexturePropertyName, CurrentOffset);
+            }
+        }
+
+        private void MoveOffset()
+        {
+            if (!IsPlaying || RuntimeMaterial == null) return;
+
+            float direction = UseInvertedDirection ? -1f : 1f;
+            CurrentOffset += Speed * Time.deltaTime * direction;
+            RuntimeMaterial.SetTextureOffset(TexturePropertyName, CurrentOffset);
+        }
+        #endregion
+
+        #region SETUP
+        private void SetupMaterial()
+        {
+            Renderer targetRenderer = GetComponent<Renderer>();
+            if (targetRenderer == null)
+            {
+                enabled = false;
+                return;
+            }
+
+            Material[] materials = targetRenderer.materials;
+            if (materials == null || materials.Length == 0)
+            {
+                enabled = false;
+                return;
+            }
+
+            MaterialIndex = Mathf.Clamp(MaterialIndex, 0, materials.Length - 1);
+            RuntimeMaterial = materials[MaterialIndex];
+
+            TexturePropertyName = FindTextureProperty(TexturePropertyName, RuntimeMaterial);
+            if (string.IsNullOrEmpty(TexturePropertyName))
+            {
+                enabled = false;
+                return;
+            }
+
+            CurrentOffset = RuntimeMaterial.GetTextureOffset(TexturePropertyName);
+
+            if (EnableAutoPlay)
+            {
+                Play();
+            }
+        }
+
+        private string FindTextureProperty(string propertyName, Material material)
+        {
+            if (material == null) return string.Empty;
+
+            if (!string.IsNullOrEmpty(propertyName))
+            {
+                if (material.HasProperty(propertyName)) return propertyName;
+
+                if (propertyName.EndsWith("_ST"))
+                {
+                    string propertyNameWithoutSuffix = propertyName.Substring(0, propertyName.Length - 3);
+                    if (material.HasProperty(propertyNameWithoutSuffix)) return propertyNameWithoutSuffix;
+                }
+            }
+
+            foreach (string defaultProperty in DefaultTextureProperties)
+            {
+                if (material.HasProperty(defaultProperty)) return defaultProperty;
+            }
+
+            return string.Empty;
+        }
+        #endregion
     }
 }

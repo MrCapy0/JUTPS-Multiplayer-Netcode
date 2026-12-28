@@ -99,6 +99,10 @@ GameObject:
   - component: {fileID: -7963561596682162276}
   - component: {fileID: 5191370703399811685}
   - component: {fileID: 7596955544943687455}
+  - component: {fileID: -302740245507761381}
+  - component: {fileID: 3801817245737158168}
+  - component: {fileID: 4196832022299909705}
+  - component: {fileID: 9205484531425985925}
   m_Layer: 14
   m_Name: SNIPER M82
   m_TagString: Untagged
@@ -125,6 +129,7 @@ Transform:
   - {fileID: 8955002424569764730}
   - {fileID: 7326354846198664744}
   - {fileID: 6812684283584553250}
+  - {fileID: 6279740178304285415}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!82 &936895243106531278
@@ -237,12 +242,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ItemFilterTag: Weapon
   ItemIcon: {fileID: 21300000, guid: bff3af807c2765142a8a2a3fb065a16c, type: 3}
-  Unlocked: 1
+  Unlocked: 0
   ItemQuantity: 1
   MaxItemQuantity: 1
   ItemName: M82
   ItemSwitchID: 0
   CanUseItem: 1
+  CanBeRotated: 1
+  SlotWidth: 3
+  SlotHeight: 2
   SingleUseItem: 0
   ContinuousUseItem: 1
   BlockFireMode: 0
@@ -256,11 +264,14 @@ MonoBehaviour:
   HoldPose: 2
   PushItemFrom: 1
   OppositeHandPosition: {fileID: 6812684283584553250}
+  RightHandPose: {fileID: 11400000, guid: 9119c2430031e964fa3ccd79fe8e6070, type: 2}
+  LeftHandPose: {fileID: 11400000, guid: b62d03a857140504c87f59476b202f2e, type: 2}
+  FPSAnimations: {fileID: 11400000, guid: 38523ed1a0a85d74e97a414ca7f12105, type: 2}
   RaycastingLayers:
     serializedVersion: 2
     m_Bits: 0
   BulletsPerMagazine: 7
-  TotalBullets: 14
+  TotalBullets: 7
   BulletsAmounts: 7
   NumberOfShotgunBulletsPerShot: 12
   InfiniteAmmo: 0
@@ -269,7 +280,7 @@ MonoBehaviour:
   LossOfAccuracyPerShot: 1
   BulletPrefab: {fileID: 3163126826636465162, guid: b2995e5ec84c3054bac2f2b07f2026ce,
     type: 3}
-  MuzzleFlashParticlePrefab: {fileID: 6463995516412543354, guid: 126a491ff75fc2d46865cf8c7b986211,
+  MuzzleFlashParticlePrefab: {fileID: 3635391566405212756, guid: 801717e2fbde7cb41a21e1720eb1cced,
     type: 3}
   Shoot_Position: {fileID: 8955002424569764730}
   FireMode: 2
@@ -280,6 +291,10 @@ MonoBehaviour:
   GenerateProceduralAnimation: 1
   RecoilForce: 0.22
   RecoilForceRotation: 13.3
+  RecoilKickSpeed: 45
+  RecoilBounce: 0.5
+  RecoilSideAmount: 0.15
+  AimRecoilMultiplier: 0.4
   SliderMovementAxis: 0
   GunSlider: {fileID: 0}
   SliderMovementOffset: 0
@@ -297,6 +312,21 @@ MonoBehaviour:
   WeaponEquipAudio: {fileID: 8300000, guid: b77e860d6e13ce24fbcd3ce025a40025, type: 3}
   OnShot:
     m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: -302740245507761381}
+        m_TargetAssemblyTypeName: JUTPS.FX.ShakeOneTime, JUTPS
+        m_MethodName: Shake
+        m_Mode: 4
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 20
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  OnReload:
+    m_PersistentCalls:
       m_Calls: []
 --- !u!65 &626888908296150715
 BoxCollider:
@@ -313,7 +343,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -342,7 +372,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -397,8 +427,250 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dec4c0aa2dbee55438193f1f61633e31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxSoundDistance: 20
+  MaxSoundDistance: 70
   SoundTag: {fileID: 0}
+--- !u!114 &-302740245507761381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2930857990971156363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61efcddaf11a217488298dfc723c5194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShakerToShake: {fileID: 0}
+  ShakeOnAwake: 0
+  IgnoreDistance: 0
+  ShakeIntensity: 0.119
+  ShakeStartIntensity: 50
+  ShakeEndIntensity: 3
+  ShakeSpeed: 6.55
+  MaxAngle: 15
+  ShakeDuration: 0.1
+  ShakeRadious: 50
+--- !u!114 &3801817245737158168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2930857990971156363}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ad62d16c4b3cc445a3c296d0f01144a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Speed: 1
+  RotateAxis: {x: 0, y: 180, z: 0}
+  Space: 0
+--- !u!114 &4196832022299909705
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2930857990971156363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a682798f1a064842852d360669913f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  OutlineShader: {fileID: -6465566751694194690, guid: 4645ed8d904f67a43893d49f9c2c9a46,
+    type: 3}
+  OutlineRadius: 0.015
+  OutlineColor: {r: 1, g: 1, b: 1, a: 1}
+  DisableOnStart: 1
+--- !u!114 &9205484531425985925
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2930857990971156363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16fb852c7c336ee49b28b5146c62d596, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Magazine: {fileID: 120401854661773024}
+  MagazineHandPosition: {fileID: 6279740178304285415}
+  MagazineHandWeight:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0.05
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.2
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.32
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.65
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.78
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  MagazineHandSmoothTime: 0.1
+  DropMagazineTime: 0.38
+  TakeNewMagazineTime: 0.45
+  DroppedMagazineLifetime: 10
+  EnableMagazineRemoveMovement: 1
+  MagazineRemoveOffset: {x: 0, y: -0.1, z: 0.05}
+  MagazineRemoveSpeed: 1
+  EnableMagazineInsertMovement: 1
+  MagazineInsertOffset: {x: 0, y: -0.1, z: 0.05}
+  MagazineInsertSpeed: 1
+  Slide: {fileID: 0}
+  SlideMovementAxis: 0
+  PullSlideDistance: 0.1
+  SlideHandPosition: {fileID: 0}
+  SlideMovement:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.3
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.55
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.9312081
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.9984369
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  SlideHandWeight:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.3
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.75
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  EnablePullSlideOnReload: 0
+  ReloadPullSlideStart: 0.797
+  ReloadPullSlideEnd: 1
+  BoltActionPullSlideStart: 0.1
+  BoltActionPullSlideEnd: 0.8
+  ShotgunPullSlideDelay: 0.15
+  ShotgunPullSlideDuration: 0.55
 --- !u!1 &5496563023706699315
 GameObject:
   m_ObjectHideFlags: 0
@@ -507,7 +779,7 @@ Transform:
   m_GameObject: {fileID: 5551251628366652653}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.00001733501, y: 0.07210109, z: 1.1228113}
+  m_LocalPosition: {x: -0.00000011920929, y: 0.072101116, z: 1.122799}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -537,13 +809,44 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8225432078162797888}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.4688131, y: -0.045109306, z: 0.85590583, w: 0.21355233}
-  m_LocalPosition: {x: -0.14473347, y: 0.068776816, z: 0.2999977}
+  m_LocalRotation: {x: 0.46881306, y: -0.045109306, z: 0.85590535, w: 0.21355239}
+  m_LocalPosition: {x: -0.1446388, y: 0.068776846, z: 0.29999924}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2587229461888056625}
   m_LocalEulerAnglesHint: {x: 16.108002, y: 54.613003, z: 160.33801}
+--- !u!1 &8546020173470065488
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6279740178304285415}
+  m_Layer: 0
+  m_Name: Left Hand IK Position (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6279740178304285415
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8546020173470065488}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.21663702, y: 0.015067287, z: 0.9515402, w: 0.2177449}
+  m_LocalPosition: {x: -0.161, y: -0.093, z: 0.223}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2587229461888056625}
+  m_LocalEulerAnglesHint: {x: 3.765, y: 24.818, z: 155.05}
 --- !u!1001 &3662495844500063585
 PrefabInstance:
   m_ObjectHideFlags: 0

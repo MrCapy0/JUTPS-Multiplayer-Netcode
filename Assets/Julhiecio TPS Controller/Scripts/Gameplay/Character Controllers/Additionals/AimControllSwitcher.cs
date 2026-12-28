@@ -14,7 +14,7 @@ namespace JUTPS.CrossPlataform
 
         void Update()
         {
-            if (JUInputManager.IsUsingGamepad == false && JUGameManager.IsMobileControls == false)
+            if (JUInputManager.IsUsingGamepad == false && JUPlatform.IsMobileControls == false)
             {
                 MouseLooker.enabled = true;
                 JoystickLooker.enabled = false;

@@ -66,7 +66,6 @@ namespace JUTPS.FX {
 
                 if (mats[mats.Count - 1].shader == OutlineMaterial.shader)
                 {
-                    //Debug.Log("Delete outline material to re-apply");
                     mats.Remove(mats[mats.Count - 1]);
                 }
 
@@ -94,7 +93,6 @@ namespace JUTPS.FX {
 
                 if (mats[mats.Count-1].shader == outlineMat.shader)
                 {
-                    //Debug.Log("Delete outline material to re-apply");
                     mats.Remove(mats[mats.Count-1]);
                 }
 
@@ -120,9 +118,18 @@ namespace JUTPS.FX {
 
             return outlineMaterial;
         }
+        // Particles and lines are ignored.
         public static Renderer[] GetAllRenderers(GameObject target)
         {
-            return target.GetComponentsInChildren<Renderer>();
+            List<Renderer> meshRenderers = new List<Renderer>();
+            foreach (Renderer targetRenderer in target.GetComponentsInChildren<Renderer>(true))
+            {
+                if (targetRenderer is MeshRenderer || targetRenderer is SkinnedMeshRenderer)
+                {
+                    meshRenderers.Add(targetRenderer);
+                }
+            }
+            return meshRenderers.ToArray();
         }
     }
 }

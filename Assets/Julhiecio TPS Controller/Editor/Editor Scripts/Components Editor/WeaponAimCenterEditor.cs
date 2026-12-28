@@ -13,6 +13,8 @@ namespace JUTPS.CustomEditors
     {
         public override void OnInspectorGUI()
         {
+            using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
             serializedObject.Update();
 
             WeaponAimRotationCenter w = (WeaponAimRotationCenter)target;

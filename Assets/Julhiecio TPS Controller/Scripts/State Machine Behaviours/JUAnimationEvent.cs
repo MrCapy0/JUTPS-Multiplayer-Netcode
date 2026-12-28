@@ -20,21 +20,17 @@ namespace JUTPS.AnimatorStateMachineBehaviours
         public float Duration;
         public string AnimationEventName = "Custom Animation Event";
         public float Delay = 0;
-        //public bool DefaultAnimationEventFromJUController = false;
 
         private JUTPS.CharacterBrain.JUCharacterBrain Controller;
         [HideInInspector] public bool CalledAnimationEvent;
 
-        // OnStateEnter is called when a transition starts and the state machine starts to evaluate this state
         override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
             CalledAnimationEvent = false;
         }
 
-        // OnStateUpdate is called on each Update frame between OnStateEnter and OnStateExit callbacks
         override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
-            //Debug.Log("Animation State Normalized Time: " + stateInfo.normalizedTime);
             if (stateInfo.normalizedTime >= Duration && CalledAnimationEvent == false)
             {
                 if (DefaultEvent != JUAnimDefaultEvents.None)
@@ -49,7 +45,6 @@ namespace JUTPS.AnimatorStateMachineBehaviours
                         Debug.LogError("The [JU Animation Event] of [Animation State: " + stateInfo + "] is a default JUController Animation Event, but could not find a JU Controller");
                     }
 
-                    //Controller.Invoke(AnimationEventName, Delay);
                     CallDefaultEvent(DefaultEvent, Controller);
                 }
                 else
@@ -68,6 +63,21 @@ namespace JUTPS.AnimatorStateMachineBehaviours
                 CalledAnimationEvent = true;
             }
         }
+
+        public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+        {
+            if (DefaultEvent == JUAnimDefaultEvents.StopRolling && CalledAnimationEvent == false)
+            {
+                if (Controller == null)
+                {
+                    Controller = animator.gameObject.GetComponent<JUTPS.CharacterBrain.JUCharacterBrain>();
+                }
+
+                CallDefaultEvent(DefaultEvent, Controller);
+                CalledAnimationEvent = true;
+            }
+        }
+
         public static void CallDefaultEvent(JUAnimDefaultEvents DefaultEvent, JUTPS.CharacterBrain.JUCharacterBrain TargetController)
         {
             switch (DefaultEvent)

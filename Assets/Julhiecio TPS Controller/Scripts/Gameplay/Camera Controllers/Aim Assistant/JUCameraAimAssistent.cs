@@ -6,7 +6,7 @@ namespace JUTPS.CameraSystems.AimAssistent
     /// <summary>
     /// Aim assistent for <see cref="TPSCameraController"/>.
     /// </summary>
-    [AddComponentMenu("JU TPS/Cameras/Aim Assistant System/JU Aim Assistent")]
+    [AddComponentMenu("JU TPS/Cameras/Aim Assistant System/JU Aim Assistant")]
     [RequireComponent(typeof(TPSCameraController))]
     [DisallowMultipleComponent]
     public class JUCameraAimAssistent : MonoBehaviour
@@ -24,7 +24,7 @@ namespace JUTPS.CameraSystems.AimAssistent
         [System.Serializable]
         private struct ForceSettings
         {
-            [Tooltip("Aim Assistent force.")]
+            [Tooltip("Aim Assistant force.")]
             public float Force;
 
             [Tooltip("Force multiplier when the player is on aiming mode.")]
@@ -39,16 +39,16 @@ namespace JUTPS.CameraSystems.AimAssistent
         private TPSCameraController _cameraController;
         private Vector2 _smoothLookInput;
 
-        [Tooltip("Max allowed distance of aim assistent.")]
+        [Tooltip("Max allowed distance of aim assistant.")]
         [SerializeField] private float _maxDistance;
 
-        [Tooltip("Max allowed distance of aim assistent when player is on aiming mode.")]
+        [Tooltip("Max allowed distance of aim assistant when player is on aiming mode.")]
         [SerializeField] private float _maxDistanceAimMode;
 
-        [Tooltip("Aim Assistent settings for mouse.")]
+        [Tooltip("Aim Assistant settings for mouse.")]
         [SerializeField] private ForceSettings _mouseSettings;
 
-        [Tooltip("Aim Assistent settings for gamepad.")]
+        [Tooltip("Aim Assistant settings for gamepad.")]
         [SerializeField] private ForceSettings _gamepadSettings;
 
         [Space]

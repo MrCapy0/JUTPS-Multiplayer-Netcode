@@ -9,6 +9,7 @@ namespace JUTPS.FX
     {
         public Shaker ShakerToShake;
         public bool ShakeOnAwake = true;
+        public bool IgnoreDistance = false;
         [Range(0, 1f)] public float ShakeIntensity = 1;
         [Range(0, 50)] public float ShakeStartIntensity = 50;
         [Range(0, 20)] public float ShakeEndIntensity = 5f;
@@ -30,14 +31,26 @@ namespace JUTPS.FX
                 if (Shaker.GetCurrentCameraInstance() != null)
                 {
                     Shaker shakerToShake = Shaker.GetCurrentCameraInstance();
-
-                    float ShakeIntensityByDistance = Mathf.Lerp(1, 0, Vector3.Distance(shakerToShake.transform.position, transform.position) / Radious);
+                    ShakerToShake = shakerToShake;
+                    float ShakeIntensityByDistance = Mathf.Lerp(1, 0, Vector3.Distance(ShakerToShake.transform.position, transform.position) / Radious);
                     shakerToShake.Shake(ShakeSpeed, ShakeDuration, ShakeStartIntensity, ShakeEndIntensity, MaxAngle, ShakeIntensityByDistance * ShakeIntensity);
+                }
+                else
+                {
+                    var cam = FindFirstObjectByType<JUTPS.CameraSystems.JUCameraController>();
+                    Shaker shakerToShake = (cam == null) ? null : cam.GetComponentInChildren<Shaker>();
+                    if(shakerToShake != null)
+                    {
+                        ShakerToShake = shakerToShake;
+                        float ShakeIntensityByDistance = (IgnoreDistance) ? 1 : Mathf.Lerp(1, 0, Vector3.Distance(ShakerToShake.transform.position, transform.position) / Radious);
+                        ShakerToShake.Shake(ShakeSpeed, ShakeDuration, ShakeStartIntensity, ShakeEndIntensity, MaxAngle, ShakeIntensityByDistance * ShakeIntensity);
+                    }
                 }
             }
             else
             {
-                ShakerToShake.Shake(ShakeSpeed, ShakeDuration, ShakeStartIntensity, ShakeEndIntensity, MaxAngle, ShakeIntensity);
+                float ShakeIntensityByDistance = (IgnoreDistance) ? 1 : Mathf.Lerp(1, 0, Vector3.Distance(ShakerToShake.transform.position, transform.position) / Radious);
+                ShakerToShake.Shake(ShakeSpeed, ShakeDuration, ShakeStartIntensity, ShakeEndIntensity, MaxAngle, ShakeIntensityByDistance * ShakeIntensity);
             }
         }
     }

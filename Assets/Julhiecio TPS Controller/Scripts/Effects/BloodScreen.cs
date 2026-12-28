@@ -6,11 +6,15 @@ namespace JUTPS.FX
 {
     [AddComponentMenu("JU TPS/FX/Blood Screen")]
     [RequireComponent(typeof(Image))]
-    public class BloodScreen : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class BloodScreen : MonoBehaviour
     {
         private static BloodScreen _instance;
 
         public static BloodScreen Instance;
+        private JUCharacterController _player;
         private IHealth _playerHealth;
         private Image img;
         private float healthvalue;
@@ -20,25 +24,21 @@ namespace JUTPS.FX
         {
             Debug.Assert(_instance == null || _instance == this, $"{nameof(BloodScreen)}: ({name}) Multiple instances are not allowed.");
 
-            var player = GameObject.FindGameObjectWithTag("Player");
-            _playerHealth = JUGameManager.PlayerController.GetComponent<IHealth>();
             img = GetComponent<Image>();
             Instance = this;
 
-#if UNITY_6000_3_OR_NEWER
             IHealth.OnAnyDamaged += OnHealthDamaged;
-#endif
         }
 
         private void OnDestroy()
         {
-#if UNITY_6000_3_OR_NEWER
             IHealth.OnAnyDamaged -= OnHealthDamaged;
-#endif
         }
 
         private void Update()
         {
+            RefreshPlayer();
+
             if (_playerHealth == null)
             {
                 return;
@@ -47,6 +47,17 @@ namespace JUTPS.FX
             healthvalue = Mathf.Lerp(healthvalue, _playerHealth.NormalizedHealth, 15 * Time.deltaTime);
             currentColor = Color.Lerp(Color.white, Color.clear, healthvalue);
             img.color = Color.Lerp(img.color, currentColor, 5 * Time.deltaTime);
+        }
+
+        private void RefreshPlayer()
+        {
+            if (_player == JUGameManager.PlayerController)
+            {
+                return;
+            }
+
+            _player = JUGameManager.PlayerController;
+            _playerHealth = _player ? _player.GetComponent<IHealth>() : null;
         }
 
         private void PlayerHasHited()
@@ -64,15 +75,24 @@ namespace JUTPS.FX
             Instance.PlayerHasHited();
         }
 
-#if UNITY_6000_3_OR_NEWER
         private void OnHealthDamaged(IHealth.DamageResultInfo info)
         {
-            if (info.DamagedObject is MonoBehaviour script && script.gameObject == JUGameManager.PlayerController.gameObject)
+            RefreshPlayer();
+
+            if (!_player || !(info.DamagedObject is MonoBehaviour script) || script.gameObject != _player.gameObject)
             {
-                _playerHealth = info.DamagedObject;
-                PlayerHasHited();
+                return;
             }
-        }
+
+            _playerHealth = info.DamagedObject;
+
+#if !UNITY_6000_3_OR_NEWER
+            if (script is JUHealth health && health.UseBloodScreenEffect == false)
+            {
+                return;
+            }
 #endif
+            PlayerHasHited();
+        }
     }
 }

@@ -10,7 +10,10 @@ using JUTPS.CameraSystems;
 namespace JUTPS.ActionScripts
 {
 
-    public class AimOnRightJoystickDirection : JUTPSAction
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class AimOnRightJoystickDirection : JUTPSAction
     {
         [HideInInspector] public static Vector3 AimPosition;
         [HideInInspector] private JUCameraController cameraController;
@@ -30,7 +33,11 @@ namespace JUTPS.ActionScripts
         [HideInInspector] public bool IsUsingJoystick;
         void Start()
         {
+#if UNITY_2022_2_OR_NEWER
+            cameraController = FindAnyObjectByType<JUCameraController>();
+#else
             cameraController = FindObjectOfType<JUCameraController>();
+#endif
 
             if (SidescrollerAimMode) // Look to forward (right vector) of 2D view.
             {
@@ -39,7 +46,6 @@ namespace JUTPS.ActionScripts
             }
         }
 
-        // Update is called once per frame
         void Update()
         {
             if (Enabled == false)
@@ -101,8 +107,6 @@ namespace JUTPS.ActionScripts
                 float clampedYInput = Mathf.Clamp(Yinput, -AngleAdjustThreshold, AngleAdjustThreshold);
 
                 Direction.z = Mathf.Lerp(TPSCharacter.transform.position.z + 0.1f, -Mathf.Abs(clampedYInput), new Vector3(Xinput, Yinput).magnitude * AngleAdjust);
-                //Direction.z = Mathf.Clamp(Direction.z, -AngleAdjustThreshold, AngleAdjustThreshold);
-                //Direction.z = Mathf.Lerp(TPSCharacter.transform.position.z - 3f, Yinput, new Vector3(Xinput, Yinput).magnitude + 0.5f);
 
                 AimPosition = TPSCharacter.PivotItemRotation.transform.position + Direction.normalized * DistanceFromCenter;
                 TPSCharacter.LookAtPosition = AimPosition;
@@ -115,7 +119,6 @@ namespace JUTPS.ActionScripts
                 Vector3 DesiredAimPosition = TPSCharacter.PivotItemRotation.transform.position + (DesiredDirection * Vector3.forward) * DistanceFromCenter + transform.up * UpOffset;
                 AimPosition = DesiredAimPosition;
 
-                //AimPosition = TPSCharacter.PivotItemRotation.transform.position + (Direction * DistanceFromCenter) + transform.up * UpOffset;
                 TPSCharacter.LookAtPosition = AimPosition;
             }
 

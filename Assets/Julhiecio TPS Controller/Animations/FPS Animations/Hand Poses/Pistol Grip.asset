@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a05a79843290874faedc333807153e3, type: 3}
+  m_Name: Pistol Grip
+  m_EditorClassIdentifier: 
+  Thumb:
+    Base: 1
+    Middle: 0.57272446
+    Tip: 0.591
+    Spread: -1
+  Index:
+    Base: 0.415
+    Middle: 0.41914925
+    Tip: 0.40092537
+    Spread: 0
+  Middle:
+    Base: 0.71006966
+    Middle: 0.71006966
+    Tip: 0.60706085
+    Spread: 0
+  Ring:
+    Base: 0.72380424
+    Middle: 0.72380424
+    Tip: 0.60706085
+    Spread: 0
+  Little:
+    Base: 0.7375388
+    Middle: 0.7375388
+    Tip: 0.60706085
+    Spread: 0

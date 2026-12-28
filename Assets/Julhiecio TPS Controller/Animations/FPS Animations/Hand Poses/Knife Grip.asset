@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a05a79843290874faedc333807153e3, type: 3}
+  m_Name: Knife Grip
+  m_EditorClassIdentifier: 
+  Thumb:
+    Base: 0.5
+    Middle: 0.45
+    Tip: 0.4
+    Spread: 0
+  Index:
+    Base: 0.82
+    Middle: 0.85
+    Tip: 0.7
+    Spread: 0
+  Middle:
+    Base: 0.88
+    Middle: 0.88
+    Tip: 0.7
+    Spread: 0
+  Ring:
+    Base: 0.9
+    Middle: 0.9
+    Tip: 0.72
+    Spread: 0
+  Little:
+    Base: 0.92
+    Middle: 0.92
+    Tip: 0.72
+    Spread: 0

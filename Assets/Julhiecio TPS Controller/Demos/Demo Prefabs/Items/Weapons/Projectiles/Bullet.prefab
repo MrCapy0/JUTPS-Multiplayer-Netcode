@@ -106,7 +106,7 @@ TrailRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Time: 0.1
+  m_Time: 0.02
   m_PreviewTimeScale: 1
   m_Parameters:
     serializedVersion: 3
@@ -124,7 +124,7 @@ TrailRenderer:
         inWeight: 0
         outWeight: 0.09174312
       - serializedVersion: 3
-        time: 1
+        time: 0.93814087
         value: 0
         inSlope: -0.000000074581834
         outSlope: -0.000000074581834
@@ -189,14 +189,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ffd145f13810704f8968789ae7fd9da, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  BulletVelocity: 150
-  BulletDamage: 20
-  DestroyTime: 0.015
+  BulletVelocity: 400
+  BulletDamage: 40
+  DestroyTime: 0
   HightPrecisionCollisionDetection: 1
   ImpactAddForce: 1
   Ricochet: 0
-  RicochetAngle: 25
-  MaxRicochets: 1
+  RicochetAngle: 90
+  MaxRicochets: 3
   RicochetsCount: 0
   MovementType: 1
   FinalPoint: {x: 0, y: 0, z: 0}
@@ -224,7 +224,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3163126826636465162}
-  m_Material: {fileID: 13400000, guid: 7538a0b55e2a1ad4389b7b48f04272f9, type: 2}
+  m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0

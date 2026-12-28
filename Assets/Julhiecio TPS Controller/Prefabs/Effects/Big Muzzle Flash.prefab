@@ -5019,7 +5019,7 @@ ParticleSystem:
   m_GameObject: {fileID: 3635391566405212756}
   serializedVersion: 8
   lengthInSec: 0.2
-  simulationSpeed: 5
+  simulationSpeed: 10
   stopAction: 0
   cullingMode: 0
   ringBufferMode: 0
@@ -5642,7 +5642,7 @@ ParticleSystem:
     serializedVersion: 6
     enabled: 1
     type: 4
-    angle: 55
+    angle: 20.62
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 1

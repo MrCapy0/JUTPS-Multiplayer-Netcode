@@ -10,7 +10,10 @@ namespace JU.Editor
     /// <summary>
     /// Editor utilities for JU systems.
     /// </summary>
-    public static class JUEditor
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public static partial class JUEditor
     {
         private class GameFocusChecker : MonoBehaviour
         {

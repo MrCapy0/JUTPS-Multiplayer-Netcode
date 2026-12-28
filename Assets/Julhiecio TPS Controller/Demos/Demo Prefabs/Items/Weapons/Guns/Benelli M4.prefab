@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: -8685322561433834658}
   - component: {fileID: 1702550380406776670}
   - component: {fileID: 6300209193804066228}
+  - component: {fileID: 8962721994884737260}
   m_Layer: 14
   m_Name: Benelli M4
   m_TagString: Untagged
@@ -39,6 +40,7 @@ Transform:
   - {fileID: 4066739867506401036}
   - {fileID: 3872773628310701935}
   - {fileID: 243298250299944900}
+  - {fileID: 6427627472174714160}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8023071111758220170
@@ -178,6 +180,10 @@ MonoBehaviour:
   ItemName: Benelli M4
   ItemSwitchID: 0
   CanUseItem: 1
+  DropEntireStack: 0
+  CanBeRotated: 1
+  SlotWidth: 3
+  SlotHeight: 2
   SingleUseItem: 0
   ContinuousUseItem: 1
   BlockFireMode: 0
@@ -191,14 +197,19 @@ MonoBehaviour:
   HoldPose: 2
   PushItemFrom: 1
   OppositeHandPosition: {fileID: 243298250299944900}
+  RightHandPose: {fileID: 11400000, guid: 9119c2430031e964fa3ccd79fe8e6070, type: 2}
+  LeftHandPose: {fileID: 11400000, guid: b62d03a857140504c87f59476b202f2e, type: 2}
+  FPSAnimations: {fileID: 11400000, guid: 38523ed1a0a85d74e97a414ca7f12105, type: 2}
   RaycastingLayers:
     serializedVersion: 2
     m_Bits: 0
   BulletsPerMagazine: 8
-  TotalBullets: 48
+  TotalBullets: 8
   BulletsAmounts: 8
   NumberOfShotgunBulletsPerShot: 12
   InfiniteAmmo: 0
+  ReloadMode: 1
+  AmmoItemName: 
   Fire_Rate: 0.8
   Precision: 20
   LossOfAccuracyPerShot: 0.05
@@ -213,8 +224,13 @@ MonoBehaviour:
   ScopeTexture: {fileID: 0}
   CameraFOV: 30
   GenerateProceduralAnimation: 1
+  RecoilDelay: 0.06
   RecoilForce: 0.151
   RecoilForceRotation: 25
+  RecoilKickSpeed: 50
+  RecoilBounce: 0.5
+  RecoilSideAmount: 0.2
+  AimRecoilMultiplier: 0.3
   SliderMovementAxis: 0
   GunSlider: {fileID: 0}
   SliderMovementOffset: 0
@@ -224,13 +240,28 @@ MonoBehaviour:
   WeaponRotationSpeed: 5
   CameraRecoilMultiplier: 0.8
   BulletCasingPrefab: {fileID: 0}
-  BulletCasingParticle: {fileID: 0}
-  IsParticle: 0
+  BulletCasingParticle: {fileID: 4749086475449287556}
+  IsParticle: 1
   ShootAudio: {fileID: 8300000, guid: 7b54595b170a2664fa7ef19fb52d52be, type: 3}
   ReloadAudio: {fileID: 8300000, guid: 17534bbf483d6194e802ccd8f011b494, type: 3}
   EmptyMagazineAudio: {fileID: 8300000, guid: be916288d58d41c449a94afa1c16b3dd, type: 3}
   WeaponEquipAudio: {fileID: 8300000, guid: b77e860d6e13ce24fbcd3ce025a40025, type: 3}
   OnShot:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 8962721994884737260}
+        m_TargetAssemblyTypeName: JUTPS.FX.ShakeOneTime, JUTPS
+        m_MethodName: Shake
+        m_Mode: 4
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 10
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  OnReload:
     m_PersistentCalls:
       m_Calls: []
 --- !u!54 &7206143403383268185
@@ -311,8 +342,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dec4c0aa2dbee55438193f1f61633e31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxSoundDistance: 20
+  MaxSoundDistance: 50
   SoundTag: {fileID: 0}
+--- !u!114 &8962721994884737260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5649899735864999517}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61efcddaf11a217488298dfc723c5194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShakerToShake: {fileID: 0}
+  ShakeOnAwake: 0
+  IgnoreDistance: 0
+  ShakeIntensity: 0.119
+  ShakeStartIntensity: 50
+  ShakeEndIntensity: 3
+  ShakeSpeed: 6.55
+  MaxAngle: 15
+  ShakeDuration: 0.1
+  ShakeRadious: 50
 --- !u!1 &6142990378359667555
 GameObject:
   m_ObjectHideFlags: 0
@@ -453,4 +506,84 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 09ede8a5085181f43a18d1369fb48cf5,
     type: 3}
   m_PrefabInstance: {fileID: 4604173199660169447}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6916595296950157978
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 128255432429760125}
+    m_Modifications:
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.003
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.278
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.49430263
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.5003505
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4995845
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.50569725
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 180.609
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -90.00702
+      objectReference: {fileID: 0}
+    - target: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -89.30301
+      objectReference: {fileID: 0}
+    - target: {fileID: 3767577630216416659, guid: a181e21b969ddb649a420178d2e007ff,
+        type: 3}
+      propertyPath: m_Name
+      value: Bullet Shell Shotgun Particle
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a181e21b969ddb649a420178d2e007ff, type: 3}
+--- !u!198 &4749086475449287556 stripped
+ParticleSystem:
+  m_CorrespondingSourceObject: {fileID: 2167509303343071518, guid: a181e21b969ddb649a420178d2e007ff,
+    type: 3}
+  m_PrefabInstance: {fileID: 6916595296950157978}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6427627472174714160 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 490659157194444714, guid: a181e21b969ddb649a420178d2e007ff,
+    type: 3}
+  m_PrefabInstance: {fileID: 6916595296950157978}
   m_PrefabAsset: {fileID: 0}

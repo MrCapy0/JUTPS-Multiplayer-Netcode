@@ -165,8 +165,9 @@ MonoBehaviour:
   BulletVelocity: 50
   BulletDamage: 400
   DestroyTime: 0
-  HightPrecisionCollisionDetection: 0
-  ImpactAddForce: 1
+  UsePool: 0
+  HightPrecisionCollisionDetection: 1
+  ImpactAddForce: 0
   Ricochet: 0
   RicochetAngle: 45
   MaxRicochets: 3

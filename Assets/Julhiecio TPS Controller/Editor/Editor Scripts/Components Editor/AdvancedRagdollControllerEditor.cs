@@ -46,6 +46,8 @@ namespace JUTPS.CustomEditors
         /// <inheritdoc/>
         public override void OnInspectorGUI()
         {
+            using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
             serializedObject.Update();
 
             JUTPSEditor.CustomEditorUtilities.JUTPSTitle("Advanced Ragdoll Controller");
@@ -63,6 +65,8 @@ namespace JUTPS.CustomEditors
                     serializedObject.FindProperty(nameof(RagdollController.TimeToGetUp)).floatValue = EditorGUILayout.Slider("  Time To Get Up", RagdollController.TimeToGetUp, 1f, 4f);
                     serializedObject.FindProperty(nameof(RagdollController.BlendSpeed)).floatValue = EditorGUILayout.Slider("  Blend Speed", RagdollController.BlendSpeed, 0f, 4f);
                     serializedObject.FindProperty(nameof(RagdollController.RagdollDrag)).floatValue = EditorGUILayout.Slider("  Ragdoll Bones Drag", RagdollController.RagdollDrag, 0.001f, 4f);
+                    serializedObject.FindProperty(nameof(RagdollController.UseRagdollInterpolation)).boolValue = EditorGUILayout.Toggle("  Use Ragdoll Interpolation", RagdollController.UseRagdollInterpolation);
+                    serializedObject.FindProperty(nameof(RagdollController.FallOrientationAxis)).enumValueIndex = (int)(AdvancedRagdollController.HipsAxis)EditorGUILayout.EnumPopup("  Fall Orientation Axis", RagdollController.FallOrientationAxis);
                 }
 
                 //STATE
@@ -78,11 +82,10 @@ namespace JUTPS.CustomEditors
                     serializedObject.FindProperty(nameof(RagdollController.ViewBodyDirection)).boolValue = EditorGUILayout.Toggle("  View Body Direction", RagdollController.ViewBodyDirection);
                     serializedObject.FindProperty(nameof(RagdollController.ViewBodyPhysics)).boolValue = EditorGUILayout.Toggle("  View Body Phyics", RagdollController.ViewBodyPhysics);
                     serializedObject.FindProperty(nameof(RagdollController.ViewHumanBodyBones)).boolValue = EditorGUILayout.Toggle("  View Body Bones", RagdollController.ViewHumanBodyBones);
+                    serializedObject.FindProperty(nameof(RagdollController.ViewFallOrientationAxis)).boolValue = EditorGUILayout.Toggle("  View Fall Orientation Axis", RagdollController.ViewFallOrientationAxis);
                 }
             }
             serializedObject.ApplyModifiedProperties();
-
-           // DrawDefaultInspector();
 
         }
     }

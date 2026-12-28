@@ -57,6 +57,7 @@ namespace JUTPS.VehicleSystem
             {
                 ForceMultiplier = 1;
                 Force = 100;
+                AutomaticReload = true;
                 ReloadTime = 4;
                 UseSpeed = 1;
                 MinAmountToUse = 0;
@@ -133,6 +134,9 @@ namespace JUTPS.VehicleSystem
         {
             get
             {
+                if (!NitroEnabled)
+                    return false;
+
                 if (IsReloadingNitro && CurrentNitroAmount <= Settings.MinAmountToUse)
                     return false;
 
@@ -145,7 +149,7 @@ namespace JUTPS.VehicleSystem
         /// </summary>
         public bool CanReloadNitro
         {
-            get => _reloadDelayNitroTimer >= Settings.StartReloadDelay;
+            get => Settings.AutomaticReload && _reloadDelayNitroTimer >= Settings.StartReloadDelay;
         }
 
         /// <summary>
@@ -192,7 +196,7 @@ namespace JUTPS.VehicleSystem
             if (!Vehicle.IsOn)
                 return;
 
-            if (UseDefaultControls)
+            if (UseDefaultControls && Vehicle.PlayerInputs)
             {
                 if (Vehicle.PlayerInputs.IsNitroPressed)
                     UseNitro();

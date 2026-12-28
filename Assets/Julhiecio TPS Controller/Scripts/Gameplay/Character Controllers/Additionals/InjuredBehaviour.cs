@@ -22,7 +22,6 @@ namespace JUTPS.ActionScripts
             startSprintSpeed = TPSCharacter.SprintingSpeedMax;
         }
 
-        // Update is called once per frame
         void Update()
         {
             if(TPSCharacter.CharacterHealth.Health < 20 && Injured == false)

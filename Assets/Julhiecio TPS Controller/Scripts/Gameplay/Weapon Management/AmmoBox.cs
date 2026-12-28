@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
+
 namespace JUTPS.WeaponSystem
 {
-
     [AddComponentMenu("JU TPS/Weapon System/Ammunition Box")]
     public class AmmoBox : MonoBehaviour
     {
@@ -41,5 +41,4 @@ namespace JUTPS.WeaponSystem
             }
         }
     }
-
 }

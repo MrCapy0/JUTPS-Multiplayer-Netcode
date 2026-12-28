@@ -13,7 +13,10 @@ namespace JU.SaveLoad
     /// <summary>
     /// Save and load files that contains data for each game scene or global data values.
     /// </summary>
-    public static class JUSaveLoad
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public static partial class JUSaveLoad
     {
         // Stores values that can be used on all program independent of the scene.
         private class GlobalData

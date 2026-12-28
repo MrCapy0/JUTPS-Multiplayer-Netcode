@@ -1,142 +1,220 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using JUTPS;
 using JUTPS.VehicleSystem;
 
 [DisallowMultipleComponent]
+[RequireComponent(typeof(JUVehicle))]
 public class JURagdollImpactDetector : MonoBehaviour
 {
     [Header("Detection")]
-    public bool enableDetection = true;
-    public bool OnlyDriving = true;
-    [SerializeField] private float velocityChangeThreshold = 12f;
-    [SerializeField] private float collisionImpactThreshold = 8f;
-    [SerializeField] private float ragdollCooldown = 0.5f;
-    [SerializeField] private float reEnableDelay = 1f;
+    // Horizontal speed lost in a single physics step.
+    public float VelocityChangeThreshold = 12;
 
-    private JUCharacterController character;
-    private Rigidbody playerRb;
-    private Rigidbody vehicleRb;
+    // Speed the collision impulse takes from the vehicle.
+    public float CollisionImpactThreshold = 8;
 
-    private Vector3 lastVelocity;
-    private Vector3 lastPosition;
+    public float ImpactCooldown = 0.5f;
 
-    private float lastRagdollTime;
-    private float reEnableTimer;
+    [Header("Driver")]
+    public bool RagdollDriverOnImpact = true;
 
-    private bool isTemporarilyDisabled;
+    // Time to start detecting impacts after entering the vehicle.
+    public float DelayAfterDriverEnter = 1;
 
-    void Awake()
+    [Header("Driver Body Collision")]
+    public bool UseDriverBodyCollision = true;
+
+    // Leave empty to use Default, Terrain, Walls and the vehicle layers.
+    public LayerMask DriverCollisionLayers;
+
+    // Slower touches do not throw the driver off.
+    public float DriverCollisionMinSpeed = 1;
+
+    [Header("Steep Angle")]
+    public bool UseSteepAngleCheck = true;
+
+    // Angle between the vehicle up and the world up.
+    [Range(0, 180)] public float SteepAngle = 60;
+
+    // Above this speed the vehicle can ride steep surfaces.
+    public float SteepAngleMaxSpeed = 5;
+    public float SteepAngleTime = 0.3f;
+
+    private JUVehicle Vehicle;
+    private JUVehicleWheelieAbility Wheelie;
+    private IVehicleDriver LastDriver;
+    private float LastHorizontalSpeed;
+    private float LastImpactTime;
+    private float DriverEnterTimer;
+
+    private float SteepAngleTimer;
+    private bool WasUprightWithDriver;
+
+    private readonly List<Collider> DriverBodyColliders = new List<Collider>();
+    private readonly Collider[] TouchedColliders = new Collider[32];
+
+    private bool CanDetectImpact => RagdollDriverOnImpact && Vehicle.IsOn && Vehicle.VehicleDriver != null && DriverEnterTimer <= 0 && Time.time >= LastImpactTime + ImpactCooldown;
+
+    private bool IsOnSteepAngle => Vector3.Angle(transform.up, Vector3.up) > SteepAngle;
+
+    private bool IsDoingWheelie => Wheelie && Wheelie.isActiveAndEnabled && Wheelie.IsRotatingVehicle;
+
+    private void Awake()
     {
-        character = GetComponent<JUCharacterController>();
-        playerRb = GetComponent<Rigidbody>();
+        Vehicle = GetComponent<JUVehicle>();
+        Wheelie = GetComponent<JUVehicleWheelieAbility>();
+
+        if (DriverCollisionLayers == 0) DriverCollisionLayers = LayerMask.GetMask("Default", "Terrain", "Walls", "VehicleMeshCollider", "Vehicle");
     }
 
-    void OnEnable()
+    private void FixedUpdate()
     {
-        character.DriveVehicles.OnEnterVehicle.AddListener(OnEnterVehicle);
-        character.DriveVehicles.OnExitVehicle.AddListener(OnExitVehicle);
+        DriverChangeCheck();
+        VelocityChangeCheck();
+        SteepAngleCheck();
     }
 
-    void OnDisable()
+    private void Update()
     {
-        character.DriveVehicles.OnEnterVehicle.RemoveListener(OnEnterVehicle);
-        character.DriveVehicles.OnExitVehicle.RemoveListener(OnExitVehicle);
+        DriverBodyCollisionCheck();
     }
 
-    void OnEnterVehicle(JUVehicle vehicle)
+    private void OnCollisionEnter(Collision collision)
     {
-        isTemporarilyDisabled = true;
-        reEnableTimer = reEnableDelay;
-
-        CacheVehicleRb();
+        CollisionImpactCheck(collision);
     }
 
-    void OnExitVehicle(JUVehicle vehicle)
+    private void DriverChangeCheck()
     {
-        vehicleRb = null;
-        lastVelocity = Vector3.zero;
-        lastPosition = transform.position;
-    }
-
-    void CacheVehicleRb()
-    {
-        var vehicle = character.DriveVehicles.CurrentVehicle;
-        if (vehicle != null)
-            vehicleRb = vehicle.GetComponent<Rigidbody>();
-    }
-
-    void FixedUpdate()
-    {
-        if (character == null) return;
-
-        if (!enableDetection || character.IsDead || character.IsRagdolled) return;
-
-        if (character.DriveVehicles.IsCharacterEntering) return;
-
-        if (character.IsDriving == false && OnlyDriving) return;
-
-
-        //  Delay in entering vehicles
-        if (isTemporarilyDisabled)
+        if (Vehicle.VehicleDriver != LastDriver)
         {
-            reEnableTimer -= Time.fixedDeltaTime;
-            if (reEnableTimer <= 0f)
-                isTemporarilyDisabled = false;
-            else
-                return;
+            LastDriver = Vehicle.VehicleDriver;
+            DriverEnterTimer = DelayAfterDriverEnter;
+            SteepAngleTimer = 0;
+            WasUprightWithDriver = false;
+            UpdateDriverBodyColliders();
         }
 
-        //  Cooldown
-        if (Time.time < lastRagdollTime + ragdollCooldown) return;
-
-        Vector3 currentVelocity = GetVelocity();
-
-        float sqrDeltaV = (currentVelocity - lastVelocity).sqrMagnitude;
-        float thresholdSqr = velocityChangeThreshold * velocityChangeThreshold;
-
-        if (sqrDeltaV > thresholdSqr)
+        if (DriverEnterTimer > 0)
         {
-            TriggerRagdoll();
+            DriverEnterTimer -= Time.fixedDeltaTime;
+        }
+    }
+
+    private void VelocityChangeCheck()
+    {
+        float horizontalSpeed = Vector3.ProjectOnPlane(Vehicle.RigidBody.linearVelocity, Vector3.up).magnitude;
+        float speedLoss = LastHorizontalSpeed - horizontalSpeed;
+        LastHorizontalSpeed = horizontalSpeed;
+
+        if (!CanDetectImpact) return;
+
+        if (speedLoss > VelocityChangeThreshold)
+        {
+            RagdollDriver();
+        }
+    }
+
+    private void CollisionImpactCheck(Collision collision)
+    {
+        if (!CanDetectImpact) return;
+
+        if (collision.impulse.magnitude / Vehicle.RigidBody.mass > CollisionImpactThreshold)
+        {
+            RagdollDriver();
+        }
+    }
+
+    #region DRIVER BODY COLLISION
+    private void UpdateDriverBodyColliders()
+    {
+        DriverBodyColliders.Clear();
+
+        if (LastDriver == null) return;
+
+        foreach (Collider bodyCollider in LastDriver.BodyColliders)
+        {
+            if (!bodyCollider || bodyCollider.isTrigger) continue;
+
+            DriverBodyColliders.Add(bodyCollider);
+        }
+    }
+
+    private void DriverBodyCollisionCheck()
+    {
+        if (!UseDriverBodyCollision || !CanDetectImpact || !WasUprightWithDriver) return;
+
+        foreach (Collider bodyCollider in DriverBodyColliders)
+        {
+            if (!bodyCollider || !bodyCollider.enabled || !bodyCollider.gameObject.activeInHierarchy) continue;
+
+            if (IsBodyColliderHit(bodyCollider))
+            {
+                RagdollDriver();
+                return;
+            }
+        }
+    }
+
+    private bool IsBodyColliderHit(Collider bodyCollider)
+    {
+        Bounds bounds = bodyCollider.bounds;
+        float radius = Mathf.Min(bounds.extents.x, bounds.extents.y, bounds.extents.z);
+        Vector3 bodyVelocity = Vehicle.RigidBody.GetPointVelocity(bounds.center);
+
+        // The collider bounds are only updated on physics steps, the sweep covers the distance between two updates.
+        Vector3 sweepEnd = bounds.center + bodyVelocity * (Time.deltaTime + Time.fixedDeltaTime);
+        int touchedCount = Physics.OverlapCapsuleNonAlloc(bounds.center, sweepEnd, radius, TouchedColliders, DriverCollisionLayers, QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < touchedCount; i++)
+        {
+            Collider touchedCollider = TouchedColliders[i];
+            if (touchedCollider.transform.IsChildOf(Vehicle.transform) || touchedCollider.transform.IsChildOf(Vehicle.VehicleDriver.transform)) continue;
+
+            Vector3 relativeVelocity = bodyVelocity;
+            if (touchedCollider.attachedRigidbody) relativeVelocity -= touchedCollider.attachedRigidbody.GetPointVelocity(bounds.center);
+
+            if (relativeVelocity.magnitude >= DriverCollisionMinSpeed) return true;
+        }
+
+        return false;
+    }
+    #endregion
+
+    #region STEEP ANGLE
+    private void SteepAngleCheck()
+    {
+        if (Vehicle.VehicleDriver == null) return;
+
+        if (!IsOnSteepAngle)
+        {
+            WasUprightWithDriver = true;
+            SteepAngleTimer = 0;
             return;
         }
 
-        lastVelocity = currentVelocity;
-        lastPosition = transform.position;
-    }
+        bool isTooSlow = Vehicle.RigidBody.linearVelocity.magnitude < SteepAngleMaxSpeed;
 
-    Vector3 GetVelocity()
-    {
-        if (character.DriveVehicles.IsDriving && vehicleRb != null)
-            return vehicleRb.linearVelocity;
-
-        if (playerRb != null && !playerRb.isKinematic)
-            return playerRb.linearVelocity;
-
-        return (transform.position - lastPosition) / Time.fixedDeltaTime;
-    }
-
-    void OnCollisionEnter(Collision collision)
-    {
-        if (!enableDetection) return;
-        if (character == null) return;
-        if (character.IsDriving == false && OnlyDriving) return;
-        if (character.IsDead) return;
-        if (Time.time < lastRagdollTime + ragdollCooldown) return;
-
-        float impactSqr = collision.relativeVelocity.sqrMagnitude;
-        float thresholdSqr = collisionImpactThreshold * collisionImpactThreshold;
-
-        if (impactSqr > thresholdSqr)
+        if (!UseSteepAngleCheck || !WasUprightWithDriver || !isTooSlow || IsDoingWheelie || !CanDetectImpact)
         {
-            TriggerRagdoll();
+            SteepAngleTimer = 0;
+            return;
+        }
+
+        SteepAngleTimer += Time.fixedDeltaTime;
+
+        if (SteepAngleTimer >= SteepAngleTime)
+        {
+            SteepAngleTimer = 0;
+            RagdollDriver();
         }
     }
+    #endregion
 
-    void TriggerRagdoll()
+    private void RagdollDriver()
     {
-        lastRagdollTime = Time.time;
-
-        //character.DriveVehicles.ExitVehicle();
-        character.Ragdoller.Fall();
+        LastImpactTime = Time.time;
+        Vehicle.RagdollDriver();
     }
 }

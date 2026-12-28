@@ -101,7 +101,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &8831127435744952200
 Transform:
   m_ObjectHideFlags: 0
@@ -111,7 +111,7 @@ Transform:
   m_GameObject: {fileID: 7064699835138387283}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: -0.00172, z: 0}
+  m_LocalPosition: {x: 0, y: -0.179, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -130,9 +130,9 @@ Light:
   m_Shape: 0
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Intensity: 3
-  m_Range: 100
-  m_SpotAngle: 54.026016
-  m_InnerSpotAngle: 41.49523
+  m_Range: 200
+  m_SpotAngle: 111.65138
+  m_InnerSpotAngle: 48.60914
   m_CookieSize: 10
   m_Shadows:
     m_Type: 0
@@ -258,6 +258,9 @@ MonoBehaviour:
   ItemName: Flash Light
   ItemSwitchID: 0
   CanUseItem: 1
+  CanBeRotated: 1
+  SlotWidth: 1
+  SlotHeight: 1
   SingleUseItem: 0
   ContinuousUseItem: 1
   BlockFireMode: 0
@@ -271,6 +274,9 @@ MonoBehaviour:
   HoldPose: 0
   PushItemFrom: 0
   OppositeHandPosition: {fileID: 0}
+  RightHandPose: {fileID: 11400000, guid: c7812f5088eae0a4f9763455ef366c44, type: 2}
+  LeftHandPose: {fileID: 11400000, guid: df14282f7c099ee45964a83e9a498baf, type: 2}
+  FPSAnimations: {fileID: 11400000, guid: 2036b98dbe88a6845b0cbc33f541d58a, type: 2}
   DisableCharacterFireModeOnStopUsing: 0
   OnUseItem:
     m_PersistentCalls:

@@ -12,7 +12,11 @@ namespace JUTPS.VehicleSystem
 		protected float _horizontal;
 		protected float _vertical;
 
+		private IVehicleDriver _vehicleDriver;
+
 		protected const float INPUTS_DEATH_ZONE = 0.1f;
+		protected const float PARKING_MAX_SPEED = 2;
+		protected const float PARKING_MAX_TILT_ANGLE = 45;
 
 		/// <summary>
 		/// Return true if the vehicle engine is on.
@@ -56,6 +60,28 @@ namespace JUTPS.VehicleSystem
 		/// The rigidbody body of this vehicle.
 		/// </summary>
 		public Rigidbody RigidBody { get; private set; }
+
+		/// <summary>
+		/// The character driving this vehicle, can be any script with the <see cref="IVehicleDriver"/> interface.
+		/// </summary>
+		public IVehicleDriver VehicleDriver
+		{
+			get => _vehicleDriver is Object driverObject && !driverObject ? null : _vehicleDriver;
+			set => _vehicleDriver = value;
+		}
+
+		/// <summary>
+		/// The <see cref="VehicleDriver"/> when it is a JU character, null for any other driver.
+		/// </summary>
+		public JUCharacterController Driver
+		{
+			get => VehicleDriver as JUCharacterController;
+			set => VehicleDriver = value;
+		}
+
+		public bool IsParking { get; set; }
+
+		public bool CanPark => RigidBody.linearVelocity.magnitude < PARKING_MAX_SPEED && Vector3.Angle(transform.up, Vector3.up) < PARKING_MAX_TILT_ANGLE;
 
 		/// <summary>
 		/// Returns true if the vehicle is grounded.
@@ -135,7 +161,7 @@ namespace JUTPS.VehicleSystem
 		/// </summary>
 		protected virtual void Start()
 		{
-
+			IsParking = !IsOn && CanPark;
 		}
 
 		/// <summary>
@@ -159,6 +185,8 @@ namespace JUTPS.VehicleSystem
 			// Update properties
 			Velocity = RigidBody.linearVelocity;
 			LocalVelocity = transform.InverseTransformDirection(Velocity);
+
+			if (IsOn) IsParking = false;
 		}
 
 		protected float ProcessInput(float targetInput, float currentInput, float riseRate, float fallRate, float deathZone = 0.1f)
@@ -168,18 +196,16 @@ namespace JUTPS.VehicleSystem
 			if (Mathf.Abs(targetInput) <= deathZone)
 				targetInput = 0f;
 
-			if (targetInput == 0 && Mathf.Abs(currentInput) <= deathZone)
+			if (targetInput == 0 && Mathf.Abs(currentInput) <= 0.001f)
 				return 0;
 
 			if (targetInput != 0)
 			{
-				float acceleration = riseRate * Time.deltaTime;
-				if (currentInput < targetInput) currentInput = Mathf.Min(currentInput + acceleration, targetInput);
-				else currentInput = Mathf.Max(currentInput - acceleration, targetInput);
+				currentInput = Mathf.LerpUnclamped(currentInput, targetInput, riseRate * Time.deltaTime);
 			}
 			else
 			{
-				currentInput -= fallRate * Time.deltaTime * (currentInput > 0 ? 1 : -1);
+				currentInput = Mathf.LerpUnclamped(currentInput, targetInput, fallRate * Time.deltaTime);
 			}
 
 			currentInput = Mathf.Clamp(currentInput, -1, 1);
@@ -208,10 +234,17 @@ namespace JUTPS.VehicleSystem
 		/// </summary>
 		/// <param name="Normal">The normal to align</param>
 		/// <param name="alignmentSpeed"></param>
-		protected void AlignVehicleToNormal(Vector3 Normal, float alignmentSpeed)
+		protected virtual void AlignVehicleToNormal(Vector3 Normal, float alignmentSpeed)
 		{
 			float speed = Mathf.Clamp01(alignmentSpeed * Time.deltaTime);
 			transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.FromToRotation(transform.up, Normal) * transform.rotation, speed);
+		}
+
+		public void RagdollDriver()
+		{
+			if (VehicleDriver == null) return;
+
+			VehicleDriver.FallFromVehicle();
 		}
 
 		/// <summary>
@@ -255,7 +288,9 @@ namespace JUTPS.VehicleSystem
 			}
 			public void AntiOverturn(Transform vehicle)
 			{
-				if (!IsOverturned) return;
+				if (!EnableAntiOverturn || !IsOverturned) return;
+				if (!Physics.Raycast(vehicle.position + Vector3.up, Vector3.down, out GroundHit, Mathf.Infinity, CheckboxLayerMask, QueryTriggerInteraction.Ignore)) return;
+
 				vehicle.rotation = Quaternion.Lerp(vehicle.rotation, Quaternion.FromToRotation(vehicle.up, GroundHit.normal) * vehicle.rotation, AntiOverturnSpeed * Time.deltaTime);
 			}
 		}
@@ -278,7 +313,6 @@ namespace JUTPS.VehicleSystem
 				Vector3 origin = vehicle.position + vehicle.right * CheckboxPosition.x + vehicle.up * CheckboxPosition.y + vehicle.forward * CheckboxPosition.z;
 				var checkbox = Physics.OverlapBox(origin, CheckboxScale, vehicle.rotation, CheckboxLayerMask);
 				Collided = (checkbox.Length != 0);
-				if (Collided) Debug.Log("collided");
 			}
 		}
 
@@ -293,7 +327,7 @@ namespace JUTPS.VehicleSystem
 			[Header("State")]
 			public bool IsCollided;
 
-			public RaycastHit raycastHit;
+			[System.NonSerialized] public RaycastHit raycastHit;
 
 			public void Check(Transform vehicle, Vector3 direction)
 			{
@@ -318,8 +352,8 @@ namespace JUTPS.VehicleSystem
 					UnityEditor.Handles.Label(wordlPosition + Vector3.right * 0.3f, Label);
 #endif
 				}
-				Gizmos.DrawWireSphere(position, pointScale * 1.05f);
-				Gizmos.DrawSphere(position, pointScale * 0.5f);
+				Gizmos.DrawWireSphere(wordlPosition, pointScale * 1.05f);
+				Gizmos.DrawSphere(wordlPosition, pointScale * 0.5f);
 			}
 			public static void DrawVehicleInclination(Transform RotationParent, Transform RotationChild)
 			{
@@ -372,6 +406,7 @@ namespace JUTPS.VehicleSystem
 					Gizmos.matrix = Matrix4x4.TRS(Vehicle.position, Vehicle.rotation, Vehicle.localScale);
 					Gizmos.color = OverturnCheck.IsOverturned ? Color.green : Color.red;
 					Gizmos.DrawWireCube(Vector3.zero + Vector3.up * OverturnCheck.CheckboxPosition.y + Vector3.right * OverturnCheck.CheckboxPosition.x + Vector3.forward * OverturnCheck.CheckboxPosition.z, OverturnCheck.CheckboxScale);
+					Gizmos.matrix = Matrix4x4.identity;
 				}
 			}
 			public static void DrawOverlapBoxCheck(JUVehicle.VehicleOverlapBoxCheck BoxCheck, Transform Vehicle)
@@ -379,6 +414,7 @@ namespace JUTPS.VehicleSystem
 				Gizmos.matrix = Matrix4x4.TRS(Vehicle.position, Vehicle.rotation, Vehicle.localScale);
 				Gizmos.color = BoxCheck.Collided ? Color.green : Color.red;
 				Gizmos.DrawWireCube(Vector3.zero + Vector3.up * BoxCheck.CheckboxPosition.y + Vector3.right * BoxCheck.CheckboxPosition.x + Vector3.forward * BoxCheck.CheckboxPosition.z, BoxCheck.CheckboxScale);
+				Gizmos.matrix = Matrix4x4.identity;
 			}
 		}
 	}
@@ -524,9 +560,7 @@ namespace JUTPS.VehicleSystem
 
 				if (JustRotateWheelXAxis && WheelMesh && WheelMesh.parent)
 				{
-					// Set directly the rot to Quaternion.Euler(angle, 0, 0) not works very well
-					// Because the new rot only rotates from 0 to 90 instead of 0 to 360, idk why this happen...
-					// So, apply the rotation calculating manually the axis angle works better for this case.
+					// Quaternion.Euler(angle, 0, 0) does not rotate from 0 to 360 here, the rotation is calculated manually.
 					rot = Quaternion.AngleAxis(_wheelRotationX, Vector3.right);
 					rot = WheelMesh.parent.rotation * rot;
 				}
@@ -651,7 +685,14 @@ namespace JUTPS.VehicleSystem
 			}
 		}
 
+		// The vehicle speed only changes on physics steps, so the steer limit can't follow it directly.
+		private const float STEER_VS_SPEED_SMOOTH = 8f;
+
+		// With few substeps the wheels rpm oscillates and the vehicle shakes forward and backward.
+		private const int WHEEL_SUBSTEPS = 12;
+
 		private float _brake;
+		private bool _forceBrake;
 
 		/// <summary>
 		/// The <see cref="ScriptableObject"/> that contains all <see cref="JUWheeledVehicle"/> controls.
@@ -723,6 +764,8 @@ namespace JUTPS.VehicleSystem
 		/// Returns the brake value similar to <see cref="Brake"/> input but with smooth provided from <see cref="DrivePadSmooth"/>.
 		/// </summary>
 		public float FinalBrake { get; protected set; }
+
+		public bool InvertSteer { get; set; }
 
 		/// <summary>
 		/// Return the number of wheels from the vehicle.
@@ -800,6 +843,7 @@ namespace JUTPS.VehicleSystem
 			base.Start();
 
 			UpdateCenterOfMass();
+			UpdateWheelSubsteps();
 		}
 
 		/// <inheritdoc/>
@@ -819,7 +863,8 @@ namespace JUTPS.VehicleSystem
 			if (!RigidBody)
 				return;
 
-			CurrentSteerVsSpeed = Mathf.Clamp01(SteerVsSpeed.Evaluate(Mathf.Abs(ForwardSpeed)));
+			float targetSteerVsSpeed = Mathf.Clamp01(SteerVsSpeed.Evaluate(Mathf.Abs(ForwardSpeed)));
+			CurrentSteerVsSpeed = Mathf.Lerp(CurrentSteerVsSpeed, targetSteerVsSpeed, STEER_VS_SPEED_SMOOTH * Time.deltaTime);
 
 			ProcessInputs();
 			UpdateWheels();
@@ -917,7 +962,7 @@ namespace JUTPS.VehicleSystem
 				engineTorque *= accelerationMultiplier;
 			}
 
-			float throttle = engineTorque * FinalVertical;
+			float throttle = _forceBrake ? 0 : engineTorque * FinalVertical;
 			float steer = FinalHorizontal * CurrentSteerVsSpeed;
 			UpdateWheels(throttle, steer, brake);
 		}
@@ -932,18 +977,33 @@ namespace JUTPS.VehicleSystem
 			}
 		}
 
+		private void UpdateWheelSubsteps()
+		{
+			foreach (WheelData wheel in WheelsData)
+			{
+				if (!wheel.WheelCollider) continue;
+
+				wheel.WheelCollider.ConfigureVehicleSubsteps(5, WHEEL_SUBSTEPS, WHEEL_SUBSTEPS);
+			}
+		}
+
 		private void ProcessInputs()
 		{
 			float brake = _brake;
-			bool forceBrake = false;
+			bool wasForceBraking = _forceBrake;
+			_forceBrake = false;
 
-			forceBrake |= _vertical > INPUTS_DEATH_ZONE && ForwardSpeed < -0.1f;
-			forceBrake |= _vertical < -INPUTS_DEATH_ZONE && ForwardSpeed > 0.1f;
+			_forceBrake |= _vertical > INPUTS_DEATH_ZONE && ForwardSpeed < -0.1f;
+			_forceBrake |= _vertical < -INPUTS_DEATH_ZONE && ForwardSpeed > 0.1f;
 
-			if (forceBrake)
+			if (_forceBrake)
 				brake = 1f;
 
-			FinalHorizontal = ProcessInput(_horizontal, FinalHorizontal, DrivePadSmooth.RiseRateSteer, DrivePadSmooth.FallRateSteer, INPUTS_DEATH_ZONE);
+			// Releases the wheels as soon as the vehicle can move to the other direction.
+			if (wasForceBraking && !_forceBrake)
+				FinalBrake = brake;
+
+			FinalHorizontal = ProcessInput(InvertSteer ? -_horizontal : _horizontal, FinalHorizontal, DrivePadSmooth.RiseRateSteer, DrivePadSmooth.FallRateSteer, INPUTS_DEATH_ZONE);
 			FinalVertical = ProcessInput(_vertical, FinalVertical, DrivePadSmooth.RiseRateThrottle, DrivePadSmooth.FallRateThrotte, INPUTS_DEATH_ZONE);
 			FinalBrake = ProcessInput(brake, FinalBrake, DrivePadSmooth.RiseRateBrake, DrivePadSmooth.RiseFallBrake, INPUTS_DEATH_ZONE);
 		}

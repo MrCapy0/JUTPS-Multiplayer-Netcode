@@ -1,0 +1,174 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b2958ebd53eece4fa67c6e269bf9a90, type: 3}
+  m_Name: Katana Attack 3
+  m_EditorClassIdentifier: 
+  Duration: 0.98
+  Speed: 1
+  Loop: 0
+  SyncWithSteps: 0
+  BlendTime: 0.09
+  UseItemWieldPosition: 0
+  SupportHand: 0
+  Keyframes:
+  - Time: 0
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.346, y: 0.159, z: 0.45}
+      Rotation: {x: 4.7, y: -5.4, z: -92.6}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.142, y: -0.086, z: 0.005}
+      Rotation: {x: -33.4, y: 6.2, z: 161.2}
+      ElbowAngle: 30
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 0.133
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.273, y: 0.331, z: 0.44}
+      Rotation: {x: -10.9, y: -6.1, z: -83.5}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.142, y: -0.086, z: 0.005}
+      Rotation: {x: -33.4, y: 6.2, z: 161.2}
+      ElbowAngle: 30
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 0.255
+    StopOnKeyframe: 1
+    RightHand:
+      Position: {x: 0.4216154, y: 0.3673385, z: 0.3804511}
+      Rotation: {x: -39.34204, y: 18.420294, z: -132.22014}
+      ElbowAngle: 30
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.139, y: -0.112, z: 0.028}
+      Rotation: {x: -57.9, y: 13.7, z: 157.3}
+      ElbowAngle: 30
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 0.32235295
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.19285625, y: 0.07939127, z: 0.49657702}
+      Rotation: {x: 47.862537, y: -23.90982, z: -116.04031}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.145, y: -0.066, z: -0.003}
+      Rotation: {x: -18.7, y: 3.4, z: 161.6}
+      ElbowAngle: 0
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 0.36941177
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.18112752, y: 0.046832114, z: 0.5093272}
+      Rotation: {x: 72.75455, y: -87.14197, z: -173.45378}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.145, y: -0.066, z: -0.003}
+      Rotation: {x: -18.7, y: 3.4, z: 161.6}
+      ElbowAngle: 0
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 0.44235295
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.14905103, y: -0.014745995, z: 0.46582505}
+      Rotation: {x: 56.35736, y: -150.77388, z: 125.63999}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.14382423, y: -0.07371282, z: 0.00017477007}
+      Rotation: {x: -24.457764, y: 4.447354, z: 161.55824}
+      ElbowAngle: 0
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 0.653
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.09957365, y: -0.11014965, z: 0.37007603}
+      Rotation: {x: 55.00003, y: -42.799988, z: -63.127747}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.141, y: -0.092, z: 0.008}
+      Rotation: {x: -38.3, y: 7.3, z: 160.9}
+      ElbowAngle: 0
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 0.75058824
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.22070126, y: 0.09791683, z: 0.42029312}
+      Rotation: {x: 14.20004, y: -25.399994, z: -33.86023}
+      ElbowAngle: 30
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.14, y: -0.097, z: 0.012}
+      Rotation: {x: -43.2, y: 8.6, z: 160.4}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 0.96
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.355, y: 0.174, z: 0.45}
+      Rotation: {x: -0.2, y: -5.1, z: -95.8}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.142, y: -0.086, z: 0.005}
+      Rotation: {x: -33.4, y: 6.2, z: 161.2}
+      ElbowAngle: 30
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  - Time: 1
+    StopOnKeyframe: 1
+    RightHand:
+      Position: {x: 0.346, y: 0.159, z: 0.45}
+      Rotation: {x: 4.7, y: -5.4, z: -92.6}
+      ElbowAngle: 20
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+    LeftHand:
+      Position: {x: 0.142, y: -0.086, z: 0.005}
+      Rotation: {x: -33.4, y: 6.2, z: 161.2}
+      ElbowAngle: 30
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: dd4a286b3b8e36b4390b2d4e217f175b, type: 2}
+  PositionOffset: {x: 0, y: 0, z: 0}
+  RotationOffset: {x: 0, y: 0, z: 0}
+  Motion:
+    BreathingPosition: {x: 0, y: 0, z: 0}
+    BreathingRotation: {x: 0, y: 0, z: 0}
+    StepPosition: {x: 0, y: 0, z: 0}
+    StepRotation: {x: 0, y: 0, z: 0}
+  DamageStart: 0.252
+  DamageEnd: 0.5
+  NextAttackTime: 0.66
+  UseRightHandDamage: 1
+  UseLeftHandDamage: 1

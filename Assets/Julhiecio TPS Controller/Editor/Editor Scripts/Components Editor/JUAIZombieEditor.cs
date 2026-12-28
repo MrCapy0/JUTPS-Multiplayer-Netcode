@@ -1,143 +1,60 @@
 #if UNITY_EDITOR
 
-using UnityEngine;
-using UnityEditor;
 using JU.CharacterSystem.AI;
-namespace JUTPSEditor
+using UnityEditor;
+using UnityEngine;
+
+namespace JUTPS.CustomEditors
 {
-    [CustomEditor(typeof(JU_AI_Zombie))]
-    public class JU_AI_ZombieCharacterEditor : Editor
+    [CustomEditor(typeof(JU_AI_Zombie), true)]
+    public class JU_AI_ZombieCharacterEditor : JUCharacterAIEditor
     {
-        private JU_AI_Zombie _zombieAI;
-
-        private SerializedProperty _moveEnabled;
-        private SerializedProperty _navigationSettings;
-        private SerializedProperty _head;
-        private SerializedProperty _general;
-        private SerializedProperty _aimSpeed;
-
-        private SerializedProperty _overrideTarget;
-        private SerializedProperty _fieldOfView;
-        private SerializedProperty _damageDetector;
-        private SerializedProperty _hear;
-
-        private SerializedProperty _patrolPath;
-        private SerializedProperty _patrolArea;
-
-        private SerializedProperty _patrolRandomlyIfNotHavePath;
-        private SerializedProperty _onHearSoundBehavior;
-        private SerializedProperty _moveRandom;
-        private SerializedProperty _followPatrolPath;
-        private SerializedProperty _patrolInsideArea;
-        private SerializedProperty _moveToLastTargetPosition;
-        private SerializedProperty _searchLastTarget;
-        private SerializedProperty _attack;
-
-        private bool _showPatrolAI;
-        private bool _showSensors;
-        private bool _showPatrolAreas;
-        private bool _showStates;
-
-        void OnEnable()
+        protected override string[] GeneralProperties { get; } =
         {
-            _zombieAI = (JU_AI_Zombie)target;
+            nameof(JU_AI_Zombie.OverrideTarget),
+            nameof(JU_AI_Zombie.Head),
+            nameof(JU_AI_Zombie.General)
+        };
 
-            // Load states
-            _showPatrolAI = EditorPrefs.GetBool($"{nameof(JU_AI_ZombieCharacterEditor)}.{nameof(_showPatrolAI)}");
-            _showSensors = EditorPrefs.GetBool($"{nameof(JU_AI_ZombieCharacterEditor)}.{nameof(_showSensors)}");
-            _showPatrolAreas = EditorPrefs.GetBool($"{nameof(JU_AI_ZombieCharacterEditor)}.{nameof(_showPatrolAreas)}");
-            _showStates = EditorPrefs.GetBool($"{nameof(JU_AI_ZombieCharacterEditor)}.{nameof(_showStates)}");
+        protected override string[] SensorProperties { get; } =
+        {
+            nameof(JU_AI_Zombie.FieldOfView),
+            nameof(JU_AI_Zombie.DamageDetector),
+            nameof(JU_AI_Zombie.Hear)
+        };
 
-            _moveEnabled = serializedObject.FindProperty(nameof(_zombieAI.MoveEnabled));
-            _head = serializedObject.FindProperty(nameof(_zombieAI.Head));
-            _navigationSettings = serializedObject.FindProperty(nameof(_zombieAI.NavigationSettings));
-            _general = serializedObject.FindProperty(nameof(_zombieAI.General));
-            _aimSpeed = serializedObject.FindProperty(nameof(_zombieAI.AimSpeed));
+        protected override string[] PatrolAreaProperties { get; } =
+        {
+            nameof(JU_AI_Zombie.PatrolPath),
+            nameof(JU_AI_Zombie.PatrolArea)
+        };
 
-            _overrideTarget = serializedObject.FindProperty(nameof(_zombieAI.OverrideTarget));
-            _fieldOfView = serializedObject.FindProperty(nameof(_zombieAI.FieldOfView));
-            _damageDetector = serializedObject.FindProperty(nameof(_zombieAI.DamageDetector));
-            _hear = serializedObject.FindProperty(nameof(_zombieAI.Hear));
+        protected override string[] ActionProperties { get; } =
+        {
+            nameof(JU_AI_Zombie.PatrolRandomlyIfNotHavePath),
+            nameof(JU_AI_Zombie.OnHearSoundBehavior),
+            nameof(JU_AI_Zombie.MoveRandom),
+            nameof(JU_AI_Zombie.FollowPatrolPath),
+            nameof(JU_AI_Zombie.PatrolInsideArea),
+            nameof(JU_AI_Zombie.MoveToLastTargetPosition),
+            nameof(JU_AI_Zombie.SearchLastTarget),
+            nameof(JU_AI_Zombie.Attack)
+        };
 
-            _patrolPath = serializedObject.FindProperty(nameof(_zombieAI.PatrolPath));
-            _patrolArea = serializedObject.FindProperty(nameof(_zombieAI.PatrolArea));
+        private JU_AI_Zombie ZombieAI => (JU_AI_Zombie)target;
 
-            _patrolRandomlyIfNotHavePath = serializedObject.FindProperty(nameof(_zombieAI.PatrolRandomlyIfNotHavePath));
-            _onHearSoundBehavior = serializedObject.FindProperty(nameof(_zombieAI.OnHearSoundBehavior));
-            _moveRandom = serializedObject.FindProperty(nameof(_zombieAI.MoveRandom));
-            _followPatrolPath = serializedObject.FindProperty(nameof(_zombieAI.FollowPatrolPath));
-            _patrolInsideArea = serializedObject.FindProperty(nameof(_zombieAI.PatrolInsideArea));
-            _moveToLastTargetPosition = serializedObject.FindProperty(nameof(_zombieAI.MoveToLastTargetPosition));
-            _searchLastTarget = serializedObject.FindProperty(nameof(_zombieAI.SearchLastTarget));
-            _attack = serializedObject.FindProperty(nameof(_zombieAI.Attack));
+        #region STATES
+        protected override string GetTitle()
+        {
+            return "Zombie AI";
         }
 
-        private void OnDisable()
+        protected override void DrawStateFields()
         {
-            // Save states
-            EditorPrefs.SetBool($"{nameof(JU_AI_ZombieCharacterEditor)}.{nameof(_showPatrolAI)}", _showPatrolAI);
-            EditorPrefs.SetBool($"{nameof(JU_AI_ZombieCharacterEditor)}.{nameof(_showSensors)}", _showSensors);
-            EditorPrefs.SetBool($"{nameof(JU_AI_ZombieCharacterEditor)}.{nameof(_showPatrolAreas)}", _showPatrolAreas);
-            EditorPrefs.SetBool($"{nameof(JU_AI_ZombieCharacterEditor)}.{nameof(_showStates)}", _showStates);
+            EditorGUILayout.EnumPopup("Current State", ZombieAI.CurrentState);
+            EditorGUILayout.ObjectField("Current Target", ZombieAI.CurrentTarget, typeof(Collider), true);
         }
-
-        public override void OnInspectorGUI()
-        {
-            serializedObject.Update();
-
-            GUIStyle toolbarStyle = JUTPSEditor.CustomEditorStyles.Toolbar();
-
-            JUTPSEditor.CustomEditorUtilities.JUTPSTitle("Zombie AI Behaviour");
-
-            // Patrol AI
-            _showPatrolAI = GUILayout.Toggle(_showPatrolAI, "Zombie AI", toolbarStyle);
-            if (_showPatrolAI)
-            {
-                EditorGUILayout.PropertyField(_moveEnabled);
-                EditorGUILayout.PropertyField(_navigationSettings, true);
-                EditorGUILayout.PropertyField(_overrideTarget);
-                EditorGUILayout.PropertyField(_head);
-                EditorGUILayout.PropertyField(_general, true);
-                EditorGUILayout.PropertyField(_aimSpeed);
-                EditorGUILayout.Space();
-            }
-
-            // Sensors
-            _showSensors = GUILayout.Toggle(_showSensors, "Sensors", toolbarStyle);
-            if (_showSensors)
-            {
-                EditorGUILayout.PropertyField(_fieldOfView, true);
-                EditorGUILayout.PropertyField(_damageDetector, true);
-                EditorGUILayout.PropertyField(_hear, true);
-                EditorGUILayout.Space(20);
-            }
-
-            // Patrol Areas
-            _showPatrolAreas = GUILayout.Toggle(_showPatrolAreas, "Patrol Areas", toolbarStyle);
-            if (_showPatrolAreas)
-            {
-                EditorGUILayout.PropertyField(_patrolPath);
-                EditorGUILayout.PropertyField(_patrolArea);
-                EditorGUILayout.Space(20);
-            }
-
-            // States
-            _showStates = GUILayout.Toggle(_showStates, "States", toolbarStyle);
-            if (_showStates)
-            {
-                EditorGUILayout.PropertyField(_patrolRandomlyIfNotHavePath);
-                EditorGUILayout.PropertyField(_onHearSoundBehavior);
-                EditorGUILayout.PropertyField(_moveRandom, true);
-                EditorGUILayout.PropertyField(_followPatrolPath, true);
-                EditorGUILayout.PropertyField(_patrolInsideArea, true);
-                EditorGUILayout.PropertyField(_moveToLastTargetPosition, true);
-                EditorGUILayout.PropertyField(_searchLastTarget, true);
-                EditorGUILayout.PropertyField(_attack, true);
-                EditorGUILayout.Space();
-            }
-
-            serializedObject.ApplyModifiedProperties();
-        }
+        #endregion
     }
 }
 

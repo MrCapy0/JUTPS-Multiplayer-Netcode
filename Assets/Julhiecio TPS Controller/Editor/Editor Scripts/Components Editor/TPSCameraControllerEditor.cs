@@ -31,6 +31,8 @@ namespace JUTPS.CustomEditors
 
         public override void OnInspectorGUI()
         {
+            using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
             serializedObject.Update();
 
             JUTPSEditor.CustomEditorUtilities.JUTPSTitle("Camera Controller");
@@ -92,7 +94,6 @@ namespace JUTPS.CustomEditors
 
                 if (((LayerMask)raycast_camera_collision.intValue).value == 0)
                 {
-                    // keep behavior: set default mask if none assigned
                     target.CameraCollisionLayerMask = JUTPSEditor.LayerMaskUtilities.CrosshairMask();
                 }
 

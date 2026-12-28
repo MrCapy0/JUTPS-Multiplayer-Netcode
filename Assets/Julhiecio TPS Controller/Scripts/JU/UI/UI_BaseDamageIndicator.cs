@@ -26,6 +26,15 @@ namespace JU.UI
                 SetupPlayer();
             }
 
+            private void Update()
+            {
+                // The cast also detects a destroyed player, the interface alone doesn't.
+                if ((_playerHealth as Component) == null)
+                {
+                    SetupPlayer();
+                }
+            }
+
             private void OnDestroy()
             {
                 if (_playerHealth != null)
@@ -57,7 +66,7 @@ namespace JU.UI
                 if ((_playerHealth != null && JUGameManager.PlayerController != null) ||
                     (_playerHealth == null && JUGameManager.PlayerController == null))
                 {
-                    if (_playerHealth is MonoBehaviour healthComponent && healthComponent.gameObject == JUGameManager.PlayerController.gameObject)
+                    if (_playerHealth is MonoBehaviour healthComponent && healthComponent && healthComponent.gameObject == JUGameManager.PlayerController.gameObject)
                     {
                         return;
                     }
@@ -108,12 +117,21 @@ namespace JU.UI
             EaseOutCircular
         }
 
+        private enum DirectionReference
+        {
+            Camera,
+            Character
+        }
+
         private static Dictionary<Transform, IndicatorManager> _managers;
 
         [SerializeField] private float _showDuration;
         [SerializeField] private float _fadeDuration;
         [SerializeField] private FadeMode _fadeMode;
         [SerializeField] private ShowMode _showMode;
+
+        // Use Character for top-down cameras.
+        [SerializeField] private DirectionReference _directionReference;
 
         public static event UnityAction<IHealth.DamageResultInfo> OnShow;
 
@@ -180,6 +198,7 @@ namespace JU.UI
             _fadeDuration = 0.5f;
             _fadeMode = FadeMode.EaseOutCircular;
             _showMode = ShowMode.Dynamic;
+            _directionReference = DirectionReference.Camera;
         }
 
         protected virtual void Awake()
@@ -236,13 +255,6 @@ namespace JU.UI
 
         private void UpdateRotation()
         {
-            if (Camera == null || !Camera.isActiveAndEnabled)
-            {
-                Camera = Camera.main;
-            }
-
-            Debug.Assert(Camera != null, "Camera.main is null. Please ensure there is a main camera in the scene.");
-
             Vector3 fromPosition = CurrentDamageInfo.HitOriginPosition;
             if (fromPosition == Vector3.zero && CurrentDamageInfo.DamageOwner != null)
             {
@@ -265,36 +277,47 @@ namespace JU.UI
                 }
             }
 
-            Vector3 hitDirection = Camera.transform.InverseTransformPoint(fromPosition);
+            Vector3 hitDirection = GetDirectionReference().InverseTransformPoint(fromPosition);
             float angle = Mathf.Atan2(hitDirection.x, hitDirection.z) * Mathf.Rad2Deg;
             transform.localEulerAngles = new Vector3(0, 0, -angle);
         }
 
+        private Transform GetDirectionReference()
+        {
+            if (_directionReference == DirectionReference.Character && CurrentDamageInfo.DamagedObject is MonoBehaviour character)
+            {
+                return character.transform;
+            }
+
+            if (Camera == null || !Camera.isActiveAndEnabled)
+            {
+                Camera = Camera.main;
+            }
+
+            Debug.Assert(Camera != null, "Camera.main is null. Please ensure there is a main camera in the scene.");
+
+            return Camera != null ? Camera.transform : transform.root;
+        }
+
         private void CreateManagerIfNull()
         {
-            // Ensure dictionary exists.
             _managers ??= new Dictionary<Transform, IndicatorManager>();
 
-            // Use the parent transform as dictionary key. If parent is null (root), use this transform as fallback.
             Transform parent = transform.parent ?? transform;
 
-            // If an entry already exists, validate it.
             if (_managers.TryGetValue(parent, out IndicatorManager existingManager))
             {
-                // If the existing manager reference was destroyed (null), remove the stale entry so we can recreate.
                 if (existingManager == null)
                 {
                     _managers.Remove(parent);
                 }
                 else
                 {
-                    // Reuse existing manager.
                     Manager = existingManager;
                     return;
                 }
             }
 
-            // Create a new manager attached to the parent GameObject.
             IndicatorManager manager = parent.gameObject.AddComponent<IndicatorManager>();
             manager.Template = this;
             manager.OnShowIndicator += (info) =>
@@ -304,13 +327,6 @@ namespace JU.UI
 
             _managers.Add(parent, manager);
             Manager = manager;
-
-#if UNITY_6000_3_OR_NEWER
-            EntityId parentId = parent.GetEntityId();
-#else
-            int parentId = parent.GetInstanceID();
-#endif
-            Debug.Log($"[UI_BaseDamageIndicator] Created IndicatorManager for parent '{parent.name}' (instance id {parentId}).");
         }
 
         /// <summary>

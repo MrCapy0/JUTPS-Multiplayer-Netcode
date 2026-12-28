@@ -133,8 +133,6 @@ namespace JUTPSActions
                 ActionState = StateOfAction.Started;
                 IsActionPlaying = true;
                 OnActionStarted();
-
-                //Debug.Log("Started State");
             }
             //PLAYING STATE
             if (ActionCurrentTime > 0.001f && ActionCurrentTime < ActionDuration)
@@ -151,7 +149,6 @@ namespace JUTPSActions
                 ActionState = StateOfAction.Ended;
                 ActionEnded = true;
                 ActionCurrentTime = 0;
-                //Debug.Log("Ended State");
                 OnActionEnded();
             }
 
@@ -166,8 +163,6 @@ namespace JUTPSActions
                 NoneAction = true;
                 ActionCurrentTime = 0;
                 OnNoAction();
-
-                //Debug.Log("None State");
             }
         }
 
@@ -238,7 +233,6 @@ namespace JUTPSActions
         {
             if (TPSCharacter.HoldableItemInUseRightHand != null)
             {
-                //LasUsedItemID = JUTPS.InventorySystem.JUInventory.GetGlobalItemSwitchID(TPSCharacter.HoldableItemInUseRightHand, TPSCharacter.Inventory);
                 LasUsedItemID = TPSCharacter.HoldableItemInUseRightHand.ItemSwitchID;
             }
             else

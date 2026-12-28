@@ -9,7 +9,10 @@ namespace JUTPS
     /// The pause game system.
     /// </summary>
     [AddComponentMenu("JU TPS/Utilities/JU Pause Game")]
-    public class JUPauseGame : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class JUPauseGame : MonoBehaviour
     {
         private static JUPauseGame _instance;
         private FX.JUSlowmotion _slowmotionInstance;
@@ -55,7 +58,11 @@ namespace JUTPS
             {
                 if (!_instance)
                 {
+#if UNITY_2022_2_OR_NEWER
+                    _instance = FindAnyObjectByType<JUPauseGame>(FindObjectsInactive.Include);
+#else
                     _instance = FindObjectOfType<JUPauseGame>(true);
+#endif
 
                     if (!_instance)
                     {
@@ -89,9 +96,14 @@ namespace JUTPS
 
             AllowSetPaused = true;
             Time.timeScale = 1;
+            AudioListener.pause = false;
             IsPaused = false;
 
+#if UNITY_2022_2_OR_NEWER
+            _slowmotionInstance = FindAnyObjectByType<FX.JUSlowmotion>();
+#else
             _slowmotionInstance = FindObjectOfType<FX.JUSlowmotion>();
+#endif
             PauseInputs.OnButtonsDown.AddListener(OnPressPauseInput);
         }
 
@@ -150,6 +162,7 @@ namespace JUTPS
 
             IsPaused = !IsPaused;
             Time.timeScale = IsPaused ? 0 : 1;
+            AudioListener.pause = IsPaused;
 
             if (Instance._slowmotionInstance)
                 Instance._slowmotionInstance.EnableSlowmotion = !IsPaused;
@@ -168,6 +181,7 @@ namespace JUTPS
 
             IsPaused = false;
             Time.timeScale = 1;
+            AudioListener.pause = false;
 
             _instance = null;
             _slowmotionInstance = null;

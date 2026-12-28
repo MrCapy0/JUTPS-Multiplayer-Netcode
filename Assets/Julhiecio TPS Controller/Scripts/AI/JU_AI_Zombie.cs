@@ -64,7 +64,7 @@ namespace JU.CharacterSystem.AI
             /// <summary>
             /// The maximum time that the zombie can seach for the target.
             /// </summary>
-            [Tooltip("The maximum time that the zombie can seach for the target. \nAfter lost the target, the zombie will move to the last target position and search for it for this time.")]
+            [Tooltip("The maximum time that the zombie can search for the target. \nAfter losing the target, the zombie will move to the last target position and search for it for this time.")]
             public float SearhLastTargetTime;
         }
 
@@ -148,7 +148,7 @@ namespace JU.CharacterSystem.AI
         /// <summary>
         /// Control the AI to move throught a path when not have a target to attack.
         /// </summary>
-        [Tooltip("Control the AI to move throught a path when not have a target to attack.")]
+        [Tooltip("Control the AI to move through a path when it does not have a target to attack.")]
         public FollowWaypoint FollowPatrolPath;
 
         /// <summary>
@@ -167,7 +167,7 @@ namespace JU.CharacterSystem.AI
         /// <summary>
         /// Control the AI to search the losed target moving randomly closest to the last losed target position.
         /// </summary>
-        [Tooltip("Control the AI to search the losed target moving randomly closest to the last losed target position.")]
+        [Tooltip("Control the AI to search the lost target moving randomly close to the last target position.")]
         public MoveRandomAroundPoint SearchLastTarget;
 
         /// <summary>

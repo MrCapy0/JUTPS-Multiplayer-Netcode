@@ -24,6 +24,10 @@ namespace JUTPS.WeaponSystem
         public override void Update()
         {
             base.Update();
+            // Dying mid-swing skips the attack state exit.
+            if (IsUsingItem && TPSOwner != null && (TPSOwner.IsDead || TPSOwner.IsRagdolled))
+                StopUseItem();
+
             DamagerToEnable.gameObject.SetActive(IsUsingItem);
             if (DamagerToEnable.IsColliding && EnableHealthLoss)
             {

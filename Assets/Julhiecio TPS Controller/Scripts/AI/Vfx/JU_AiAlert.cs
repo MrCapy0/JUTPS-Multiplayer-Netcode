@@ -8,7 +8,10 @@ namespace JUTPS.AI.Vfx
     /// Show an alert when the AI find a new target or when hear something (if have <see cref="JU.CharacterSystem.AI.HearSystem.HearSensor"/>).
     /// The script can be added to the AI or as child of the AI.
     /// </summary>
-    public class JU_AiAlert : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class JU_AiAlert : MonoBehaviour
     {
         private static Camera _mainCamera;
 

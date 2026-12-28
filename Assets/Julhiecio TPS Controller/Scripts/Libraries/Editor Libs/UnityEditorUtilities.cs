@@ -18,7 +18,6 @@ namespace JUTPSEditor
         public static GUIStyle NormalStateStyle()
         {
             GUIStyle normalStateStyle = new GUIStyle(EditorStyles.objectField);
-            //normalStateStyle.normal.textColor = new Color(0.3f, 0.7f, 0.3f, 1F);
             normalStateStyle.fontSize = 12;
             return normalStateStyle;
         }
@@ -61,7 +60,6 @@ namespace JUTPSEditor
         public static GUIStyle StateStyle()
         {
             GUIStyle DangerButton = new GUIStyle(EditorStyles.radioButton);
-            //DangerButton.font = JUTPSEditorFont();
             DangerButton.fontSize = 11;
             DangerButton.fontStyle = FontStyle.Normal;
             return DangerButton;
@@ -73,14 +71,9 @@ namespace JUTPSEditor
         }
         public static GUIStyle Toolbar()
         {
-            //GUIStyle toolbar = new GUIStyle(EditorStyles.toolbarButton);
-
-            //GUIStyle toolbar = new GUIStyle(EditorStyles.objectField);
             GUIStyle toolbar = new GUIStyle(EditorStyles.objectFieldThumb);
 
-            //toolbar.normal.textColor = new Color(.8f, .8f, .8f, 1F);
             toolbar.alignment = TextAnchor.MiddleLeft;
-            //toolbar.font = JUTPSEditorFont();
             toolbar.fontSize = 13;
             toolbar.onNormal.background = CustomEditorUtilities.GetImage("TabBackground2");
 
@@ -90,8 +83,6 @@ namespace JUTPSEditor
         public static GUIStyle MiniToolbar()
         {
             GUIStyle toolbar = new GUIStyle(EditorStyles.objectField);
-            //HeaderStyle.normal.textColor = new Color(1, 1, 1, 1F);
-            //toolbar.font = JUTPSEditorFont();
             toolbar.fontSize = 14;
             toolbar.fontStyle = FontStyle.Normal;
             toolbar.alignment = TextAnchor.MiddleCenter;
@@ -107,8 +98,6 @@ namespace JUTPSEditor
         public static GUIStyle Title(int fontsize = 0)
         {
             GUIStyle titleStyle = new GUIStyle(EditorStyles.label);
-            //titleStyle.normal.textColor = new Color(1, 1, 1, 1F);
-            //titleStyle.font = JUTPSEditorFont();
 
             if (fontsize == 0)
             {
@@ -125,8 +114,6 @@ namespace JUTPSEditor
         public static GUIStyle Header()
         {
             GUIStyle header = new GUIStyle(EditorStyles.objectFieldThumb);
-            //GUIStyle header = new GUIStyle(EditorStyles.objectFieldThumb);
-            //titleStyle.normal.textColor = new Color(1, 1, 1, 1F);
             header.font = JUTPSEditorFont();
             header.fontSize = 18;
             return header;
@@ -141,27 +128,52 @@ namespace JUTPSEditor
         }
         public static Font JUTPSEditorFont()
         {
-            Font font = Resources.Load("Resources/Editor Resources/Fonts/Hyperjump Bold.otf") as Font;
-            return font;
+            return Resources.Load<Font>("Editor Resources/Fonts/Electrolize-Regular");
         }
     }
-    public static class CustomEditorUtilities
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public static partial class CustomEditorUtilities
     {
         private static Texture2D logo;
+        private const float InspectorTopMargin = 4;
+        private static readonly Color TitleLineColor = new Color(0.35f, 0.35f, 0.35f);
+
         public static void JUTPSTitle(string TitleName)
         {
             if (logo == null)
             {
                 logo = GetImage("JUTPSLOGO");
-                return;
             }
-            else
+
+            Rect titleRect = GUILayoutUtility.GetRect(0, 30, GUILayout.ExpandWidth(true));
+            Rect backgroundRect = new Rect(0, titleRect.y, EditorGUIUtility.currentViewWidth, titleRect.height);
+
+            // Covers the empty space that the Inspector leaves above the first field.
+            if (titleRect.y <= InspectorTopMargin)
             {
-                GUILayout.BeginHorizontal();
-                RenderImageWithResize(logo, new Vector2(70,20));
-                GUILayout.Label(TitleName, JUTPSEditor.CustomEditorStyles.Title());
-                GUILayout.EndHorizontal();
+                backgroundRect.yMin = 0;
             }
+
+            Rect logoRect = new Rect(titleRect.x, backgroundRect.center.y - 10, 70, 20);
+            Rect textRect = new Rect(logoRect.xMax + 8, backgroundRect.y, titleRect.xMax - logoRect.xMax - 8, backgroundRect.height);
+
+            EditorGUI.DrawRect(backgroundRect, JUWindowElements.AreaColor);
+            EditorGUI.DrawRect(new Rect(backgroundRect.x, backgroundRect.yMax - 1, backgroundRect.width, 1), TitleLineColor);
+
+            if (logo != null)
+            {
+                GUI.DrawTexture(logoRect, logo, ScaleMode.ScaleToFit);
+            }
+
+            GUIStyle titleStyle = CustomEditorStyles.Title();
+            titleStyle.font = CustomEditorStyles.JUTPSEditorFont();
+            titleStyle.fontStyle = FontStyle.Normal;
+            titleStyle.alignment = TextAnchor.MiddleLeft;
+            GUI.Label(textRect, TitleName, titleStyle);
+
+            GUILayout.Space(4);
         }
 
         public static void DrawTabItem(Texture2D Cover = null, string Title = "Title", string LabelText = "Description", float Height = 32, float Width = 256, bool NoBackground = false)
@@ -175,7 +187,6 @@ namespace JUTPSEditor
                 GUILayout.BeginHorizontal(GUILayout.Height(Height), GUILayout.Width(Width));
             }
             if (Cover != null) RenderImageWithResize(Cover, new Vector2(64, 64));
-           // GUILayout.Space(10);
 
           GUILayout.BeginVertical();
             GUILayout.Label(Title, JUTPSEditor.CustomEditorStyles.Title(16), GUILayout.Width(Width + (Cover == null ? Height + 37 : 0)));
@@ -205,6 +216,18 @@ namespace JUTPSEditor
         public static void RenderImageWithResize(Texture2D image, Vector2 Size)
         {
             GUILayout.Label(image, GUILayout.Width(Size.x), GUILayout.Height(Size.y));
+        }
+
+        public static GUIContent Icon(string iconName, string text)
+        {
+            GUIContent icon = EditorGUIUtility.IconContent(iconName);
+
+            if (icon == null || icon.image == null)
+            {
+                icon = new GUIContent();
+            }
+
+            return new GUIContent(" " + text, icon.image);
         }
     }
     public static class LayerMaskUtilities

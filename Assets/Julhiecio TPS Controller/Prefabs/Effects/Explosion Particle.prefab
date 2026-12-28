@@ -118,7 +118,7 @@ ParticleSystem:
       m_RotationOrder: 4
   moveWithTransform: 1
   moveWithCustomTransform: {fileID: 0}
-  scalingMode: 0
+  scalingMode: 1
   randomSeed: 0
   InitialModule:
     serializedVersion: 3
@@ -4865,17 +4865,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ExplodeOnAwake: 1
-  ExplosionForce: 50
+  ExplosionForce: 100
   ExplosionUpForce: 1
-  ExplosionRadious: 7
-  DamageCharacters: 1
-  CharacterLayer:
+  ExplosionRadious: 15
+  ExplosionLayers:
     serializedVersion: 2
-    m_Bits: 769
-  Damage: 300
+    m_Bits: 33536
+  DamageCharacters: 1
+  DamageLayers:
+    serializedVersion: 2
+    m_Bits: 33537
+  Damage: 150
   OnExplode:
     m_PersistentCalls:
       m_Calls: []
+  EnableTagExtraForce: 1
+  ExtraForceTags:
+  - Tag: Vehicle
+    ExtraForceMultiplier: 20
+    ExtraUpForceMultiplier: 0.5
 --- !u!114 &-2928661748503362081
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4890,6 +4898,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShakerToShake: {fileID: 0}
   ShakeOnAwake: 1
+  IgnoreDistance: 0
   ShakeIntensity: 1
   ShakeStartIntensity: 50
   ShakeEndIntensity: 1.1
@@ -4944,7 +4953,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 1
-  MinDistance: 50
+  MinDistance: 10
   MaxDistance: 200
   Pan2D: 0
   rolloffMode: 0
@@ -4980,7 +4989,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -9971,7 +9980,7 @@ ParticleSystem:
       m_RotationOrder: 4
   moveWithTransform: 1
   moveWithCustomTransform: {fileID: 0}
-  scalingMode: 0
+  scalingMode: 1
   randomSeed: 0
   InitialModule:
     serializedVersion: 3
@@ -19563,7 +19572,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2449009001946249767
 Transform:
   m_ObjectHideFlags: 0

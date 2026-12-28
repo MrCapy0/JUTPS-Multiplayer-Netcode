@@ -30,7 +30,6 @@ namespace JUTPS.PhysicsScripts
             Invoke(nameof(GetFeetReferences), 0.01f);
         }
 
-        // Update is called once per frame
         void Update()
         {
             if (CapsuleToResize == null || head == null || rightFoot == null || leftFoot == null) return;

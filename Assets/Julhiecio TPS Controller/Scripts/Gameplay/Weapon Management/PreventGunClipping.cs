@@ -21,7 +21,7 @@ namespace JUTPS.WeaponSystem
         public float RayDistance = 0.5f;
         public bool BlockGunFireOnPreventClipping = true;
         public LayerMask WallsLayer;
-        public RaycastHit ClippingWallHit;
+        [System.NonSerialized] public RaycastHit ClippingWallHit;
 
         [Header("State")]
         public bool IsPreventing;

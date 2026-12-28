@@ -1,0 +1,2701 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a63c21cd7f59224479b626c27d0bc9a1, type: 3}
+  m_Name: Character Setup Profile
+  m_EditorClassIdentifier: 
+  SetupHitboxes: 0
+  Modules:
+  - ComponentTypeName: JUTPS.JUCharacterController
+    Category: 0
+    Enabled: 1
+    IsLocked: 1
+    IsExpanded: 0
+    Properties:
+    - Group: Input
+      PropertyPath: UseDefaultControllerInput
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Input
+      PropertyPath: Inputs
+      Type: 9
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 11400000, guid: aca8a726812237f4697ed31b7f3e8818, type: 2}
+      StringListValue: []
+    - Group: Input
+      PropertyPath: BlockVerticalInput
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Input
+      PropertyPath: BlockHorizontalInput
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Controller
+      PropertyPath: ItemToEquipOnStart
+      Type: 1
+      BoolValue: 0
+      IntValue: -1
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Controller
+      PropertyPath: AllowBareHands
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Controller
+      PropertyPath: RagdollWhenDie
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: LocomotionMode
+      Type: 4
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: SetRigidbodyVelocity
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: Speed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: WalkSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.7
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: CrouchSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.4
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: RunSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: JumpForce
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: AirInfluenceControll
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: StoppingSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: MaxWalkableAngle
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: CurvedMovement
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: AutoRun
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: WalkOnRunButton
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: DecreaseSpeedOnJump
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: MovementAffectsWeaponAccuracy
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: OnMovePrecision
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 4
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: GroundAngleDesaceleration
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: GroundAngleDesacelerationMultiplier
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Rotation
+      PropertyPath: RotationSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Rotation
+      PropertyPath: LerpRotation
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Rotation
+      PropertyPath: BodyInclination
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Rotation
+      PropertyPath: BodyInclinationMultiplier
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Root Motion
+      PropertyPath: RootMotion
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Root Motion
+      PropertyPath: RootMotionSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Root Motion
+      PropertyPath: RootMotionRotation
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Root Motion
+      PropertyPath: EnableRootMotionTurns
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Root Motion
+      PropertyPath: AngleToRootMotionTurns
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 90
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Start And Stop Animations
+      PropertyPath: EnableStartAndStopAnimations
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Start And Stop Animations
+      PropertyPath: StartMovingAnimationStateName
+      Type: 3
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: Idle To Sprint
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Start And Stop Animations
+      PropertyPath: StopMovingAnimationStateName
+      Type: 3
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: Sprint to Idle
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Sprint
+      PropertyPath: SprintingSkill
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Sprint
+      PropertyPath: SprintOnRunButton
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Sprint
+      PropertyPath: UnlimitedSprintDuration
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Sprint
+      PropertyPath: SprintingSpeedMax
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Sprint
+      PropertyPath: SprintingAcceleration
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Sprint
+      PropertyPath: SprintingDeceleration
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Fire Mode
+      PropertyPath: AimMode
+      Type: 4
+      BoolValue: 0
+      IntValue: 1
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Fire Mode
+      PropertyPath: FireModeMaxTime
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Fire Mode
+      PropertyPath: FireModeWalkSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Fire Mode
+      PropertyPath: FireModeRunSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1.3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Fire Mode
+      PropertyPath: FireModeCrouchSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Fire Mode
+      PropertyPath: BlockFireModeOnCursorVisible
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Fire Mode
+      PropertyPath: BlockFireModeOnPunching
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Default Skills
+      PropertyPath: EnablePunchAttacks
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Default Skills
+      PropertyPath: EnableMeleeWeaponsAttacks
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Default Skills
+      PropertyPath: EnableShot
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Default Skills
+      PropertyPath: EnableRoll
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Default Skills
+      PropertyPath: EnableProne
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Default Skills
+      PropertyPath: EnableAim
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Physical Damage
+      PropertyPath: PhysicalDamage
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Physical Damage
+      PropertyPath: DoRagdollPhysicalDamage
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Physical Damage
+      PropertyPath: PhysicalDamageStartAt
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 25
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Physical Damage
+      PropertyPath: PhysicalDamageMultiplier
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.8
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Physical Damage
+      PropertyPath: RagdollStartAtDamage
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 10
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Physical Damage
+      PropertyPath: PhysicalDamageIgnoreTags
+      Type: 10
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue:
+      - Player
+      - Enemy
+      - Bullet
+    - Group: IK
+      PropertyPath: RightElbowAdjustWeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: IK
+      PropertyPath: LeftElbowAdjustWeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: IK
+      PropertyPath: LookAtBodyWeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: IK
+      PropertyPath: HeadIKBodyWeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Ground Check
+      PropertyPath: WhatIsGround
+      Type: 5
+      BoolValue: 0
+      IntValue: 71937
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Ground Check
+      PropertyPath: GroundCheckRadius
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Ground Check
+      PropertyPath: GroundCheckHeighOfsset
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Ground Check
+      PropertyPath: GroundCheckSize
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Wall Check
+      PropertyPath: WhatIsWall
+      Type: 5
+      BoolValue: 0
+      IntValue: 71937
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Wall Check
+      PropertyPath: WallRayHeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Wall Check
+      PropertyPath: WallRayDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: EnableStepCorrection
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: StepCorrectionMask
+      Type: 5
+      BoolValue: 0
+      IntValue: 71937
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: UpStepSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: FootstepHeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.4
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: ForwardStepOffset
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: StepHeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.02
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: EnableUngroundedStepUp
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: UngroundedStepUpSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 4
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: UngroundedStepUpRayDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Step Correction
+      PropertyPath: StoppingTimeOnStepPosition
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.InventorySystem.JUInventory
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Settings
+      PropertyPath: UpdateOnBodyItemsVisibility
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Settings
+      PropertyPath: DisableAllItemsOnStart
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Pick Up
+      PropertyPath: EnablePickup
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Pick Up
+      PropertyPath: PickUpMode
+      Type: 4
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Pick Up
+      PropertyPath: ItemLayer
+      Type: 5
+      BoolValue: 0
+      IntValue: 81921
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Pick Up
+      PropertyPath: CheckerRadius
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1.3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Pick Up
+      PropertyPath: HoldTimeToPickUp
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Pick Up
+      PropertyPath: AutoEquipPickedUpItems
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Capacity
+      PropertyPath: LimitInventoryCapacity
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Capacity
+      PropertyPath: InventoryColumns
+      Type: 1
+      BoolValue: 0
+      IntValue: 6
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Capacity
+      PropertyPath: InventoryRows
+      Type: 1
+      BoolValue: 0
+      IntValue: 8
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.InteractionSystem.JUInteractionSystem
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Interaction
+      PropertyPath: InteractionEnabled
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Interaction
+      PropertyPath: UseDefaultInputs
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Interaction
+      PropertyPath: Inputs
+      Type: 9
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 11400000, guid: aca8a726812237f4697ed31b7f3e8818, type: 2}
+      StringListValue: []
+    - Group: Find Interactables
+      PropertyPath: FindInteractables.Layer
+      Type: 5
+      BoolValue: 0
+      IntValue: 68101
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Find Interactables
+      PropertyPath: FindInteractables.CheckRange
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Find Interactables
+      PropertyPath: FindInteractables.AvoidObstacles
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Find Interactables
+      PropertyPath: FindInteractables.AutoCheck
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Find Interactables
+      PropertyPath: FindInteractables.AutoCheckInterval
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.ActionScripts.DriveVehicles
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Vehicles
+      PropertyPath: ExitVehiclesEnabled
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Vehicles
+      PropertyPath: DisableCharacterOnEnter
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Vehicles
+      PropertyPath: DelayToReenableAction
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Vehicles
+      PropertyPath: MaxVehicleSpeedToExit
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1000
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Vehicles
+      PropertyPath: GroundLayer
+      Type: 5
+      BoolValue: 0
+      IntValue: 1
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.FX.ProceduralDrivingAnimation
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Animation
+      PropertyPath: Enabled
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: EnableHandIK
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: EnableFootIK
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: EnableHeadLookAt
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: EnableHintMovement
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: FootPlacer
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: EnableLeftFootPlacer
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: EnableRightFootPlacer
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: EnableRevAnimation
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: EnableBodyInertia
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Animation
+      PropertyPath: GroundLayer
+      Type: 5
+      BoolValue: 0
+      IntValue: 2049
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Spine Lean
+      PropertyPath: SpineLean
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Spine Lean
+      PropertyPath: ForwardLeanAxis
+      Type: 4
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Spine Lean
+      PropertyPath: SidesLeanAxis
+      Type: 4
+      BoolValue: 0
+      IntValue: 2
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Spine Lean
+      PropertyPath: InvertForwardLean
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Spine Lean
+      PropertyPath: InvertSideLean
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.JUFootPlacement
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Foot Placement
+      PropertyPath: EnableFootPlacement
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Raycast
+      PropertyPath: GroundLayers
+      Type: 5
+      BoolValue: 0
+      IntValue: 71937
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Raycast
+      PropertyPath: RaycastMaxDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Raycast
+      PropertyPath: RaycastHeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Feet
+      PropertyPath: FootHeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Feet
+      PropertyPath: MaxStepHeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Feet
+      PropertyPath: UseDynamicFootPlacing
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Feet
+      PropertyPath: FootHeightMultiplier
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Feet
+      PropertyPath: SpeedInTransition
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Feet
+      PropertyPath: SpeedOutTransition
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Feet
+      PropertyPath: GlobalWeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Body Placement
+      PropertyPath: EnableDynamicBodyPlacing
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Body Placement
+      PropertyPath: UpAndDownForce
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 10
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Body Placement
+      PropertyPath: MaxBodyCrouchHeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.65
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.FX.JUFootstep
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Footstep
+      PropertyPath: GroundLayers
+      Type: 5
+      BoolValue: 0
+      IntValue: 2049
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Footstep
+      PropertyPath: MinTimeToPlayAudio
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Footstep
+      PropertyPath: CheckDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Footstep
+      PropertyPath: UpOffset
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: -0.07
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Footstep
+      PropertyPath: ForwardOffset
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.07
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Footstep
+      PropertyPath: MaxFootstepDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 20
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Footstep
+      PropertyPath: InvertX
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.FX.BodyLeanInert
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Lean
+      PropertyPath: RootBoneSpineLean
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Lean
+      PropertyPath: RootBoneSpineMovement
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Lean
+      PropertyPath: RootBoneLeanIntensity
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 25
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Lean
+      PropertyPath: RootBoneLeanSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 8
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Lean
+      PropertyPath: RootBoneDownMovementIntensity
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.25
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Lean
+      PropertyPath: BlockForwardLeanWeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Lean
+      PropertyPath: AxisToLean
+      Type: 4
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.ActionScripts.FallDamage
+    Category: 0
+    Enabled: 0
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Damage
+      PropertyPath: Damage
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 10
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Damage
+      PropertyPath: HeightToGetDamage
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 4
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Landing
+      PropertyPath: RollWhenLand
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Landing
+      PropertyPath: HeightToMakeCharacterRoll
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Landing
+      PropertyPath: CameraShake
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Landing
+      PropertyPath: CameraShakeIntensity
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.CoverSystem.JUCoverController
+    Category: 0
+    Enabled: 0
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Cover
+      PropertyPath: EnableCover
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Cover
+      PropertyPath: AutoMode
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: SneakSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: CrouchedSneakSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1.3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Movement
+      PropertyPath: RotationSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 10
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Camera
+      PropertyPath: CameraRightOffset
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Lean
+      PropertyPath: SpineInclination
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: -5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Fire Mode
+      PropertyPath: FireModeDurationInCover
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.PhysicsScripts.AdvancedRagdollController
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Ragdoll
+      PropertyPath: TimeToGetUp
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Ragdoll
+      PropertyPath: BlendSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Ragdoll
+      PropertyPath: RagdollDrag
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Ragdoll
+      PropertyPath: FilterByBoneLayer
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Debug
+      PropertyPath: RagdollWhenPressKeyG
+      Type: 0
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.PhysicsScripts.ResizableCapsuleCollider
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Capsule
+      PropertyPath: HeightOffset
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.73
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Capsule
+      PropertyPath: ProneAndRollCenterY
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.38
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Capsule
+      PropertyPath: CenterOffset
+      Type: 7
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.PhysicsScripts.JUSlipCapsule
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Capsule
+      PropertyPath: Center
+      Type: 7
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0.85, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Capsule
+      PropertyPath: Radius
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Capsule
+      PropertyPath: Height
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1.25
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.ArmorSystem.DamageableBody
+    Category: 0
+    Enabled: 0
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Damage Multipliers
+      PropertyPath: HeadDamageIntensity
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Damage Multipliers
+      PropertyPath: TorsoDamageIntensity
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 1
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Damage Multipliers
+      PropertyPath: LegsDamageIntensity
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.8
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Damage Multipliers
+      PropertyPath: ArmsDamageIntensity
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.ActionScripts.JULookAtIK
+    Category: 0
+    Enabled: 1
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Look At
+      PropertyPath: EnabledIK
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Look At
+      PropertyPath: SmoothActivate
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Look At
+      PropertyPath: ActivateMotionSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 4
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Look At
+      PropertyPath: DeactivateMotionSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Weights
+      PropertyPath: HeadWeightIK
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.3
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Weights
+      PropertyPath: BodyWeightIK
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.05
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Weights
+      PropertyPath: TotalWeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Weights
+      PropertyPath: ClampWeight
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.6
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.ActionScripts.SidescrollerLocomotion
+    Category: 0
+    Enabled: 0
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: Sidescroller
+      PropertyPath: BlockHorizontalLocomotion
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Sidescroller
+      PropertyPath: UseVerticalInputToCrouch
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Sidescroller
+      PropertyPath: BlockZPosition
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JUTPS.Events.JUAnimationEventReceiver
+    Category: 0
+    Enabled: 0
+    IsLocked: 0
+    IsExpanded: 0
+    Properties: []
+  - ComponentTypeName: JU.CharacterSystem.AI.JU_AI_Zombie
+    Category: 1
+    Enabled: 0
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: General
+      PropertyPath: MoveEnabled
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: General
+      PropertyPath: AimSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 200
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: General
+      PropertyPath: General.SearhLastTargetTime
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 15
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Behaviour
+      PropertyPath: PatrolRandomlyIfNotHavePath
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Behaviour
+      PropertyPath: OnHearSoundBehavior
+      Type: 4
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.Distance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 10
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.Angle
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 90
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.RefreshRate
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.TargetsLayer
+      Type: 5
+      BoolValue: 0
+      IntValue: 768
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.ObstaclesLayer
+      Type: 5
+      BoolValue: 0
+      IntValue: 67585
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Hear
+      PropertyPath: Hear.Enabled
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Melee Attack
+      PropertyPath: Attack.MeleeAttack.AttackDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.9
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Melee Attack
+      PropertyPath: Attack.MeleeAttack.StartRunDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  - ComponentTypeName: JU.CharacterSystem.AI.JU_AI_PatrolCharacter
+    Category: 1
+    Enabled: 0
+    IsLocked: 0
+    IsExpanded: 0
+    Properties:
+    - Group: General
+      PropertyPath: MoveEnabled
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: General
+      PropertyPath: AimSpeed
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 200
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: General
+      PropertyPath: General.LoseTargetDelay
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 10
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: General
+      PropertyPath: General.AlertMaxTime
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 20
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: General
+      PropertyPath: General.MaxSearchTargetTime
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 30
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Behaviour
+      PropertyPath: PatrolRandomlyIfNotHavePath
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Behaviour
+      PropertyPath: OnHearSoundBehavior
+      Type: 4
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.Distance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 20
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.Angle
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 90
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.RefreshRate
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 0.5
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.TargetsLayer
+      Type: 5
+      BoolValue: 0
+      IntValue: 768
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Field Of View
+      PropertyPath: FieldOfView.ObstaclesLayer
+      Type: 5
+      BoolValue: 0
+      IntValue: 67585
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Hear
+      PropertyPath: HearSensor.Enabled
+      Type: 0
+      BoolValue: 1
+      IntValue: 0
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Gun Attack
+      PropertyPath: Attack.GunAttack.MinDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 4
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Gun Attack
+      PropertyPath: Attack.GunAttack.MaxDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 20
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Gun Attack
+      PropertyPath: Attack.GunAttack.StopDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 2
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Gun Attack
+      PropertyPath: Attack.GunAttack.Shooting.Precision
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 15
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Gun Attack
+      PropertyPath: Attack.GunAttack.Shooting.MaxShotDistance
+      Type: 2
+      BoolValue: 0
+      IntValue: 0
+      FloatValue: 100
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+    - Group: Gun Attack
+      PropertyPath: Attack.GunAttack.Shooting.ObstaclesLayer
+      Type: 5
+      BoolValue: 0
+      IntValue: 67585
+      FloatValue: 0
+      StringValue: 
+      VectorValue: {x: 0, y: 0, z: 0}
+      ColorValue: {r: 1, g: 1, b: 1, a: 1}
+      ObjectValue: {fileID: 0}
+      StringListValue: []
+  Items: []
+  AimRotationCenter:
+    HasData: 1
+    UseCharacterRoot: 1
+    ParentBone: 0
+    Nodes:
+    - Name: Item Wield Rotation Center
+      ParentIndex: -1
+      IsActive: 1
+      LocalPosition: {x: 0, y: 1.2, z: 0}
+      LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+      LocalScale: {x: 1, y: 1, z: 1}
+      ComponentTypeNames: []
+      ComponentJsons: []
+    - Name: Item Wielding Hands Positions
+      ParentIndex: 0
+      IsActive: 1
+      LocalPosition: {x: 0, y: 0.287, z: 0}
+      LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+      LocalScale: {x: 1, y: 1, z: 1}
+      ComponentTypeNames: []
+      ComponentJsons: []
+    - Name: Small Weapon Position Reference
+      ParentIndex: 1
+      IsActive: 1
+      LocalPosition: {x: 0.212, y: -0.084, z: 0.407}
+      LocalRotation: {x: -0.14052269, y: 0.041210264, z: -0.65746737, w: 0.73911554}
+      LocalScale: {x: -1, y: 1, z: 1}
+      ComponentTypeNames:
+      - JUTPS.JUGizmoDrawer, JUTPS, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      ComponentJsons:
+      - '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"","Draw":true,"ModelToDraw":2,"DrawMode":2,"GizmoColor":{"r":0.30000001192092898,"g":0.5,"b":1.0,"a":0.699999988079071},"WireframeColor":{"r":0.5,"g":0.800000011920929,"b":1.0,"a":0.10000000149011612},"MirrorX":true}}'
+    - Name: Big Weapon Position Reference
+      ParentIndex: 1
+      IsActive: 1
+      LocalPosition: {x: 0.226, y: -0.10899986, z: 0.208}
+      LocalRotation: {x: -0.085158475, y: 0.08023326, z: -0.7318072, w: 0.67139333}
+      LocalScale: {x: -1, y: 1, z: 1}
+      ComponentTypeNames:
+      - JUTPS.JUGizmoDrawer, JUTPS, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      ComponentJsons:
+      - '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"","Draw":true,"ModelToDraw":2,"DrawMode":2,"GizmoColor":{"r":0.30000001192092898,"g":0.5,"b":1.0,"a":0.699999988079071},"WireframeColor":{"r":0.5,"g":0.800000011920929,"b":1.0,"a":0.10000000149011612},"MirrorX":true}}'
+    - Name: Flash Light
+      ParentIndex: 1
+      IsActive: 1
+      LocalPosition: {x: 0.302, y: -0.14399987, z: 0.258}
+      LocalRotation: {x: -0.4833782, y: -0.4534839, z: -0.48558515, w: 0.57000434}
+      LocalScale: {x: -1, y: 1, z: 1}
+      ComponentTypeNames:
+      - JUTPS.JUGizmoDrawer, JUTPS, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      ComponentJsons:
+      - '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"","Draw":true,"ModelToDraw":2,"DrawMode":2,"GizmoColor":{"r":0.30000001192092898,"g":0.5,"b":1.0,"a":0.699999988079071},"WireframeColor":{"r":0.5,"g":0.800000011920929,"b":1.0,"a":0.10000000149011612},"MirrorX":true}}'
+    - Name: Left Hand Small Weapon Position
+      ParentIndex: 1
+      IsActive: 1
+      LocalPosition: {x: 0.217, y: -0.26499987, z: 0.259}
+      LocalRotation: {x: -0.3406466, y: -0.5683361, z: -0.66072714, w: 0.35269478}
+      LocalScale: {x: -1, y: 1, z: 1}
+      ComponentTypeNames:
+      - JUTPS.JUGizmoDrawer, JUTPS, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      ComponentJsons:
+      - '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"","Draw":true,"ModelToDraw":2,"DrawMode":2,"GizmoColor":{"r":0.30000001192092898,"g":0.5,"b":1.0,"a":0.699999988079071},"WireframeColor":{"r":0.5,"g":0.800000011920929,"b":1.0,"a":0.10000000149011612},"MirrorX":true}}'
+    - Name: Small Gun Prevent Cliping
+      ParentIndex: 1
+      IsActive: 1
+      LocalPosition: {x: 0.047, y: -0.23299986, z: 0.166}
+      LocalRotation: {x: -0.528217, y: -0.3573097, z: -0.51101816, w: 0.57634807}
+      LocalScale: {x: -1, y: 1, z: 1}
+      ComponentTypeNames:
+      - JUTPS.JUGizmoDrawer, JUTPS, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      ComponentJsons:
+      - '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"","Draw":true,"ModelToDraw":2,"DrawMode":2,"GizmoColor":{"r":0.30000001192092898,"g":0.5,"b":1.0,"a":0.699999988079071},"WireframeColor":{"r":0.5,"g":0.800000011920929,"b":1.0,"a":0.10000000149011612},"MirrorX":true}}'
+    - Name: Big Gun Prevent Clipping
+      ParentIndex: 1
+      IsActive: 1
+      LocalPosition: {x: 0.243, y: -0.256, z: 0.255}
+      LocalRotation: {x: -0.5431077, y: -0.42368877, z: -0.55119616, w: 0.4708552}
+      LocalScale: {x: -1, y: 1, z: 1}
+      ComponentTypeNames:
+      - JUTPS.JUGizmoDrawer, JUTPS, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      ComponentJsons:
+      - '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"","Draw":true,"ModelToDraw":2,"DrawMode":2,"GizmoColor":{"r":0.30000001192092898,"g":0.5,"b":1.0,"a":0.699999988079071},"WireframeColor":{"r":0.5,"g":0.800000011920929,"b":1.0,"a":0.10000000149011612},"MirrorX":true}}'
+    - Name: Big Gun Prevent Clipping (1)
+      ParentIndex: 1
+      IsActive: 1
+      LocalPosition: {x: 0.323, y: -0.13999987, z: 0.27}
+      LocalRotation: {x: -0.6636094, y: -0.10996749, z: -0.17340876, w: 0.7193464}
+      LocalScale: {x: -1, y: 1, z: 1}
+      ComponentTypeNames:
+      - JUTPS.JUGizmoDrawer, JUTPS, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      ComponentJsons:
+      - '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"","Draw":true,"ModelToDraw":2,"DrawMode":2,"GizmoColor":{"r":0.30000001192092898,"g":0.5,"b":1.0,"a":0.699999988079071},"WireframeColor":{"r":0.5,"g":0.800000011920929,"b":1.0,"a":0.10000000149011612},"MirrorX":true}}'
+    - Name: 6 | New Weapon Position Reference
+      ParentIndex: 1
+      IsActive: 1
+      LocalPosition: {x: 0, y: -0.31099987, z: 0}
+      LocalRotation: {x: -0.07306647, y: 0.06705522, z: -0.7331321, w: 0.6728166}
+      LocalScale: {x: -1, y: 1, z: 1}
+      ComponentTypeNames:
+      - JUTPS.JUGizmoDrawer, JUTPS, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      ComponentJsons:
+      - '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"","Draw":true,"ModelToDraw":2,"DrawMode":2,"GizmoColor":{"r":0.30000001192092898,"g":0.5,"b":1.0,"a":0.699999988079071},"WireframeColor":{"r":0.5,"g":0.800000011920929,"b":1.0,"a":0.10000000149011612},"MirrorX":true}}'
+    WeaponPositionsLength: 7
+    WeaponPositionNames:
+    - Small Weapon Position Reference
+    - Big Weapon Position Reference
+    - Flash Light
+    - Left Hand Small Weapon Position
+    - Small Gun Prevent Cliping
+    - Big Gun Prevent Clipping
+    - 6 | New Weapon Position Reference
+    WeaponPositionNodeIndices: 02000000030000000400000005000000060000000700000008000000
+    LimitLocalRotations: 1
+    MinAngles: {x: -75, y: -20, z: -20}
+    MaxAngles: {x: 75, y: 20, z: 20}

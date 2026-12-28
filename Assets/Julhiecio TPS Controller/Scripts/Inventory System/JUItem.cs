@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 using JUTPSEditor.JUHeader;
 
@@ -16,6 +16,27 @@ namespace JUTPS.ItemSystem
         public int ItemSwitchID;
 
         public bool CanUseItem = true;
+
+        // For ammo and other items that make no sense to drop one by one.
+        public bool DropEntireStack;
+
+        [JUHeader("Inventory Grid Settings")]
+        public bool CanBeRotated = true;
+        [Min(1)] public int SlotWidth = 1;
+        [Min(1)] public int SlotHeight = 1;
+
+        public Vector2Int GetSlotSize(bool rotated = false)
+        {
+            int width = Mathf.Max(1, SlotWidth);
+            int height = Mathf.Max(1, SlotHeight);
+            return rotated ? new Vector2Int(height, width) : new Vector2Int(width, height);
+        }
+
+        public int GetSlotArea()
+        {
+            Vector2Int size = GetSlotSize(false);
+            return size.x * size.y;
+        }
 
         public virtual void UseItem()
         {
@@ -35,7 +56,6 @@ namespace JUTPS.ItemSystem
         {
             ItemQuantity--;
             ItemQuantity = Mathf.Clamp(ItemQuantity, 0, MaxItemQuantity);
-            //if (ItemQuantity == 0) Unlocked = false;
         }
         public virtual void AddItem()
         {

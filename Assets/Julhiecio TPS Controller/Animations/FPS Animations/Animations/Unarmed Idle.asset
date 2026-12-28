@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b2958ebd53eece4fa67c6e269bf9a90, type: 3}
+  m_Name: Unarmed Idle
+  m_EditorClassIdentifier: 
+  Duration: 4.2
+  Loop: 1
+  SyncWithSteps: 0
+  BlendTime: 0.3
+  UseItemWieldPosition: 0
+  SupportHand: 2
+  Keyframes:
+  - Time: 0
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.3105259, y: 0.09283328, z: 0.47613144}
+      Rotation: {x: -27.8, y: -15.4, z: -53.8}
+      ElbowAngle: 26
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: 34ece39b6b672ca448f91c52ac472339, type: 2}
+    LeftHand:
+      Position: {x: -0.098955154, y: 0.08723855, z: 0.46360016}
+      Rotation: {x: -26.7, y: 25.1, z: 58.7}
+      ElbowAngle: 22
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: 34ece39b6b672ca448f91c52ac472339, type: 2}
+  - Time: 0.49638554
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.3225174, y: 0.07538438, z: 0.46956635}
+      Rotation: {x: -27.8, y: -15.4, z: -53.8}
+      ElbowAngle: 26
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: 34ece39b6b672ca448f91c52ac472339, type: 2}
+    LeftHand:
+      Position: {x: -0.09893036, y: 0.06587434, z: 0.46051025}
+      Rotation: {x: -26.7, y: 25.1, z: 58.7}
+      ElbowAngle: 22
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: 34ece39b6b672ca448f91c52ac472339, type: 2}
+  Motion:
+    BreathingPosition: {x: 0.002, y: 0.005, z: 0.002}
+    BreathingRotation: {x: 0.8, y: 0.4, z: 0.5}
+    StepPosition: {x: 0.006, y: 0.006, z: 0.004}
+    StepRotation: {x: 0.8, y: 0.8, z: 1}
+  DamageStart: 0.35
+  DamageEnd: 0.6
+  NextAttackTime: 0.65
+  UseRightHandDamage: 1
+  UseLeftHandDamage: 1

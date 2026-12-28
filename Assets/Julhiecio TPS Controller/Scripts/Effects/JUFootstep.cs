@@ -9,7 +9,10 @@ namespace JUTPS.FX
     /// </summary>
     [RequireComponent(typeof(Animator))]
     [AddComponentMenu("JU TPS/FX/Footstep")]
-    public class JUFootstep : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class JUFootstep : MonoBehaviour
     {
         private const float CHECK_FOOTSTEP_DISTANCE_INTERVAL = 2f;
 
@@ -254,9 +257,6 @@ namespace JUTPS.FX
 
                 decalTransform.localScale = decalScale;
             }
-
-            // Draw a line in the upward direction of the Footstep Decal
-            // Debug.DrawRay(footstepDecal.transform.position, footstepDecal.transform.up * 2, Color.red, 1);
         }
 
         private void UpdateFootstepActiveByDistance()

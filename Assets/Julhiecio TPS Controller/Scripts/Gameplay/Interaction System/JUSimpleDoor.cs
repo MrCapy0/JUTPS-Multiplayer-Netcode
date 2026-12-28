@@ -7,10 +7,10 @@ namespace JUTPS.InteractionSystem
     public class JUSimpleDoor : MonoBehaviour
     {
         [Header("Settings")]
-        public Vector3 openEulerAngles = new Vector3(0, 90, 0); // target rotation when opened
-        public float rotationDuration = 1f; // time to fully open/close
+        public Vector3 openEulerAngles = new Vector3(0, 90, 0);
+        public float rotationDuration = 1f;
 
-        private Coroutine currentCoroutine = null; // keeps track of the current animation
+        private Coroutine currentCoroutine = null;
         private Vector3 closedEulerAngles;
         private void Start()
         {
@@ -18,28 +18,24 @@ namespace JUTPS.InteractionSystem
         }
         public void OpenDoor()
         {
-            // stop current animation if any
             if (currentCoroutine != null)
                 StopCoroutine(currentCoroutine);
 
-            // start new animation towards open rotation
             currentCoroutine = StartCoroutine(RotateDoor(openEulerAngles));
         }
 
         public void CloseDoor()
         {
-            // stop current animation if any
             if (currentCoroutine != null)
                 StopCoroutine(currentCoroutine);
 
-            // start new animation towards closed rotation
             currentCoroutine = StartCoroutine(RotateDoor(closedEulerAngles));
         }
 
         private IEnumerator RotateDoor(Vector3 targetEuler)
         {
-            Quaternion startRot = transform.localRotation;           // current rotation
-            Quaternion endRot = Quaternion.Euler(targetEuler);       // target rotation
+            Quaternion startRot = transform.localRotation;
+            Quaternion endRot = Quaternion.Euler(targetEuler);
 
             float elapsed = 0f;
 
@@ -48,19 +44,15 @@ namespace JUTPS.InteractionSystem
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / rotationDuration);
 
-                // smooth the interpolation factor
                 float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
-                // interpolate smoothly from current to target
                 transform.localRotation = Quaternion.Lerp(startRot, endRot, smoothT);
 
-                yield return null; // wait for next frame
+                yield return null;
             }
 
-            // ensure it ends exactly at the target
             transform.localRotation = endRot;
 
-            // clear coroutine reference
             currentCoroutine = null;
         }
     }

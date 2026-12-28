@@ -1,10 +1,12 @@
 ﻿using JU;
 using System.Collections.Generic;
 using System.Linq;
+using JUTPS.GameSettings;
 
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Events;
 
 namespace JUTPS.PhysicsScripts
 {
@@ -17,6 +19,12 @@ namespace JUTPS.PhysicsScripts
         public Vector3 StoredPosition;
         public Quaternion StoredRotation;
         public Rigidbody rb;
+        public Vector3 AnimatedPosition;
+        public Quaternion AnimatedRotation;
+        public Vector3 SamplePosition;
+        public Quaternion SampleRotation;
+        public Vector3 PreviousSamplePosition;
+        public Quaternion PreviousSampleRotation;
         public BoneTransformInfo(Transform t)
         {
             Transform = t;
@@ -30,7 +38,21 @@ namespace JUTPS.PhysicsScripts
         private Vector3 groundNormal;
         private GameObject character;
         private Animator animator;
-        private bool isStartAnimatorUpdateInPhysics;
+        private const float BonesMotionSampleInterval = 0.05f;
+        private const float RootGroundCheckDistance = 2f;
+
+        private RigidbodyInterpolation[] ragdollBonesInterpolation;
+        private LayerMask groundMask;
+
+        private float bonesMotionSampleTime;
+        private float previousBonesMotionSampleTime;
+        private int bonesMotionSampleCount;
+
+        private bool hasPhysicsStepSinceLastFrame;
+        private bool isAnimatorUpdateModeOverridden;
+        private bool isRootInterpolationOverridden;
+        private RigidbodyInterpolation rootInterpolationBeforeRagdoll;
+        private AnimatorUpdateMode animatorUpdateModeBeforeRagdoll;
         private Rigidbody rigidBody;
 
         /// <inheritdoc/>
@@ -49,6 +71,16 @@ namespace JUTPS.PhysicsScripts
             BlendToAnim,
         }
         public RagdollState State;
+
+        public enum HipsAxis
+        {
+            Forward,
+            Back,
+            Up,
+            Down,
+            Right,
+            Left,
+        }
         private bool GetUpFromBelly;
 
         //Human Body Bones
@@ -62,6 +94,7 @@ namespace JUTPS.PhysicsScripts
 
         //List of stored bone transformation information
         private List<BoneTransformInfo> bones = new List<BoneTransformInfo>();
+        private List<BoneTransformInfo> rigidbodyBones = new List<BoneTransformInfo>();
 
         //Current transition weight
         public float BlendAmount;
@@ -75,16 +108,28 @@ namespace JUTPS.PhysicsScripts
 
         public float RagdollDrag = 0.5f;
 
+        public bool UseRagdollInterpolation = true;
+
+        public HipsAxis FallOrientationAxis = HipsAxis.Forward;
+
         //Debbuging
         public bool RagdollWhenPressKeyG;
         public bool ViewHumanBodyBones;
         public bool ViewBodyPhysics;
         public bool ViewBodyDirection;
+        public bool ViewFallOrientationAxis;
 
         public bool FilterByBoneLayer = true;
+
+        public UnityAction OnStartRagdoll;
+
         private void Start()
         {
             Invoke(nameof(StartAdvancedRagdollController), 0.001f);
+        }
+        private void FixedUpdate()
+        {
+            RegisterPhysicsStep();
         }
         private void Update()
         {
@@ -96,7 +141,9 @@ namespace JUTPS.PhysicsScripts
         }
         private void LateUpdate()
         {
+            FollowRagdollHips();
             BlendRagdollToAnimator();
+            TrackBonesMotion();
         }
         private void OnDisable()
         {
@@ -115,11 +162,11 @@ namespace JUTPS.PhysicsScripts
             character = this.gameObject;
             animator = GetComponent<Animator>();
             rigidBody = GetComponent<Rigidbody>();
-            isStartAnimatorUpdateInPhysics = (animator.updateMode == AnimatorUpdateMode.Fixed);
 
             //Stores Humanoid hips transform, hips parent and rigidbody of humanoid hips
             if (animator == null || character == null || !gameObject.activeInHierarchy) return;
 
+            groundMask = LayerMask.GetMask("Default", "Terrain", "Walls");
             Hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             HipsParent = Hips.parent;
             HipsRigidbody = Hips.GetComponent<Rigidbody>();
@@ -136,7 +183,7 @@ namespace JUTPS.PhysicsScripts
                 List<Transform> AllBonesFiltered = new List<Transform>();
                 foreach (Transform bone in AllBones)
                 {
-                    if (bone.gameObject.layer == 15)
+                    if (bone.gameObject.layer == JULayerSettings.Bones)
                     {
                         AllBonesFiltered.Add(bone);
                     }
@@ -147,26 +194,58 @@ namespace JUTPS.PhysicsScripts
                 List<Rigidbody> RagdollBonesFiltered = new List<Rigidbody>();
                 foreach (Rigidbody rbBone in RagdollBones)
                 {
-                    if (rbBone.gameObject.layer == 15)
+                    if (rbBone.gameObject.layer == JULayerSettings.Bones)
                     {
                         RagdollBonesFiltered.Add(rbBone);
                     }
                 }
                 RagdollBones = RagdollBonesFiltered.ToArray();
+
+                List<Transform> humanoidBones = GetHumanoidBones();
+                AllBones = AllBones.Union(humanoidBones).ToArray();
+
+                IEnumerable<Rigidbody> humanoidRigidbodies = humanoidBones
+                    .Select(bone => bone.GetComponent<Rigidbody>())
+                    .Where(boneRigidbody => boneRigidbody != null);
+                RagdollBones = RagdollBones.Union(humanoidRigidbodies).ToArray();
             }
 
             //adds a bone reference to a list of a class that stores
             //the bone information needed for the transition from ragdoll to animator.
+            bones.Clear();
+            rigidbodyBones.Clear();
+
             foreach (var bone in AllBones)
             {
-                bones.Add(new BoneTransformInfo(bone.transform));
+                BoneTransformInfo boneInfo = new BoneTransformInfo(bone.transform);
+                bones.Add(boneInfo);
+
+                if (boneInfo.rb != null) rigidbodyBones.Add(boneInfo);
             }
+
+            ragdollBonesInterpolation = RagdollBones.Select(boneRigidbody => boneRigidbody.interpolation).ToArray();
 
             //Disable Ragdoll Physics
             SetActiveRagdoll(false);
 
+        }
 
-            //print("JU TPS Advanced Ragdoll Controller Started");
+        private List<Transform> GetHumanoidBones()
+        {
+            List<Transform> humanoidBones = new List<Transform>();
+
+            foreach (HumanBodyBones humanBodyBone in System.Enum.GetValues(typeof(HumanBodyBones)))
+            {
+                if (humanBodyBone == HumanBodyBones.LastBone) continue;
+
+                Transform boneTransform = animator.GetBoneTransform(humanBodyBone);
+                if (boneTransform != null)
+                {
+                    humanoidBones.Add(boneTransform);
+                }
+            }
+
+            return humanoidBones;
         }
 
         public void RagdollStatesController()
@@ -177,12 +256,17 @@ namespace JUTPS.PhysicsScripts
                 return;
             }
             //Animated
-            if (State == RagdollState.Animated && animator.enabled == false)
+            if (State == RagdollState.Animated && IsOnRagdoll == true)
             {
                 animator.enabled = true;
                 IsOnRagdoll = false;
                 SetActiveRagdoll(false);
                 Hips.parent = HipsParent;
+            }
+
+            if (State == RagdollState.Animated)
+            {
+                RestoreAnimatorUpdateMode();
             }
 
             //Ragdolled
@@ -191,6 +275,7 @@ namespace JUTPS.PhysicsScripts
 
                 if (IsOnRagdoll == false)
                 {
+                    OverrideAnimatorUpdateMode();
                     SetActiveRagdoll(true, true);
                     Hips.parent = null;
                 }
@@ -200,68 +285,37 @@ namespace JUTPS.PhysicsScripts
                     Invoke("SetWaitStablePositionInvoked", TimeToGetUp);
                 }
 
-
-                if (Hips.parent == null)
-                {
-                    RaycastHit hipshitground;
-                    LayerMask groundmask = LayerMask.GetMask("Default", "Terrain", "Walls");
-                    Physics.Raycast(Hips.position, -transform.up, out hipshitground, 0.5f, groundmask);
-
-                    var HipsPosition = Hips.position;
-                    HipsPosition.y = hipshitground.point.y;
-                    transform.position = HipsPosition;
-
-                    groundNormal = hipshitground.normal != Vector3.zero ? hipshitground.normal : Vector3.up;
-                    SetTransformRotationToBodyDirection();
-                }
-
-
-                transform.position = Hips.position;
             }
 
             //Wait to stable position
             if (State == RagdollState.WaitStablePosition)
             {
-                Hips.parent = HipsParent;
-
-                foreach (var Bone in bones)
-                {
-                    Bone.StoredPosition = Bone.Transform.localPosition;
-                    Bone.StoredRotation = Bone.Transform.localRotation;
-                }
+                MoveRootUnderHips();
                 GetUp();
                 State = RagdollState.BlendToAnim;
             }
 
-            // >>> Change Animator Update Mode to Normal (Update Physic cause a glitch)
-            if (State == RagdollState.BlendToAnim)
+            if (State == RagdollState.Ragdolled)
             {
-                animator.updateMode = AnimatorUpdateMode.Normal;
-            }
-            else if (isStartAnimatorUpdateInPhysics)
-            {
-                animator.updateMode = AnimatorUpdateMode.Fixed;
-            }
-
-            RaycastHit hit;
-            LayerMask mask = LayerMask.GetMask("Default", "Terrain", "Walls");
-            if (Physics.Raycast(Hips.position, Hips.forward, out hit, 0.5f, mask))
-            {
-                GetUpFromBelly = true;
-            }
-            else
-            {
-                GetUpFromBelly = false;
+                GetUpFromBelly = Physics.Raycast(Hips.position, GetHipsAxisDirection(FallOrientationAxis), 0.5f, groundMask);
             }
         }
         public void BlendRagdollToAnimator()
         {
             if (State == RagdollState.BlendToAnim)
             {
+                bool isAnimatorPoseUpdated = animator.updateMode != AnimatorUpdateMode.Fixed || hasPhysicsStepSinceLastFrame;
+
                 foreach (var Bone in bones)
                 {
-                    Bone.Transform.localPosition = Vector3.Slerp(Bone.Transform.localPosition, Bone.StoredPosition, BlendAmount);
-                    Bone.Transform.localRotation = Quaternion.Slerp(Bone.Transform.localRotation, Bone.StoredRotation, BlendAmount);
+                    if (isAnimatorPoseUpdated)
+                    {
+                        Bone.AnimatedPosition = Bone.Transform.localPosition;
+                        Bone.AnimatedRotation = Bone.Transform.localRotation;
+                    }
+
+                    Bone.Transform.localPosition = Vector3.Lerp(Bone.AnimatedPosition, Bone.StoredPosition, BlendAmount);
+                    Bone.Transform.localRotation = Quaternion.Slerp(Bone.AnimatedRotation, Bone.StoredRotation, BlendAmount);
                 }
 
                 BlendAmount = Mathf.MoveTowards(BlendAmount, 0.0f, BlendSpeed * Time.deltaTime);
@@ -269,6 +323,7 @@ namespace JUTPS.PhysicsScripts
                 if (BlendAmount <= 0)
                 {
                     State = RagdollState.Animated;
+                    RestoreAnimatorUpdateMode();
                 }
 
                 //Cancel invoke timer
@@ -277,25 +332,33 @@ namespace JUTPS.PhysicsScripts
                     CancelInvoke("SetWaitStablePositionInvoked");
                 }
             }
+
+            hasPhysicsStepSinceLastFrame = false;
         }
 
         public void SetActiveRagdoll(bool Enabled, bool Inertia = default)
         {
-            foreach (Rigidbody boneRigidbody in RagdollBones)
+            for (int i = 0; i < RagdollBones.Length; i++)
             {
-                boneRigidbody.isKinematic = !Enabled;
+                RagdollBones[i].isKinematic = !Enabled;
+                RagdollBones[i].interpolation = Enabled && UseRagdollInterpolation ? RigidbodyInterpolation.Interpolate : ragdollBonesInterpolation[i];
             }
+
+            if (Enabled && OnStartRagdoll != null)
+            {
+                OnStartRagdoll.Invoke();
+            }
+
             IsOnRagdoll = Enabled;
             animator.enabled = !Enabled;
 
-            if (Inertia == true)
+            if (Inertia)
             {
                 foreach (Rigidbody rb in RagdollBones)
                 {
-                    rb.linearVelocity = GetComponent<Rigidbody>().linearVelocity;
-                    rb.angularVelocity = Vector3.zero;
                     rb.angularDamping = RagdollDrag;
                 }
+                ApplyBonesInertia();
             }
             if (Enabled == true)
             {
@@ -308,7 +371,101 @@ namespace JUTPS.PhysicsScripts
                 rigidBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             }
 
+            UpdateRootInterpolation(isRagdollEnabled: Enabled);
             character.GetComponent<CapsuleCollider>().enabled = !Enabled;
+        }
+        private void UpdateRootInterpolation(bool isRagdollEnabled)
+        {
+            if (isRagdollEnabled)
+            {
+                if (!isRootInterpolationOverridden)
+                {
+                    rootInterpolationBeforeRagdoll = rigidBody.interpolation;
+                    isRootInterpolationOverridden = true;
+                }
+
+                rigidBody.interpolation = RigidbodyInterpolation.None;
+            }
+            else if (isRootInterpolationOverridden)
+            {
+                rigidBody.interpolation = rootInterpolationBeforeRagdoll;
+                isRootInterpolationOverridden = false;
+            }
+        }
+        private void FollowRagdollHips()
+        {
+            if (State != RagdollState.Ragdolled || Hips == null || Hips.parent != null) return;
+
+            MoveRootUnderHips();
+            SetTransformRotationToBodyDirection();
+        }
+        private void MoveRootUnderHips()
+        {
+            Vector3 rootPosition = Hips.position;
+
+            if (Physics.Raycast(Hips.position, Vector3.down, out RaycastHit hipsGroundHit, RootGroundCheckDistance, groundMask))
+            {
+                rootPosition.y = hipsGroundHit.point.y;
+                groundNormal = hipsGroundHit.normal;
+            }
+            else
+            {
+                groundNormal = Vector3.up;
+            }
+
+            transform.position = rootPosition;
+            rigidBody.position = rootPosition;
+        }
+        private void TrackBonesMotion()
+        {
+            if (IsOnRagdoll)
+            {
+                bonesMotionSampleCount = 0;
+                return;
+            }
+
+            if (bonesMotionSampleCount > 0 && Time.time - bonesMotionSampleTime < BonesMotionSampleInterval) return;
+
+            foreach (var bone in rigidbodyBones)
+            {
+                bone.PreviousSamplePosition = bone.SamplePosition;
+                bone.PreviousSampleRotation = bone.SampleRotation;
+                bone.SamplePosition = bone.Transform.position;
+                bone.SampleRotation = bone.Transform.rotation;
+            }
+
+            previousBonesMotionSampleTime = bonesMotionSampleTime;
+            bonesMotionSampleTime = Time.time;
+            bonesMotionSampleCount = Mathf.Min(bonesMotionSampleCount + 1, 2);
+        }
+        private Vector3 GetAngularVelocity(Quaternion previousRotation, Quaternion currentRotation, float deltaTime)
+        {
+            Quaternion deltaRotation = currentRotation * Quaternion.Inverse(previousRotation);
+
+            if (deltaRotation.w < 0f)
+            {
+                deltaRotation = new Quaternion(-deltaRotation.x, -deltaRotation.y, -deltaRotation.z, -deltaRotation.w);
+            }
+
+            deltaRotation.ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle < 0.01f) return Vector3.zero;
+
+            return axis * (angle * Mathf.Deg2Rad / deltaTime);
+        }
+        private void ApplyBonesInertia()
+        {
+            if (bonesMotionSampleCount < 2) return;
+
+            float sampleDeltaTime = bonesMotionSampleTime - previousBonesMotionSampleTime;
+            if (sampleDeltaTime <= 0f) return;
+
+            foreach (var bone in rigidbodyBones)
+            {
+                if (bone.rb.isKinematic) continue;
+
+                bone.rb.linearVelocity = (bone.SamplePosition - bone.PreviousSamplePosition) / sampleDeltaTime;
+                bone.rb.angularVelocity = GetAngularVelocity(bone.PreviousSampleRotation, bone.SampleRotation, sampleDeltaTime);
+            }
         }
         private void SetWaitStablePositionInvoked()
         {
@@ -317,6 +474,9 @@ namespace JUTPS.PhysicsScripts
         public void GetUp()
         {
             SetTransformRotationToBodyDirection();
+            Hips.parent = HipsParent;
+            StoreRagdollPose();
+
             //Disable Ragdoll
             SetActiveRagdoll(false);
 
@@ -333,6 +493,37 @@ namespace JUTPS.PhysicsScripts
                 animator.Play("Get Up From Back", 0, 0);
             }
         }
+        private void StoreRagdollPose()
+        {
+            foreach (var bone in bones)
+            {
+                bone.StoredPosition = bone.Transform.localPosition;
+                bone.StoredRotation = bone.Transform.localRotation;
+                bone.AnimatedPosition = bone.StoredPosition;
+                bone.AnimatedRotation = bone.StoredRotation;
+            }
+        }
+        private void OverrideAnimatorUpdateMode()
+        {
+            if (!isAnimatorUpdateModeOverridden)
+            {
+                animatorUpdateModeBeforeRagdoll = animator.updateMode;
+                isAnimatorUpdateModeOverridden = true;
+            }
+
+            animator.updateMode = AnimatorUpdateMode.Fixed;
+        }
+        private void RestoreAnimatorUpdateMode()
+        {
+            if (!isAnimatorUpdateModeOverridden) return;
+
+            animator.updateMode = animatorUpdateModeBeforeRagdoll;
+            isAnimatorUpdateModeOverridden = false;
+        }
+        private void RegisterPhysicsStep()
+        {
+            hasPhysicsStepSinceLastFrame = true;
+        }
         Vector3 UpDirection;
         public void SetTransformRotationToBodyDirection()
         {
@@ -343,7 +534,6 @@ namespace JUTPS.PhysicsScripts
             //Set Rotation to BodyDirection
 
             transform.rotation = Quaternion.FromToRotation(transform.forward, BodyDirection()) * transform.rotation;
-            Hips.rotation = Quaternion.FromToRotation(BodyDirection(), transform.forward) * Hips.rotation;
             transform.rotation = Quaternion.FromToRotation(transform.up, UpDirection) * transform.rotation;
         }
         public Vector3 BodyDirection()
@@ -362,7 +552,57 @@ namespace JUTPS.PhysicsScripts
 
         public void Fall()
         {
+            EnableRagdoll();
+        }
+        public Vector3 GetHipsAxisDirection(HipsAxis axis)
+        {
+            switch (axis)
+            {
+                case HipsAxis.Back:
+                    return -Hips.forward;
+                case HipsAxis.Up:
+                    return Hips.up;
+                case HipsAxis.Down:
+                    return -Hips.up;
+                case HipsAxis.Right:
+                    return Hips.right;
+                case HipsAxis.Left:
+                    return -Hips.right;
+                default:
+                    return Hips.forward;
+            }
+        }
+        public void EnableRagdoll()
+        {
             State = RagdollState.Ragdolled;
+        }
+        public void DisableRagdoll(bool useTransition = true)
+        {
+            if (State == RagdollState.Animated) return;
+
+            CancelInvoke(nameof(SetWaitStablePositionInvoked));
+
+            if (useTransition)
+            {
+                if (State == RagdollState.Ragdolled)
+                {
+                    State = RagdollState.WaitStablePosition;
+                }
+                return;
+            }
+
+            if (IsOnRagdoll)
+            {
+                MoveRootUnderHips();
+                SetTransformRotationToBodyDirection();
+                Hips.parent = HipsParent;
+                SetActiveRagdoll(false);
+            }
+
+            BlendAmount = 0f;
+            State = RagdollState.Animated;
+            RestoreAnimatorUpdateMode();
+            animator.Update(0f);
         }
 
 
@@ -373,6 +613,11 @@ namespace JUTPS.PhysicsScripts
             if (MainCamera == null)
             {
                 MainCamera = Camera.current;
+            }
+
+            if (ViewFallOrientationAxis)
+            {
+                DrawFallOrientationAxis();
             }
 
             //BODY DIRECTION
@@ -453,6 +698,18 @@ namespace JUTPS.PhysicsScripts
 
 
             }
+        }
+        private void DrawFallOrientationAxis()
+        {
+            if (Hips == null) return;
+
+            Vector3 axisDirection = GetHipsAxisDirection(FallOrientationAxis);
+            LayerMask groundMask = LayerMask.GetMask("Default", "Terrain", "Walls");
+            bool isAxisTouchingGround = Physics.Raycast(Hips.position, axisDirection, 0.5f, groundMask);
+
+            Handles.color = isAxisTouchingGround ? Color.green : Color.yellow;
+            Handles.ArrowHandleCap(0, Hips.position, Quaternion.LookRotation(axisDirection), 0.5f, EventType.Repaint);
+            Handles.Label(Hips.position + axisDirection * 0.55f, isAxisTouchingGround ? "Belly (Ground)" : "Belly");
         }
 #endif
 

@@ -11,21 +11,22 @@ namespace JUTPS.CameraSystems
         public string CustomStateName = "";
         public CameraState CameraState = new CameraState("Camera State");
 
-        //private CameraState OverridedCurrentCameraState;
         private bool IsTransitioning;
 
         private JUCameraController mCameraController;
         void Awake()
         {
+#if UNITY_2022_2_OR_NEWER
+            mCameraController = FindAnyObjectByType<JUCameraController>();
+#else
             mCameraController = FindObjectOfType<JUCameraController>();
+#endif
         }
 
-        // Update is called once per frame
         void Update()
         {
             if (IsCameraInsideBounds(mCameraController.transform.position))
             {
-                //Debug.Log("Is inside");
                 if (CameraState == null || CustomStateName != "")
                 {
                     mCameraController.SetCustomCameraStateTransition(mCameraController.GetCurrentCameraState, CustomStateName, TransitionSpeed);

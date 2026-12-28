@@ -21,7 +21,6 @@ namespace JUTPSEditor
         {
             if (Selection.activeGameObject == null)
             {
-                //Debug.LogWarning("No character selected. Please select a Humanoid Character and try again");
                 JUTPSEditor.MessageWindow.ShowMessage("No character selected. Please select a HUMANOID character and try again", "No Selection", "OK", 125, 276, 14, MessageType.Warning);
             }
             else
@@ -35,7 +34,6 @@ namespace JUTPSEditor
         {
             if (Selection.activeGameObject == null)
             {
-                //Debug.LogWarning("No character selected. Please select a Humanoid Character and try again");
                 JUTPSEditor.MessageWindow.ShowMessage("No character selected. Please select a HUMANOID character and try again", "No Selection", "OK", 125, 276, 14, MessageType.Warning);
             }
             else
@@ -49,7 +47,6 @@ namespace JUTPSEditor
         {
             if (Selection.activeGameObject == null)
             {
-                //Debug.LogWarning("No character selected. Please select a Humanoid Character and try again");
                 JUTPSEditor.MessageWindow.ShowMessage("No character selected. Please select a HUMANOID character and try again", "No Selection", "OK", 125, 276, 14, MessageType.Warning);
             }
             else
@@ -68,7 +65,6 @@ namespace JUTPSEditor
         {
             if (Selection.activeGameObject == null)
             {
-                //Debug.LogWarning("No character selected. Please select a Humanoid Character and try again");
                 JUTPSEditor.MessageWindow.ShowMessage("No character selected. Please select a HUMANOID character and try again", "No Selection", "OK", 125, 276, 14, MessageType.Warning);
             }
             else
@@ -81,8 +77,6 @@ namespace JUTPSEditor
                 aimMouse.PreventResetingAimPosition = true;
 
                 JUTPSEditor.MessageWindow.ShowMessage("Top Down Setup Note: the variable 'BlockFireModeOnCursorInvisible' has been disabled for the TopDown Locomotion to work, this means the cursor doesn't need to be hidden to be able to aim and shoot", "Top Down Setup Note", "OK", 150, 276, 14, MessageType.Info);
-
-                //Debug.Log("Top Down Setup Note: the variable 'BlockFireModeOnCursorInvisible' has been disabled for the TopDown Locomotion to work, this means the cursor doesn't need to be hidden to be able to aim and shoot");
             }
         }
 
@@ -103,7 +97,6 @@ namespace JUTPSEditor
 
                     if (Resources.Load("HitBox") == null)
                     {
-                        //Debug.LogError("Unable to load hitbox prefab from resources folder");
                         JUTPSEditor.MessageWindow.ShowMessage("HITBOX setup could not be done because cannot load HitBox prefab from Resources folder", "Error", "OK", 125, 276, 14, MessageType.Error);
                     }
                     else
@@ -133,7 +126,7 @@ namespace JUTPSEditor
                         Transform leftKnee = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
                         Transform rightKnee = anim.GetBoneTransform(HumanBodyBones.RightLowerLeg);
 
-                        if (leftArm.GetComponentInChildren<Damager>(true) == false)
+                        if (HasHitBox(leftArm) == false)
                         {
                             GameObject leftArmHitBox = (GameObject)PrefabUtility.InstantiatePrefab(HitBoxPrefab, leftArm);
                             leftArmHitBox.transform.localPosition = Vector3.zero;
@@ -142,7 +135,7 @@ namespace JUTPSEditor
                             Undo.RegisterCreatedObjectUndo(leftArmHitBox, "Hit Box Setup");
                         }
 
-                        if (rightArm.GetComponentInChildren<Damager>(true) == false)
+                        if (HasHitBox(rightArm) == false)
                         {
                             GameObject rightArmHitBox = (GameObject)PrefabUtility.InstantiatePrefab(HitBoxPrefab, rightArm);
                             rightArmHitBox.transform.localPosition = Vector3.zero;
@@ -152,7 +145,7 @@ namespace JUTPSEditor
 
                         }
 
-                        if (leftKnee.GetComponentInChildren<Damager>(true) == false)
+                        if (HasHitBox(leftKnee) == false)
                         {
                             GameObject leftLegHitBox = (GameObject)PrefabUtility.InstantiatePrefab(HitBoxPrefab, leftKnee);
                             leftLegHitBox.transform.localPosition = Vector3.zero;
@@ -162,7 +155,7 @@ namespace JUTPSEditor
 
                         }
 
-                        if (rightKnee.GetComponentInChildren<Damager>(true) == false)
+                        if (HasHitBox(rightKnee) == false)
                         {
                             GameObject rightLegHitBox = (GameObject)PrefabUtility.InstantiatePrefab(HitBoxPrefab, rightKnee);
                             rightLegHitBox.transform.localPosition = Vector3.zero;
@@ -178,6 +171,17 @@ namespace JUTPSEditor
                     JUTPSEditor.MessageWindow.ShowMessage("No JU CHARACTER selected, please select a JU CHARACTER and try again", "No JU Character", "OK", 125, 276, 14, MessageType.Warning);
                 }
             }
+        }
+
+        // The melee weapons in the hands have their own damagers.
+        private static bool HasHitBox(Transform limb)
+        {
+            foreach (Damager damager in limb.GetComponentsInChildren<Damager>(true))
+            {
+                if (!damager.GetComponentInParent<MeleeWeapon>(true)) return true;
+            }
+
+            return false;
         }
 
         [MenuItem("GameObject/JUTPS Create/Quick Setup/Add/Add Zombie AI Behaviour Model", false, 0)]
@@ -231,7 +235,6 @@ namespace JUTPSEditor
 
             if (anim == null)
             {
-                //Debug.LogError(CharacterGameObject.gameObject.name + " GameObject does not have an animator", CharacterGameObject);
                 JUTPSEditor.MessageWindow.ShowMessage("Setup could not be done because " + CharacterGameObject.gameObject.name + " GameObject does not have an animator", "Setup could not be done", "OK", 125, 276, 14, MessageType.Error);
                 return;
             }
@@ -247,9 +250,6 @@ namespace JUTPSEditor
             }
             if (!CharacterGameObject.TryGetComponent<CapsuleCollider>(out var col))
                 col = (CapsuleCollider)Undo.AddComponent(CharacterGameObject, typeof(CapsuleCollider));
-
-            var noSlip = (PhysicsMaterial)Resources.Load("NoSlip", typeof(PhysicsMaterial));
-            col.material = noSlip;
 
             Undo.AddComponent(CharacterGameObject, typeof(ResizableCapsuleCollider));
 
@@ -280,7 +280,7 @@ namespace JUTPSEditor
 
             //Setup character Tag and Layer
             CharacterGameObject.tag = "Player";
-            CharacterGameObject.layer = 9;
+            CharacterGameObject.layer = JUTPS.GameSettings.JULayerSettings.Character;
 
             //Create new item rotation center
             JUTPSEditor.JUTPSCreate.CreateNewWeaponRotationCenter();

@@ -1,6 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 using JUTPS.CharacterBrain;
+using JUTPS.GameSettings;
 using JUTPS.PhysicsScripts;
 using System.Collections;
 
@@ -50,7 +51,11 @@ namespace JUTPS
             {
                 if (!_instance)
                 {
+#if UNITY_2022_2_OR_NEWER
+                    _instance = FindAnyObjectByType<JURespawnController>(FindObjectsInactive.Include);
+#else
                     _instance = FindObjectOfType<JURespawnController>(true);
+#endif
                 }
 
                 return _instance;
@@ -169,7 +174,7 @@ namespace JUTPS
             player.CharacterHealth.ResetHealth();
 
             //Reset layer
-            player.gameObject.layer = 9;
+            player.gameObject.layer = JULayerSettings.Character;
 
             //Reset Collider
             if (player.TryGetComponent<Collider>(out var collider))
@@ -198,7 +203,7 @@ namespace JUTPS
             //Reset Animator
             player.anim.enabled = true;
             player.anim.SetBool(player.AnimatorParameters.Dying, false);
-            player.anim.Play("Locomotion Blend Tree", 0);
+            if (player.AnimatorParameters.LocomotionStateName != "") player.anim.Play(player.AnimatorParameters.LocomotionStateName, 0);
             player.anim.ResetTrigger(player.AnimatorParameters.Roll);
             player.anim.ResetTrigger(player.AnimatorParameters.Punch);
             player.anim.ResetTrigger("Throw");

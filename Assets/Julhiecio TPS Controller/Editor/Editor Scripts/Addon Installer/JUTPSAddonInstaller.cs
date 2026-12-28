@@ -1,230 +1,306 @@
 #if UNITY_EDITOR
 
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEditor;
 using System.IO;
+using UnityEditor;
+using UnityEngine;
+
 namespace JUTPSEditor.JUAddonInstallationWizard
 {
-    public class AddonInstallerWindowEditor : EditorWindow
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public partial class AddonInstallerWindowEditor : EditorWindow
     {
-        private Vector2 scrollPos;
-        private Texture2D Banner, DownloadIcon;
+        private const string WindowTitle = "Addon Installer";
+        private const string WindowDescription = "Import extra features and resources made for JU TPS.";
+        private const string PackageIconPath = "Editor Resources/Textures/PackageIcon";
+        private const float PackageIconSize = 36;
+        private const float SidebarWidth = 150;
+        private const float HeaderSideWidth = 110;
+        private const float FooterButtonHeight = 30;
 
-        string[] addonCategory = new string[] { "Default Addons", "External Addons" };
-        private int currentCategory = 0;
+        private static readonly Vector2 WindowSize = new Vector2(560, 490);
+        private static readonly Vector2 IconSize = new Vector2(16, 16);
+        private static readonly Color HeaderNoteColor = new Color(0.65f, 0.65f, 0.65f);
 
-        string DefaultAddonsPath;
-        string ExternalAddonsPath;
-
-        AddonInfo[] DefaultAddons;
-        AddonInfo[] ExternalAddons;
-
-        private bool LoadedAddons = false;
-        private void OnGUI()
+        private static readonly string[] TabNames = { "Default Addons", "External Addons" };
+        private static readonly string[] TabIcons = { "Package Manager", "Folder Icon" };
+        private static readonly string[] TabDescriptions =
         {
-            if (Banner == null || DownloadIcon == null)
-            {
-                Banner = CustomEditorUtilities.GetImage("JUTPSLOGO");
-                DownloadIcon = CustomEditorUtilities.GetImage("DownloadIcon");
-            }
-            
-            if (Banner != null)
-            {
-                GUILayout.BeginHorizontal();
+            "Addons made for JU TPS that come with the asset. Import only the ones your project needs.",
+            "Addons from other creators. Any Addon Profile set to the External category shows up here."
+        };
 
-                CustomEditorUtilities.RenderImageWithResize(Banner, new Vector2(64, 40));
-                GUILayout.Label("Addon Installation Wizard", JUTPSEditor.CustomEditorStyles.Title(14), GUILayout.Height(28));
+        private static readonly string[] ImportButtonLabels = { "Import", "Reimport", "Update", "Package Missing" };
+        private static readonly string[] StateNotes = { "", "Installed", "Update available", "Package missing" };
 
-                GUILayout.EndHorizontal();
-            }
+        [SerializeField] private JUAddonCategory CurrentCategory;
 
-            if (LoadedAddons == false || DefaultAddons == null)
-            {
-                DefaultAddonsPath = AddonInfo.GetAddonsFolder(ExternalAddonPath: false);
-                ExternalAddonsPath = AddonInfo.GetAddonsFolder(ExternalAddonPath: true);
+        private readonly List<JUAddonProfile> CurrentAddons = new List<JUAddonProfile>();
+        private readonly Dictionary<JUAddonProfile, JUAddonState> AddonStates = new Dictionary<JUAddonProfile, JUAddonState>();
+        private readonly HashSet<JUAddonProfile> ExpandedChangelogs = new HashSet<JUAddonProfile>();
 
-                DefaultAddons = AddonInfo.GetAllAddons(ExternalAddon: false);
-                ExternalAddons = AddonInfo.GetAllAddons(ExternalAddon: true);
-                LoadedAddons = true;
-            }
+        private GUIContent[] TabContents;
+        private Texture DefaultCover;
+        private GUIStyle HeaderNoteStyle;
+        private Vector2 ScrollPosition;
+        private int InstalledAddonCount;
+        private int AddonCount;
 
-            currentCategory = GUILayout.Toolbar(currentCategory, addonCategory);
-
-            GUILayout.BeginHorizontal(CustomEditorStyles.Header());
-
-            // >>> SCROLL
-            scrollPos = EditorGUILayout.BeginScrollView(scrollPos);
-
-            switch (currentCategory)
-            {
-                case 0:
-                    DrawDefaultAddonTabs();
-                    break;
-                case 1:
-                    DrawExternalAddonTabs();
-                    break;
-            }
-
-            GUILayout.EndScrollView();
-            // <<< SCROLL
-
-            GUILayout.EndHorizontal();
-
-
-        }
-        private void DrawDefaultAddonTabs()
-        {
-            if (DefaultAddons.Length > 0)
-            {
-                foreach (AddonInfo addon in DefaultAddons) DrawAddonTab(addon, DownloadIcon, 32, 200);
-            }
-            else
-            {
-                GUILayout.Label("No addons found", EditorStyles.centeredGreyMiniLabel);
-            }
-        }
-        private void DrawExternalAddonTabs()
-        {
-            if (ExternalAddons.Length > 0)
-            {
-                foreach (AddonInfo addon in ExternalAddons) DrawAddonTab(addon, DownloadIcon, 32, 200);
-            }
-            else
-            {
-                GUILayout.Label("No addons found", EditorStyles.centeredGreyMiniLabel);
-            }
-        }
         [MenuItem("Window/JU TPS/Addons Installer")]
         public static void ShowWindow()
         {
-            EditorWindow wnd = GetWindow<AddonInstallerWindowEditor>();
+            AddonInstallerWindowEditor window = GetWindow<AddonInstallerWindowEditor>();
 
-            wnd.titleContent = new GUIContent("JU Addon Installer", (Texture2D)Resources.Load("Editor Resources/Textures/PackageIcon"));
-            const int width = 350;
-            const int height = 310;
+            window.titleContent = new GUIContent("JU Addon Installer", Resources.Load<Texture2D>(PackageIconPath));
+            window.minSize = WindowSize;
+            window.maxSize = WindowSize;
 
-            var x = (Screen.currentResolution.width - width) / 2;
-            var y = (Screen.currentResolution.height - height) / 2;
-
-            wnd.position = new Rect(x, y, width, height);
-
-            wnd.minSize = new Vector2(width, height);
-            wnd.maxSize = new Vector2(width, height);
+            Vector2 windowPosition = EditorGUIUtility.GetMainWindowPosition().center - WindowSize * 0.5f;
+            window.position = new Rect(windowPosition, WindowSize);
         }
 
+        private void OnEnable()
+        {
+            CreateTabs();
+            RefreshAddons();
+        }
 
-        public static void DrawAddonTab(AddonInfo addon, Texture2D DownloadIcon = null, float Height = 32, float Width = 256)
-        {                
-            GUILayout.BeginHorizontal(CustomEditorStyles.Header(), GUILayout.Width(Width));
+        private void OnFocus()
+        {
+            RefreshAddons();
+        }
 
-            CustomEditorUtilities.DrawTabItem(addon.Cover, addon.Name, addon.Description, Height, Width, true);
+        private void OnProjectChange()
+        {
+            RefreshAddons();
+            Repaint();
+        }
 
-            if (DownloadIcon != null) {
+        private void OnGUI()
+        {
+            EditorGUIUtility.SetIconSize(IconSize);
 
-                if (GUILayout.Button(DownloadIcon, CustomEditorStyles.LabelButton(), GUILayout.Width(Height/1.32f), GUILayout.Height(Height/1.32f)))
+            try
+            {
+                DrawWindow();
+            }
+            finally
+            {
+                EditorGUIUtility.SetIconSize(Vector2.zero);
+            }
+        }
+
+        #region LAYOUT
+        private void DrawWindow()
+        {
+            DrawHeader();
+
+            EditorGUILayout.BeginHorizontal();
+            DrawSidebar();
+
+            EditorGUILayout.BeginVertical();
+            JUWindowElements.DrawTabHeader(TabNames[(int)CurrentCategory], TabDescriptions[(int)CurrentCategory]);
+
+            ScrollPosition = EditorGUILayout.BeginScrollView(ScrollPosition, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUIStyle.none, GUILayout.ExpandHeight(true));
+            EditorGUILayout.BeginVertical(JUWizardStyles.Panel);
+
+            DrawAddons();
+
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.EndScrollView();
+
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.EndHorizontal();
+
+            DrawFooter();
+        }
+
+        private void DrawHeader()
+        {
+            if (HeaderNoteStyle == null)
+            {
+                HeaderNoteStyle = new GUIStyle(EditorStyles.miniBoldLabel) { alignment = TextAnchor.MiddleRight };
+                HeaderNoteStyle.normal.textColor = HeaderNoteColor;
+            }
+
+            Rect headerRect = JUWizardStyles.DrawHeader(WindowTitle, WindowDescription, HeaderSideWidth);
+            Rect noteRect = new Rect(headerRect.xMax - HeaderSideWidth - 12, headerRect.y + 12, HeaderSideWidth, 18);
+
+            GUI.Label(noteRect, InstalledAddonCount + " of " + AddonCount + " installed", HeaderNoteStyle);
+        }
+
+        private void DrawFooter()
+        {
+            JUWizardStyles.DrawSeparator();
+            EditorGUILayout.BeginVertical(JUWizardStyles.Footer);
+            EditorGUILayout.BeginHorizontal();
+
+            if (GUILayout.Button(JUWizardIcons.Content("Folder Icon", "Open Addons Folder"), GUILayout.Height(FooterButtonHeight), GUILayout.Width(170)))
+            {
+                PingAddonsFolder();
+            }
+
+            GUILayout.FlexibleSpace();
+
+            if (GUILayout.Button("Close", GUILayout.Height(FooterButtonHeight), GUILayout.Width(100)))
+            {
+                Close();
+                GUIUtility.ExitGUI();
+            }
+
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.EndVertical();
+        }
+        #endregion
+
+        #region TABS
+        private void CreateTabs()
+        {
+            TabContents = new GUIContent[TabNames.Length];
+
+            for (int tab = 0; tab < TabNames.Length; tab++)
+            {
+                TabContents[tab] = JUWizardIcons.Content(TabIcons[tab], TabNames[tab]);
+            }
+
+            DefaultCover = Resources.Load<Texture2D>(PackageIconPath);
+        }
+
+        private void DrawSidebar()
+        {
+            EditorGUILayout.BeginVertical(GUILayout.Width(SidebarWidth));
+
+            for (int tab = 0; tab < TabContents.Length; tab++)
+            {
+                bool isSelected = GUILayout.Toggle((int)CurrentCategory == tab, TabContents[tab], JUWizardStyles.SideTab);
+
+                if (isSelected && (int)CurrentCategory != tab)
                 {
-                    addon.ImportAddon();
+                    CurrentCategory = (JUAddonCategory)tab;
+                    ScrollPosition = Vector2.zero;
+                    RefreshAddons();
+                    GUIUtility.ExitGUI();
                 }
             }
-            GUILayout.EndHorizontal();
-        }
-    }
 
-    public class AddonInfo
-    {
-        public Texture2D Cover;
-        public string Name;
-        public string Description;
-        public string PathDirectory;
-        public bool ExternalAddon;
-        
-        public AddonInfo(string name, string description, string pathdirectory, bool externalAddon) { Name = name; Description = description; PathDirectory = pathdirectory; ExternalAddon = externalAddon; }
-        public void ImportAddon()
+            EditorGUILayout.EndVertical();
+        }
+        #endregion
+
+        #region ADDONS
+        private void RefreshAddons()
         {
-            string package_directory = GetAddonUnityPackagePath(Name, ExternalAddon);
-            //Debug.Log("import directory = " + package_directory);
-            if (File.Exists(package_directory))
+            List<JUAddonProfile> allAddons = JUAddonUtility.FindAllAddons();
+
+            CurrentAddons.Clear();
+            AddonStates.Clear();
+            InstalledAddonCount = 0;
+            AddonCount = allAddons.Count;
+
+            foreach (JUAddonProfile addon in allAddons)
             {
-                Application.OpenURL(package_directory);
-                Debug.Log("Importing " + Name + "Unity Package...");
+                JUAddonState state = JUAddonUtility.GetState(addon);
+                AddonStates[addon] = state;
+
+                if (state == JUAddonState.Installed || state == JUAddonState.UpdateAvailable) InstalledAddonCount++;
+                if (addon.Category == CurrentCategory) CurrentAddons.Add(addon);
             }
-            else { Debug.LogWarning("Unable to find addon unitypackage in directory: " + package_directory); }
-
         }
-        public static AddonInfo SetupAddonInformation(string AddonName, bool externalAddon)
+
+        private void DrawAddons()
         {
-            AddonInfo add = new AddonInfo(AddonName, "", "empty directory", externalAddon);
-
-            string directoryPath = GetAddonFolderDirectoryPath(AddonName, externalAddon);
-            //Debug.Log("directoryPath : " + directoryPath);
-            add.PathDirectory = directoryPath;
-
-            string descriptionDirectory = GetAddonFolderDirectoryPath(AddonName, externalAddon) + "/Description.txt";
-            //Debug.Log("descriptionDirectory : " + ProjectFolder() + descriptionDirectory);
-
-            if (File.Exists(ProjectFolder() + descriptionDirectory))
+            if (CurrentAddons.Count == 0)
             {
-                TextAsset description = AssetDatabase.LoadAssetAtPath(descriptionDirectory, typeof(TextAsset)) as TextAsset;
-                add.Description = description.text;
-            }
-            Texture2D coverIcon = AssetDatabase.LoadAssetAtPath(directoryPath + "/Cover.png", typeof(Texture2D)) as Texture2D;
-            //Debug.Log("coverIcon : " + directoryPath + "/Cover.png");
-            add.Cover = coverIcon;
-
-            return add;
-        }
-        public static string GetAddonsFolder(bool ExternalAddonPath)
-        {
-            var AddonScriptDirectory = AssetDatabase.FindAssets($"t:Script {"JUTPSAddonInstaller"}");
-            string AddonFolderPath = AssetDatabase.GUIDToAssetPath(AddonScriptDirectory[0]);
-            AddonFolderPath = AddonFolderPath.Replace("/JUTPSAddonInstaller.cs", ExternalAddonPath == false ? "/Addons/Default" : "/Addons/External");
-
-            //Debug.Log(AddonFolderPath);
-
-            return AddonFolderPath;
-        }
-        public static string GetAddonUnityPackagePath(string AddonName, bool ExternalAddonPath)
-        {
-            var AddonScriptDirectory = AssetDatabase.FindAssets($"t:Script {"JUTPSAddonInstaller"}");
-            string AddonPackagePath = AssetDatabase.GUIDToAssetPath(AddonScriptDirectory[0]);
-            AddonPackagePath = AddonPackagePath.Replace("/JUTPSAddonInstaller.cs", ExternalAddonPath == false ? "/Addons/Default" : "/Addons/External");
-            AddonPackagePath = ProjectFolder() + AddonPackagePath +"/"+ AddonName + "/" + AddonName + ".unitypackage";
-            //Debug.Log(AddonPackagePath);
-
-            return AddonPackagePath;
-        }
-        public static string GetAddonFolderDirectoryPath(string AddonName, bool ExternalAddonPath)
-        {
-            var AddonScriptDirectory = AssetDatabase.FindAssets($"t:Script {"JUTPSAddonInstaller"}");
-            string AddonPath = AssetDatabase.GUIDToAssetPath(AddonScriptDirectory[0]);
-            AddonPath = AddonPath.Replace("/JUTPSAddonInstaller.cs", ExternalAddonPath == false ? "/Addons/Default" : "/Addons/External");
-            AddonPath = AddonPath + "/" + AddonName;
-            //Debug.Log(AddonPath);
-
-            return AddonPath;
-        }
-        public static string ProjectFolder() { return Application.dataPath.Replace("/Assets", "/"); }
-        
-        public static AddonInfo[] GetAllAddons(bool ExternalAddon)
-        {
-            List<AddonInfo> addons = new List<AddonInfo>();
-
-            string root_directory = GetAddonsFolder(ExternalAddon);
-            string[] addons_folders = AssetDatabase.GetSubFolders(root_directory);
-
-            foreach (string folderName in addons_folders)
-            {
-                string addonName = folderName.Replace(root_directory + "/", "");
-                AddonInfo addon = new AddonInfo(addonName, "Addon", "empty directory", ExternalAddon);
-                addon = SetupAddonInformation(addonName, ExternalAddon);
-                addons.Add(addon);
+                JUWindowElements.DrawTextArea("No addons found in this category.");
+                return;
             }
 
-            return addons.ToArray();
+            foreach (JUAddonProfile addon in CurrentAddons)
+            {
+                if (!addon) continue;
+
+                DrawAddonCard(addon, AddonStates[addon]);
+                GUILayout.Space(JUWindowElements.CardSpacing);
+            }
         }
 
+        private void DrawAddonCard(JUAddonProfile addon, JUAddonState state)
+        {
+            Texture cover = addon.Cover ? addon.Cover : DefaultCover;
+            Rect sideRect = JUWindowElements.DrawCard(cover, addon.AddonName, addon.Description, JUWindowElements.CardButtonWidth, titleNote: GetTitleNote(addon, state), iconSize: addon.Cover ? JUWindowElements.CardHeight : PackageIconSize, useCoverLayout: true);
+
+            bool hasChangelog = !string.IsNullOrEmpty(addon.Changelog);
+
+            if (hasChangelog)
+            {
+                DrawImportButton(new Rect(sideRect.x, sideRect.y + 8, sideRect.width, 26), addon, state);
+                DrawChangelogToggle(new Rect(sideRect.x, sideRect.y + 40, sideRect.width, 18), addon);
+            }
+            else
+            {
+                Rect importRect = new Rect(sideRect.x, sideRect.y + (sideRect.height - JUWindowElements.CardButtonHeight) * 0.5f, sideRect.width, JUWindowElements.CardButtonHeight);
+                DrawImportButton(importRect, addon, state);
+            }
+
+            if (hasChangelog && ExpandedChangelogs.Contains(addon))
+            {
+                JUWindowElements.DrawTextArea(addon.Changelog);
+            }
+        }
+
+        private void DrawImportButton(Rect buttonRect, JUAddonProfile addon, JUAddonState state)
+        {
+            EditorGUI.BeginDisabledGroup(state == JUAddonState.PackageMissing);
+
+            if (GUI.Button(buttonRect, ImportButtonLabels[(int)state]))
+            {
+                JUAddonUtility.ImportAddon(addon);
+                GUIUtility.ExitGUI();
+            }
+
+            EditorGUI.EndDisabledGroup();
+        }
+
+        private void DrawChangelogToggle(Rect toggleRect, JUAddonProfile addon)
+        {
+            bool isExpanded = ExpandedChangelogs.Contains(addon);
+            bool shouldExpand = GUI.Toggle(toggleRect, isExpanded, "Changelog", EditorStyles.miniButton);
+
+            if (shouldExpand == isExpanded) return;
+
+            if (shouldExpand)
+            {
+                ExpandedChangelogs.Add(addon);
+            }
+            else
+            {
+                ExpandedChangelogs.Remove(addon);
+            }
+        }
+
+        private static string GetTitleNote(JUAddonProfile addon, JUAddonState state)
+        {
+            string version = "v" + addon.Version;
+
+            if (state != JUAddonState.NotInstalled) return version + "  " + StateNotes[(int)state];
+            if (JUAddonUtility.IsRecommended(addon)) return version + "  Recommended";
+
+            return version;
+        }
+
+        private void PingAddonsFolder()
+        {
+            string installerFolder = Path.GetDirectoryName(AssetDatabase.GetAssetPath(MonoScript.FromScriptableObject(this))).Replace('\\', '/');
+            Object addonsFolder = AssetDatabase.LoadAssetAtPath<Object>(installerFolder + "/Addons/" + CurrentCategory);
+
+            if (!addonsFolder) return;
+
+            Selection.activeObject = addonsFolder;
+            EditorGUIUtility.PingObject(addonsFolder);
+        }
+        #endregion
     }
 }
 

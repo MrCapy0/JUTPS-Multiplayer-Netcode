@@ -5,7 +5,10 @@ using UnityEditor;
 namespace JUTPS
 {
     [AddComponentMenu("JU TPS/Tools/JU Gizmo Drawer")]
-    public class JUGizmoDrawer : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public partial class JUGizmoDrawer : MonoBehaviour
     {
         public bool Draw = true;
         public DrawMesh ModelToDraw = DrawMesh.Humanoid;
@@ -76,8 +79,6 @@ namespace JUTPS
 
             Humanoid = GetEditorResourceModel();
 
-
-            //print("Loaded Visualization Meshes");
         }
 
         /// <summary>
@@ -139,7 +140,7 @@ namespace JUTPS
 
             if (MeshToDraw == null)
             {
-                Debug.LogWarning("Mesh to draw are null");
+                Debug.LogWarning("Mesh to draw is null");
                 return;
             }
             switch (RenderGizmosMode)

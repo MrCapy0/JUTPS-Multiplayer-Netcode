@@ -21,18 +21,17 @@ namespace JUTPS.UI
         [Header("Cover Trigger Message")]
         [SerializeField] private string CoverLabelText = "TO COVER";
         CoverSystem.JUCoverController PlayerCover;
+        private JUCharacterController currentPlayer;
 
-        private void Start()
-        {
-            JUGameManager.PlayerController = JUGameManager.PlayerController;
-            if (JUGameManager.PlayerController.TryGetComponent(out CoverSystem.JUCoverController cover))
-            {
-                PlayerCover = cover;
-            }
-        }
         void Update()
         {
             if (JUGameManager.PlayerController == null) { PickUpMessageObject.SetActive(false); return; }
+
+            if (currentPlayer != JUGameManager.PlayerController)
+            {
+                currentPlayer = JUGameManager.PlayerController;
+                PlayerCover = currentPlayer.GetComponent<CoverSystem.JUCoverController>();
+            }
 
             if (PlayerCover != null)
             {
@@ -56,7 +55,6 @@ namespace JUTPS.UI
             if (JUGameManager.PlayerController.Inventory == null)
             {
                 PickUpMessageObject.SetActive(false);
-                gameObject.SetActive(false);
                 return;
             }
 

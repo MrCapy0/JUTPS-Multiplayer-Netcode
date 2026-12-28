@@ -4,7 +4,7 @@ using JUTPSEditor.JUHeader;
 
 namespace JUTPS
 {
-    [AddComponentMenu("JU Foot Placement/JU Foot Placement")]
+    [AddComponentMenu("JU TPS/JU Foot Placement")]
     public class JUFootPlacement : MonoBehaviour
     {
         private bool Started = false;
@@ -172,8 +172,8 @@ namespace JUTPS
                 RightFootHeightFromGround = Mathf.Lerp(RightFootHeightFromGround, anim.GetFloat(RightFootHeightCurveName) / 2, 20 * Time.deltaTime);
             }
             //>>> Raycasts
-            Physics.SphereCast(LeftFoot.position + transform.up * RaycastHeight + LeftFootBase_UP.forward * 0.12f, radius, -transform.up, out LeftHitPlaceBase, RaycastMaxDistance, GroundLayers);
-            Physics.SphereCast(RightFoot.position + transform.up * RaycastHeight + RightFootBase_UP.forward * 0.12f, radius, -transform.up, out RightHitPlaceBase, RaycastMaxDistance, GroundLayers);
+            Physics.SphereCast(LeftFoot.position + transform.up * RaycastHeight + LeftFootBase_UP.forward * 0.05f, radius, -transform.up, out LeftHitPlaceBase, RaycastMaxDistance, GroundLayers);
+            Physics.SphereCast(RightFoot.position + transform.up * RaycastHeight + RightFootBase_UP.forward * 0.05f, radius, -transform.up, out RightHitPlaceBase, RaycastMaxDistance, GroundLayers);
 
             //>>> Hits Checks
             if (LeftHitPlaceBase.point != Vector3.zero)
@@ -482,14 +482,14 @@ namespace JUTPS
                     Handles.color = Color.yellow;
                     Handles.DrawDottedLine(leftfootposition, leftfootposition + transform.up * AnimationLeftFootPositionY, 1);
                     TextStyle.normal.textColor = Color.yellow;
-                    Handles.Label(leftfootposition + transform.up * AnimationLeftFootPositionY, "LF_Y \n\r" + AnimationRightFootPositionY.ToString("#0.000"), TextStyle);
+                    Handles.Label(leftfootposition + transform.up * AnimationLeftFootPositionY, "LF_Y \n\r" + AnimationLeftFootPositionY.ToString("#0.000"), TextStyle);
 
                     Vector3 rightfootposition = transform.position;
                     rightfootposition = rightfootposition + transform.right * 0.6f;
                     Handles.color = new Color(0.2f, 0.4f, 1f);
                     Handles.DrawDottedLine(rightfootposition, rightfootposition + transform.up * AnimationRightFootPositionY, 1);
                     TextStyle.normal.textColor = new Color(0.2f, 0.4f, 1f);
-                    Handles.Label(rightfootposition + transform.up * AnimationRightFootPositionY, "RL_Y \n\r" + AnimationRightFootPositionY.ToString("#0.000"), TextStyle);
+                    Handles.Label(rightfootposition + transform.up * AnimationRightFootPositionY, "RF_Y \n\r" + AnimationRightFootPositionY.ToString("#0.000"), TextStyle);
                 }
                 if (EnableDynamicBodyPlacing && NewAnimationBodyPosition != Vector3.zero)
                 {
@@ -577,7 +577,10 @@ namespace CustomEditors
 
     [CustomEditor(typeof(JUTPS.JUFootPlacement), true)]
     [CanEditMultipleObjects]
-    public class JUFPPROEditor : Editor
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public partial class JUFPPROEditor : Editor
     {
         private static readonly string[] DontInclude = new string[] { "m_Script" };
 
@@ -599,6 +602,8 @@ namespace CustomEditors
 
         public override void OnInspectorGUI()
         {
+            using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
             serializedObject.Update();
 
             var toolbarStyle = JUTPSEditor.CustomEditorStyles.Toolbar();

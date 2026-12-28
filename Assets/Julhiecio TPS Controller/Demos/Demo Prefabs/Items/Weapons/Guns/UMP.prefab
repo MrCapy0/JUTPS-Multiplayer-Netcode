@@ -107,8 +107,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 498887664698294939}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.4882205, y: 0.050706774, z: 0.82918155, w: 0.2674463}
-  m_LocalPosition: {x: -0.11743424, y: 0.012795523, z: 0.18051615}
+  m_LocalRotation: {x: 0.48881462, y: 0.0505084, z: 0.8288279, w: 0.26749486}
+  m_LocalPosition: {x: -0.11742765, y: 0.012796953, z: 0.18051526}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -213,6 +213,8 @@ GameObject:
   - component: {fileID: 4718958963499442189}
   - component: {fileID: 7018897214122970576}
   - component: {fileID: 3039177111738854811}
+  - component: {fileID: 5620125125091257838}
+  - component: {fileID: 9135179032815902916}
   m_Layer: 14
   m_Name: UMP
   m_TagString: Untagged
@@ -240,6 +242,7 @@ Transform:
   - {fileID: 6067507148218994529}
   - {fileID: 6238248296997969421}
   - {fileID: 7027468547636124095}
+  - {fileID: 7087544961459226776}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!82 &133393139761648280
@@ -352,12 +355,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ItemFilterTag: Weapon
   ItemIcon: {fileID: 21300000, guid: 2f6052ae090dee641a94e1fd1f28e9ef, type: 3}
-  Unlocked: 1
+  Unlocked: 0
   ItemQuantity: 1
   MaxItemQuantity: 1
   ItemName: UMP
   ItemSwitchID: 5
   CanUseItem: 1
+  CanBeRotated: 1
+  SlotWidth: 2
+  SlotHeight: 2
   SingleUseItem: 0
   ContinuousUseItem: 1
   BlockFireMode: 0
@@ -371,11 +377,14 @@ MonoBehaviour:
   HoldPose: 2
   PushItemFrom: 1
   OppositeHandPosition: {fileID: 7027468547636124095}
+  RightHandPose: {fileID: 11400000, guid: 9119c2430031e964fa3ccd79fe8e6070, type: 2}
+  LeftHandPose: {fileID: 11400000, guid: b62d03a857140504c87f59476b202f2e, type: 2}
+  FPSAnimations: {fileID: 11400000, guid: a8299057e3d12bc42a08eb9afe82ac68, type: 2}
   RaycastingLayers:
     serializedVersion: 2
     m_Bits: 105217
   BulletsPerMagazine: 38
-  TotalBullets: 38
+  TotalBullets: 248
   BulletsAmounts: 38
   NumberOfShotgunBulletsPerShot: 12
   InfiniteAmmo: 0
@@ -395,6 +404,10 @@ MonoBehaviour:
   GenerateProceduralAnimation: 1
   RecoilForce: 0.105
   RecoilForceRotation: 8.5
+  RecoilKickSpeed: 75
+  RecoilBounce: 0.3
+  RecoilSideAmount: 0.45
+  AimRecoilMultiplier: 0.3
   SliderMovementAxis: 0
   GunSlider: {fileID: 3431285223998969688}
   SliderMovementOffset: 0.072
@@ -412,6 +425,9 @@ MonoBehaviour:
   EmptyMagazineAudio: {fileID: 8300000, guid: be916288d58d41c449a94afa1c16b3dd, type: 3}
   WeaponEquipAudio: {fileID: 8300000, guid: b77e860d6e13ce24fbcd3ce025a40025, type: 3}
   OnShot:
+    m_PersistentCalls:
+      m_Calls: []
+  OnReload:
     m_PersistentCalls:
       m_Calls: []
 --- !u!65 &3942127450275473179
@@ -458,7 +474,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -513,8 +529,213 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dec4c0aa2dbee55438193f1f61633e31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxSoundDistance: 20
+  MaxSoundDistance: 50
   SoundTag: {fileID: 0}
+--- !u!114 &5620125125091257838
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2699567156601855460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a682798f1a064842852d360669913f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  OutlineShader: {fileID: -6465566751694194690, guid: 4645ed8d904f67a43893d49f9c2c9a46,
+    type: 3}
+  OutlineRadius: 0.015
+  OutlineColor: {r: 1, g: 1, b: 1, a: 1}
+  DisableOnStart: 1
+--- !u!114 &9135179032815902916
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2699567156601855460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16fb852c7c336ee49b28b5146c62d596, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Magazine: {fileID: 7849227423475653117}
+  MagazineHandPosition: {fileID: 7087544961459226776}
+  MagazineHandWeight:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0.05
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.2
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.32
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.65
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.78
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  MagazineHandSmoothTime: 0.1
+  DropMagazineTime: 0.38
+  TakeNewMagazineTime: 0.45
+  DroppedMagazineLifetime: 10
+  EnableMagazineRemoveMovement: 1
+  MagazineRemoveOffset: {x: 0, y: -0.1, z: 0.05}
+  MagazineRemoveSpeed: 1
+  EnableMagazineInsertMovement: 1
+  MagazineInsertOffset: {x: 0, y: -0.1, z: 0.05}
+  MagazineInsertSpeed: 1
+  Slide: {fileID: 0}
+  SlideMovementAxis: 0
+  PullSlideDistance: 0.1
+  SlideHandPosition: {fileID: 0}
+  SlideMovement:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.3
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.55
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.9312081
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.9984369
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  SlideHandWeight:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.3
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.75
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  EnablePullSlideOnReload: 0
+  ReloadPullSlideStart: 0.797
+  ReloadPullSlideEnd: 1
+  BoltActionPullSlideStart: 0.1
+  BoltActionPullSlideEnd: 0.8
+  ShotgunPullSlideDelay: 0.15
+  ShotgunPullSlideDuration: 0.55
 --- !u!1 &6083344395494953046
 GameObject:
   m_ObjectHideFlags: 0
@@ -540,7 +761,7 @@ Transform:
   m_GameObject: {fileID: 6083344395494953046}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.00000033527613, y: 0.045999974, z: 0.36299974}
+  m_LocalPosition: {x: 0.000041689724, y: 0.045992494, z: 0.3630122}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -629,6 +850,37 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7848659287218220179
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7087544961459226776}
+  m_Layer: 0
+  m_Name: Left Hand IK Position (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7087544961459226776
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7848659287218220179}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.050517995, y: 0.23830299, z: 0.68627584, w: 0.68533576}
+  m_LocalPosition: {x: -0.09, y: -0.129, z: 0.085}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3331848617611806558}
+  m_LocalEulerAnglesHint: {x: -23.349, y: 16.275, z: 86.694}
 --- !u!1 &8244847858875419635
 GameObject:
   m_ObjectHideFlags: 0

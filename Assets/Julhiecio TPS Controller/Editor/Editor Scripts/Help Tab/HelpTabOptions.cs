@@ -11,8 +11,7 @@ namespace JUTPS.CustomEditors
         [MenuItem("Window/JU TPS/Help/Open Documentation")]
         public static void OpenDocumentation()
         {
-            //Application.OpenURL(Application.dataPath + "/Julhiecio TPS Controller/Documentation JU TPS.pdf");
-            Application.OpenURL("https://julhiecio.gitbook.io/ju-tps-documentation/");
+            Application.OpenURL("https://jugamedev.com/documentation");
         }
         [MenuItem("Window/JU TPS/Help/Open OFFLINE Documentation")]
         public static void OpenOfflineDocumentation()
@@ -22,10 +21,8 @@ namespace JUTPS.CustomEditors
         [MenuItem("Window/JU TPS/Help/Open Community")]
         public static void OpenCommunity()
         {
-            //Application.OpenURL(Application.dataPath + "/Julhiecio TPS Controller/Documentation JU TPS.pdf");
-            Application.OpenURL("https://julhiecio.gitbook.io/ju-tps-documentation/discord-community");
+            Application.OpenURL("https://jugamedev.com/discord");
         }
-        //[MenuItem("JU TPS/Help/Open Tutorials Playlist")]
         public static void OpenTutorialPlaylists()
         {
             Application.OpenURL("https://youtube.com/playlist?list=PLznOHnSwmVcGcbDpXtElYKFVFYE9DvCgz");

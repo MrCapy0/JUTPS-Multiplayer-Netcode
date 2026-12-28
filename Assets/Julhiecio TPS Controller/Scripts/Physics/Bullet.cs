@@ -1,6 +1,9 @@
 ﻿using JU;
 using JUTPS.ArmorSystem;
 using JUTPS.FX;
+using JUTPS.GameSettings;
+using JUTPS.PoolSystem;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace JUTPS.WeaponSystem
@@ -22,12 +25,22 @@ namespace JUTPS.WeaponSystem
 
         private GameObject Owner;
         private Vector3 OldPosition;
-
+        private bool checkedCollision;
+        private int checkedNumber = 0;
         private Rigidbody rb;
+
+        private TrailRenderer[] Trails;
+        private readonly List<Collider> IgnoredColliders = new List<Collider>();
+        private BulletMovementType DefaultMovementType;
+        private bool DefaultUseGravity;
+        private bool IsWaitingDestroy;
+
         [Header("Bullet Settings")]
         public float BulletVelocity;
         public float BulletDamage = 20;
         public float DestroyTime = 0;
+        // Turn it off for projectiles with scripts that only work once, like the timed explosion of the rocket.
+        public bool UsePool = true;
         public bool HightPrecisionCollisionDetection = true;
         public bool ImpactAddForce = true;
         [Header("Ricochet")]
@@ -53,35 +66,30 @@ namespace JUTPS.WeaponSystem
         private void Awake()
         {
             _selfCollider = GetComponent<Collider>();
-        }
+            rb = GetComponent<Rigidbody>();
+            Trails = GetComponentsInChildren<TrailRenderer>();
 
+            DefaultMovementType = MovementType;
+            DefaultUseGravity = rb.useGravity;
+        }
+        private void OnEnable()
+        {
+            checkedCollision = false;
+            checkedNumber = 0;
+            IsWaitingDestroy = false;
+        }
         void Start()
         {
-            rb = GetComponent<Rigidbody>();
-            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-
-            if (IsDestinationAHead() == false && MovementType != BulletMovementType.Physics) MovementType = BulletMovementType.Physics;
-
-            //If movement is physic type
-            if (MovementType == BulletMovementType.Physics)
-            {
-                rb.linearVelocity = transform.forward * BulletVelocity;
-            }
-            else
-            {
-                rb.useGravity = false;
-            }
-
-            _startPosition = transform.position;
-            OldPosition = transform.position;
-            //If movement is teleport type
-            if (MovementType == BulletMovementType.Teleport && FinalPoint != Vector3.zero)
-            {
-                transform.position = FinalPoint;
-            }
+            Launch();
         }
         void FixedUpdate()
         {
+            if (IsWaitingDestroy)
+            {
+                JUPool.Release(gameObject);
+                return;
+            }
+
             if (MovementType == BulletMovementType.Teleport) return;
 
             // >>> Check Collision
@@ -114,6 +122,64 @@ namespace JUTPS.WeaponSystem
 
         }
 
+        /// <summary>
+        /// Put a bullet reused from the pool back to the prefab state. Call it before setting the owner and the final point.
+        /// </summary>
+        public void ResetBullet()
+        {
+            foreach (Collider ignoredCollider in IgnoredColliders)
+            {
+                if (ignoredCollider != null)
+                {
+                    Physics.IgnoreCollision(_selfCollider, ignoredCollider, false);
+                }
+            }
+            IgnoredColliders.Clear();
+
+            MovementType = DefaultMovementType;
+            RicochetsCount = 0;
+            FinalPoint = Vector3.zero;
+            FinalPointNormal = Vector3.zero;
+        }
+
+        /// <summary>
+        /// Start the bullet movement. New bullets do it on Start, bullets reused from the pool need this call.
+        /// </summary>
+        public void Launch()
+        {
+            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+
+            if (IsDestinationAHead() == false && MovementType != BulletMovementType.Physics) MovementType = BulletMovementType.Physics;
+
+            //If movement is physic type
+            if (MovementType == BulletMovementType.Physics)
+            {
+                rb.useGravity = DefaultUseGravity;
+                rb.linearVelocity = transform.forward * BulletVelocity;
+            }
+            else
+            {
+                rb.useGravity = false;
+                rb.linearVelocity = Vector3.zero;
+            }
+
+            rb.angularVelocity = Vector3.zero;
+
+            _startPosition = transform.position;
+            OldPosition = transform.position;
+
+            foreach (TrailRenderer trail in Trails)
+            {
+                trail.Clear();
+            }
+
+            //If movement is teleport type
+            if (MovementType == BulletMovementType.Teleport && FinalPoint != Vector3.zero)
+            {
+                transform.position = FinalPoint;
+            }
+        }
+
         private void MovePhysically()
         {
             rb.linearVelocity = transform.forward * BulletVelocity;
@@ -130,15 +196,18 @@ namespace JUTPS.WeaponSystem
 
         private void CheckCollisionDetection()
         {
+            if (checkedCollision) return;
+
             if (Physics.Linecast(transform.position, OldPosition, out RaycastHit hit))
             {
-                if(hit.collider.gameObject.name == gameObject.name) { Debug.Log("Linecast detected bullet !!!!"); return; }
                 FinalPoint = hit.point;
                 FinalPointNormal = hit.normal;
                 transform.position = hit.point;
                 MovementType = BulletMovementType.Calculated;
-                //rb.velocity = Vector3.zero;
+                checkedNumber += 1;
             }
+            if (checkedNumber > 3) checkedCollision = true;
+
             OldPosition = transform.position;
         }
 
@@ -158,22 +227,22 @@ namespace JUTPS.WeaponSystem
                 };
 
                 //Check Character and Bones Layers
-                if (col.gameObject.layer == 15 || col.gameObject.layer == 9)
+                if (col.gameObject.layer == JULayerSettings.Bones || col.gameObject.layer == JULayerSettings.Character)
                 {
                     // >>> Ignore Owner Sliping Capsule
                     if (col.gameObject.TryGetComponent(out JUTPS.PhysicsScripts.JUSlipCapsule slipCapsule))
                     {
                         if (slipCapsule.defaultCapsuleCollider.gameObject == Owner.gameObject)
                         {
-                            Physics.IgnoreCollision(slipCapsule.slipCapsule, _selfCollider);
+                            IgnoreCollider(slipCapsule.slipCapsule);
                             return;
                         }
                     }
 
                     // If there are bones and damageable parts -> ignore primary capsule collider
-                    if (col.gameObject.layer == 9 && col.gameObject.GetComponentInChildren<DamageableBodyPart>() != null)
+                    if (col.gameObject.layer == JULayerSettings.Character && col.gameObject.GetComponentInChildren<DamageableBodyPart>() != null)
                     {
-                        Physics.IgnoreCollision(col.collider, _selfCollider);
+                        IgnoreCollider(col.collider);
                         return;
                     }
                     // >>> Character taking damage
@@ -189,6 +258,14 @@ namespace JUTPS.WeaponSystem
                         {
                             //Take Damage
                             otherCharacter.TakeDamage(damageInfo);
+                        }
+                        else
+                        {
+                            IHealth targetHealth = col.gameObject.GetComponentInParent<IHealth>();
+                            if (targetHealth != null)
+                            {
+                                targetHealth.DoDamage(damageInfo);
+                            }
                         }
                     }
                 }
@@ -214,7 +291,6 @@ namespace JUTPS.WeaponSystem
                 {
                     FinalPoint = hit.point;
                     FinalPointNormal = hit.normal;
-                    //Debug.Log("Bullet Finded new final point");
                 }
 
                 //Get hitted gameobject tag
@@ -226,19 +302,15 @@ namespace JUTPS.WeaponSystem
                 //Hit Marker
                 if (GetOwner() != null && GetOwner().CompareTag("Player"))
                 {
-                    if (col.gameObject.layer == 15 || col.gameObject.layer == 9)
+                    if (col.gameObject.layer == JULayerSettings.Bones || col.gameObject.layer == JULayerSettings.Character)
                     {
                         if (col.gameObject.GetComponentInParent<IHealth>() != null)
                         {
-                            //if (col.gameObject.GetComponentInParent<IHealth>().IsDead == false)
-                            //{
                                 HitMarkerEffect.HitCheck(CollidedGameObjectTag, FinalPoint, RealDamage);
-                            //}
                         }
                     }
                     else
                     {
-                        //HitMarkerEffect.HitCheck(CollidedGameObjectTag);
                         HitMarkerEffect.HitCheck(CollidedGameObjectTag, FinalPoint, RealDamage);
                     }
                 }
@@ -272,11 +344,8 @@ namespace JUTPS.WeaponSystem
             }
             RicochetsCount++;
             //Ricochet bullet
-            //DestroyBullet(RicochetDestroyTime);
             MovementType = BulletMovementType.Physics;
-            //rb.velocity = Vector3.Reflect(transform.forward, WallNormal) * BulletVelocity;
             transform.rotation = Quaternion.FromToRotation(transform.forward, Vector3.Reflect(transform.forward, WallNormal)) * transform.rotation;
-            //Debug.Log("Ricocheted By Weight: " + Vector3.Dot(transform.forward, WallNormal));
         }
 
         private bool IsDestinationAHead()
@@ -301,9 +370,15 @@ namespace JUTPS.WeaponSystem
             {
                 if (col)
                 {
-                    Physics.IgnoreCollision(_selfCollider, col);
+                    IgnoreCollider(col);
                 }
             }
+        }
+
+        private void IgnoreCollider(Collider collider)
+        {
+            Physics.IgnoreCollision(_selfCollider, collider);
+            IgnoredColliders.Add(collider);
         }
 
         /// <summary>
@@ -333,7 +408,8 @@ namespace JUTPS.WeaponSystem
 
         public void DestroyBullet(float destroyTime = 0)
         {
-            Destroy(gameObject, destroyTime);
+            IsWaitingDestroy = destroyTime <= 0;
+            JUPool.Release(gameObject, destroyTime);
         }
     }
 

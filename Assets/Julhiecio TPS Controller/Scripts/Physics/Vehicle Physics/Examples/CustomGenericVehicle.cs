@@ -11,6 +11,7 @@ namespace JUTPS.VehicleSystem
         public float Acceleration;
         public float Damping;
         public float RotationSpeed;
+        public JUWheeledVehicle.PadSmooth DrivePadSmooth;
 
         private Transform _camera;
 
@@ -21,6 +22,7 @@ namespace JUTPS.VehicleSystem
             GroundLayer = -1;
             Damping = 1;
             RotationSpeed = 10;
+            DrivePadSmooth = new JUWheeledVehicle.PadSmooth();
         }
 
         protected override void Awake()
@@ -36,20 +38,30 @@ namespace JUTPS.VehicleSystem
             _camera = Camera.main.transform;
         }
 
+        protected override void UpdatePlayerInputs()
+        {
+            base.UpdatePlayerInputs();
+
+            if (!PlayerInputs) return;
+
+            Horizontal = PlayerInputs.SteerAxis;
+            Vertical = PlayerInputs.ThrottleAxis;
+        }
+
         protected override void Update()
         {
             base.Update();
 
-            // Controlling the vehicle.
-            if (IsOn && ControlsEnabled && UsePlayerInputs && PlayerInputs)
-            {
-                Horizontal = PlayerInputs.SteerAxis;
-                Vertical = PlayerInputs.ThrottleAxis;
+            FinalHorizontal = ProcessInput(Horizontal, FinalHorizontal, DrivePadSmooth.RiseRateSteer, DrivePadSmooth.FallRateSteer, INPUTS_DEATH_ZONE);
+            FinalVertical = ProcessInput(Vertical, FinalVertical, DrivePadSmooth.RiseRateThrottle, DrivePadSmooth.FallRateThrotte, INPUTS_DEATH_ZONE);
 
+            // Controlling the vehicle.
+            if (IsOn && ControlsEnabled)
+            {
                 float acceleration = Acceleration * Time.deltaTime;
-                Vector3 forward = _camera.forward * Vertical;
-                Vector3 right = _camera.right * Horizontal;
-                Vector3 force = (right + forward).normalized * acceleration;
+                Vector3 forward = _camera.forward * FinalVertical;
+                Vector3 right = _camera.right * FinalHorizontal;
+                Vector3 force = Vector3.ClampMagnitude(right + forward, 1) * acceleration;
                 RigidBody.AddForce(force, ForceMode.Acceleration);
             }
 

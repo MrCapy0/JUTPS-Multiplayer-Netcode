@@ -31,8 +31,11 @@ namespace JU.TPS.Netcode.UI
 
                 _instance = this;
 
-                JUNetcodeMatchManagerBase.RawInstance.SubscribeOnPlayerSpawned(OnPlayerSpawned);
-                JUNetcodeMatchManagerBase.RawInstance.SubscribeOnPlayerLeft(OnPlayerLeft);
+                if (JUNetcodeMatchManagerBase.RawInstance != null)
+                {
+                    JUNetcodeMatchManagerBase.RawInstance.SubscribeOnPlayerSpawned(OnPlayerSpawned);
+                    JUNetcodeMatchManagerBase.RawInstance.SubscribeOnPlayerLeft(OnPlayerLeft);
+                }
             }
 
             private void OnDestroy()

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1cb7969e98f6e540beca4234d85318d, type: 3}
+  m_Name: Pistol
+  m_EditorClassIdentifier: 
+  Idle: {fileID: 11400000, guid: 24a8c87131633194397fb5f5f8333c4c, type: 2}
+  Run: {fileID: 11400000, guid: 9383f07b8b763cd499da40fd73c643d7, type: 2}
+  Equip: {fileID: 11400000, guid: a1cb66711aa719444bf6b40d4424d2a9, type: 2}
+  Attacks: []
+  DualWieldSet: {fileID: 11400000, guid: 2c6c6b24ebe1e4846817a3205156e0a0, type: 2}

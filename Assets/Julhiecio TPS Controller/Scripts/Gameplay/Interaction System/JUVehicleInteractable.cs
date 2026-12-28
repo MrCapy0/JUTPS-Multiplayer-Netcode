@@ -53,24 +53,30 @@ namespace JUTPS.InteractionSystem.Interactables
             if (!InteractionEnabled)
                 return false;
 
-            DriveVehicles driveVehicleSyetem = interactionSystem.GetComponent<DriveVehicles>();
             Rigidbody characterPhysics = interactionSystem.GetComponent<Rigidbody>();
             JUCharacterController character = interactionSystem.GetComponent<JUCharacterController>();
 
-            if (!driveVehicleSyetem || !character || !characterPhysics || driveVehicleSyetem.IsDriving)
-                return false;
+            if (character)
+            {
+                DriveVehicles driveVehicleSyetem = interactionSystem.GetComponent<DriveVehicles>();
 
-            if (character.IsRolling)
-                return false;
+                if (!driveVehicleSyetem || !characterPhysics || driveVehicleSyetem.IsDriving)
+                    return false;
 
-            if (character.IsRagdolled)
+                if (character.IsRolling)
+                    return false;
+
+                if (character.IsRagdolled)
+                    return false;
+            }
+            else if (!interactionSystem.TryGetComponent(out IVehicleDriver driver) || Vehicle.VehicleDriver == driver)
                 return false;
 
             if (!isActiveAndEnabled)
                 return false;
 
             float vehicleSpeed = Vehicle.Velocity.magnitude;
-            float characterSpeed = characterPhysics.linearVelocity.magnitude;
+            float characterSpeed = characterPhysics ? characterPhysics.linearVelocity.magnitude : 0;
 
             bool isVehicleStoped = vehicleSpeed < EnterExitVehicle.MaxVehicleSpeedToEnter;
             bool isCharacterStoped = characterSpeed < EnterExitVehicle.MaxCharacterSpeedToEnter;

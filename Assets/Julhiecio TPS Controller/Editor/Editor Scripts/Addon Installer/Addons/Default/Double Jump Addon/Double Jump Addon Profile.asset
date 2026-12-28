@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c5cd665f80f4104889c5e67ad3843bf, type: 3}
+  m_Name: Double Jump Addon Profile
+  m_EditorClassIdentifier: 
+  AddonName: Double Jump
+  Version: 1.3
+  Category: 0
+  Cover: {fileID: 2800000, guid: 06380a5454e81bc46901fb1be1d18371, type: 3}
+  Description: Lets the character jump more than once while in the air.
+  Changelog: '- Extra jumps now have the same strength going up or falling
+
+    -
+    Extra jumps follow the movement direction
+
+    - Fixed Jump Count 1 allowing
+    an extra jump
+
+    - Fixed extra jump while dead or with the movement disabled
+
+    -
+    Added documentation'
+  RecommendWhenUsingURP: 0
+  Package: {fileID: 102900000, guid: 208a3fbd39eb23b46989be0b5dc63048, type: 3}
+  InstalledMarkerGuid: 422939b05a50d9e4f88798ef8731b6d9

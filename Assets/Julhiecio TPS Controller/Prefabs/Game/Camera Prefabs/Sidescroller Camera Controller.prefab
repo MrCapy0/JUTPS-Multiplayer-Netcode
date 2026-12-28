@@ -311,6 +311,7 @@ MonoBehaviour:
   ShakeEndIntensity: 0.5
   ShakeSpeed: 2
   AwaysShaking: 0
+  UseStartLocalRotation: 0
   IsShaking: 0
 --- !u!114 &8074621832315293803
 MonoBehaviour:

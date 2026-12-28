@@ -119,12 +119,10 @@ namespace JU
         /// <returns></returns>
         public delegate DamageInfo BeforeDamagedAction(DamageInfo damageInfo);
 
-#if UNITY_6000_3_OR_NEWER
         /// <summary>
         /// Called if any <see cref="IHealth"/> be damaged.
         /// </summary>
         public static UnityAction<DamageResultInfo> OnAnyDamaged;
-#endif
 
         /// <summary>
         /// Called when this health system takes damage.
@@ -140,11 +138,6 @@ namespace JU
         /// Called if health be reset to max health.
         /// </summary>
         public event UnityAction OnResetHealth;
-
-        /// <summary>
-        /// Time in seconds to block damage spam.
-        /// </summary>
-        public float SpamHitTime { get; set; }
 
         /// <summary>
         /// Damage reduction amount.
@@ -165,6 +158,11 @@ namespace JU
         /// The normalized health value (0 to 1).
         /// </summary>
         public float NormalizedHealth { get; }
+
+        /// <summary>
+        /// Time in seconds to block damage spam.
+        /// </summary>
+        public float SpamHitTime { get; set; }
 
         /// <summary>
         /// If true, this health can't be damaged.

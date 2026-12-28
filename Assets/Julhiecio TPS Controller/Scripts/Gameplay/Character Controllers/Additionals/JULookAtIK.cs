@@ -31,7 +31,7 @@ namespace JUTPS.ActionScripts
         private float Weight;
         void Start()
         {
-            if(cameraToLookDirection == null)cameraToLookDirection = FindAnyObjectByType<Camera>();
+            if(cameraToLookDirection == null)cameraToLookDirection = Camera.main;
             if(animator == null)animator = GetComponent<Animator>();
         }
         void Update()

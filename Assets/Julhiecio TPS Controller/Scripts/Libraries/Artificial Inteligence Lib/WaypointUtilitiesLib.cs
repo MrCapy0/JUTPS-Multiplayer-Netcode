@@ -167,10 +167,7 @@ namespace JUTPS.AI
 
             for (int i = 0; i < path.Length - 1; i++)
             {
-                if (i + 1 < path.Length - 1)
-                {
-                    dist += Vector3.Distance(path[i], path[i + 1]);
-                }
+                dist += Vector3.Distance(path[i], path[i + 1]);
             }
 
             return dist;

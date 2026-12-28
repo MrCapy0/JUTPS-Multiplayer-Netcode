@@ -1,3 +1,4 @@
+using System.Collections;
 using JUTPS.InventorySystem.UI;
 using JUTPS.ItemSystem;
 using UnityEngine;
@@ -32,15 +33,24 @@ namespace JU.SaveLoad
             if (!_slotUi)
                 return;
 
-            // Already have an item equiped.
-            if (_slotUi.CurrentSlotItem())
-                return;
-
             string lastEquipedItem = GetValue(CURRENT_EQUIPED_ITEM_KEY, string.Empty);
 
             // There is no an item to equip.
             if (string.IsNullOrEmpty(lastEquipedItem))
                 return;
+
+            StartCoroutine(LoadEquipedItem(lastEquipedItem));
+        }
+
+        // The slot only gets the inventory after the Inventory UI Manager Awake,
+        // and the item can only be placed after the inventory Start.
+        private IEnumerator LoadEquipedItem(string lastEquipedItem)
+        {
+            yield return new WaitUntil(() => _slotUi.Inventory && _slotUi.Inventory.HasStarted);
+
+            // Already have an item equiped.
+            if (_slotUi.CurrentSlotItem())
+                yield break;
 
             for (int i = 0; i < _slotUi.Inventory.AllItems.Length; i++)
             {

@@ -26,14 +26,9 @@ namespace JUTPS.FX
                     mesh.sharedMaterials[i] = newCopyFromOriginalMaterial;
                     mesh.sharedMaterials[i].EnableKeyword("_EMISSION");
                 }
-                /*foreach (Material m in mesh.sharedMaterials) {
-                    mesh.sharedMaterials[0] = Instantiate(m);
-                    m.EnableKeyword("_EMISSION");
-                }*/
             }
         }
 
-        // Update is called once per frame
         void Update()
         {
 

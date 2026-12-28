@@ -8,7 +8,10 @@ namespace JUTPS.JUInputSystem
     /// <summary>
     /// Input Manager.
     /// </summary>
-    public class JUInputManager : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class JUInputManager : MonoBehaviour
     {
         /// <summary>
         /// The input types, like keyboard, gamepad, touch...

@@ -7,7 +7,10 @@ using UnityEditor;
 
 namespace JUTPSEditor
 {
-    public class MessageWindow : EditorWindow
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public partial class MessageWindow : EditorWindow
     {       
         private static Texture2D Banner;
 

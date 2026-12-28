@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b2958ebd53eece4fa67c6e269bf9a90, type: 3}
+  m_Name: Heavy Gun Idle
+  m_EditorClassIdentifier: 
+  Duration: 6
+  Speed: 1
+  Loop: 1
+  SyncWithSteps: 0
+  BlendTime: 0.35
+  UseItemWieldPosition: 1
+  SupportHand: 0
+  Keyframes:
+  - Time: 0
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.005, y: -0.024, z: -0.006}
+      Rotation: {x: 2.4, y: -3.5, z: 5}
+      ElbowAngle: 32
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: d37af0c21b035474c9ee3b0f349fb5e3, type: 2}
+    LeftHand:
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
+      ElbowAngle: 25
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 0}
+  - Time: 0.45
+    StopOnKeyframe: 0
+    RightHand:
+      Position: {x: 0.006, y: -0.03, z: -0.008}
+      Rotation: {x: 1.2, y: -2.6, z: 5.8}
+      ElbowAngle: 33
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 11400000, guid: d37af0c21b035474c9ee3b0f349fb5e3, type: 2}
+    LeftHand:
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
+      ElbowAngle: 25
+      ShoulderOffset: {x: 0, y: 0, z: 0}
+      HandPose: {fileID: 0}
+  PositionOffset: {x: 0.1, y: 0, z: 0}
+  RotationOffset: {x: 0, y: 0, z: 0}
+  Motion:
+    BreathingPosition: {x: 0.002, y: 0.006, z: 0.002}
+    BreathingRotation: {x: 0.9, y: 0.4, z: 0.6}
+    StepPosition: {x: 0.01, y: 0.011, z: 0.006}
+    StepRotation: {x: 1.2, y: 1.3, z: 1.6}
+  DamageStart: 0.35
+  DamageEnd: 0.6
+  NextAttackTime: 0.65
+  UseRightHandDamage: 1
+  UseLeftHandDamage: 1

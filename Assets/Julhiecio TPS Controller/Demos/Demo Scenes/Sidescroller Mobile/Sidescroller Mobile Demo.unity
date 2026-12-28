@@ -2676,6 +2676,11 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2124713936751406563, guid: 57eec4180c5142843a3c4d8bfba4a156,
+        type: 3}
+      propertyPath: isMoveAxisJoystick
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2513109779090865109, guid: 57eec4180c5142843a3c4d8bfba4a156,
         type: 3}
       propertyPath: m_AnchorMax.x

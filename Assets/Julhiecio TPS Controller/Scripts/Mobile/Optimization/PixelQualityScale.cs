@@ -29,7 +29,6 @@ namespace JUTPS.Utilities
 
             //Set New Resolution
             Screen.SetResolution(w, h, true);
-            print("Resolution: Width: " + w + "Height: " + h);
         }
     }
 

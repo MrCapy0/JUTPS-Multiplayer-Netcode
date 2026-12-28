@@ -1932,6 +1932,9 @@ MonoBehaviour:
   - {x: -0.07113158, y: 0.010348505, z: 0.638439, w: 0.7663086}
   - {x: -0.46949252, y: -0.41937992, z: -0.5708178, w: 0.52712834}
   - {x: -0.07306647, y: 0.06705522, z: -0.7331321, w: 0.6728166}
+  LimitLocalRotations: 1
+  MinAngles: {x: -75, y: -20, z: -20}
+  MaxAngles: {x: 75, y: 20, z: 20}
 --- !u!1 &5785386568592670381
 GameObject:
   m_ObjectHideFlags: 0
@@ -2311,9 +2314,11 @@ MonoBehaviour:
   StoppingSpeed: 0.8
   AirInfluenceControll: 0.5
   MaxWalkableAngle: 45
+  ColliderSlipness: 0
   CurvedMovement: 1
   LerpRotation: 1
   BodyInclination: 1
+  BodyInclinationMultiplier: 1
   MovementAffectsWeaponAccuracy: 0
   OnMovePrecision: 4
   LookAtPosition: {x: 0, y: 0, z: 0}
@@ -2329,6 +2334,11 @@ MonoBehaviour:
   RootMotionSpeed: 1
   RootMotionRotation: 0
   RootMotionDeltaPosition: {x: 0, y: 0, z: 0}
+  EnableRootMotionTurns: 1
+  AngleToRootMotionTurns: 90
+  EnableStartAndStopAnimations: 0
+  StartMovingAnimationStateName: Idle To Sprint
+  StopMovingAnimationStateName: Sprint to Idle
   RagdollWhenDie: 0
   Events:
     OnDeath:
@@ -2395,6 +2405,7 @@ MonoBehaviour:
   FootstepHeight: 0.4
   ForwardStepOffset: 0.45
   StepHeight: 0.05
+  MaxStepAngle: 10
   EnableUngroundedStepUp: 1
   UngroundedStepUpSpeed: 4
   UngroundedStepUpRayDistance: 0.1
@@ -2406,6 +2417,7 @@ MonoBehaviour:
     _LeftArmLayerIndex: 3
     _BothArmsLayerIndex: 4
     _SwitchWeaponLayerIndex: 5
+    _ThrowSystemLayer: 11
     Moving: Moving
     Running: Running
     Speed: Speed
@@ -2438,6 +2450,10 @@ MonoBehaviour:
   FireModeWalkSpeed: 0.5
   FireModeRunSpeed: 1.3
   FireModeCrouchSpeed: 0.5
+  IKPositionRightHand: {fileID: 0}
+  IKPositionLeftHand: {fileID: 0}
+  RightHandIKPositionTarget: {fileID: 0}
+  LeftHandIKPositionTarget: {fileID: 0}
   HumanoidSpine: {fileID: 8651671249923162375}
   CurrentTimeToDisableFireMode: 0
   Inputs: {fileID: 11400000, guid: ff1213277a08894448d450d5b8623d55, type: 2}
@@ -2605,7 +2621,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   BlockBodyPositioning: 0
   EnableFootPlacement: 1
-  AdvancedMode: 0
   GroundLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -2703,6 +2718,7 @@ MonoBehaviour:
   - SelectedSlot: 9
     ItemInThisSlot: {fileID: 0}
   EnablePickup: 1
+  PickUpMode: 0
   UsePlayerInputs: 1
   PlayerInputs: {fileID: 11400000, guid: aca8a726812237f4697ed31b7f3e8818, type: 2}
   ItemLayer:
@@ -2725,7 +2741,15 @@ MonoBehaviour:
   MeleeWeaponInUseInLeftHand: {fileID: 0}
   CurrentRightHandItemID: -1
   CurrentLeftHandItemID: -1
+  EnableInventoryCapacityLimit: 1
+  InventoryColumns: 6
+  InventoryRows: 8
+  UseLeftHandItemsFilter: 1
+  EnableOutlineEffect: 1
   OnPickUpItem:
+    m_PersistentCalls:
+      m_Calls: []
+  OnPickUpBlockedInventoryFull:
     m_PersistentCalls:
       m_Calls: []
   OnSwitchItem:
@@ -3892,6 +3916,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 96.232
+      objectReference: {fileID: 0}
+    - target: {fileID: 6169894348648410233, guid: 21944e43693201f46a01a25ae54686d3,
+        type: 3}
+      propertyPath: Unlocked
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6169894348648410233, guid: 21944e43693201f46a01a25ae54686d3,
         type: 3}

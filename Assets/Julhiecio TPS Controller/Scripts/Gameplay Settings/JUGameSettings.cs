@@ -8,7 +8,10 @@ namespace JUTPS.GameSettings
     /// <summary>
     /// The game settings system, apply game configurations.
     /// </summary>
-    public class JUGameSettings : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class JUGameSettings : MonoBehaviour
     {
         private enum PlatformTypes
         {
@@ -52,7 +55,11 @@ namespace JUTPS.GameSettings
 #if UNITY_6000_3_OR_NEWER
                     _audioListener = FindFirstObjectByType<AudioListener>(FindObjectsInactive.Exclude);
 #else
+#if UNITY_2022_2_OR_NEWER
+                    _audioListener = FindAnyObjectByType<AudioListener>(FindObjectsInactive.Exclude);
+#else
                     _audioListener = FindObjectOfType<AudioListener>(includeInactive: false);
+#endif
 #endif
 
                 }
@@ -258,10 +265,6 @@ namespace JUTPS.GameSettings
             if (PlatformType == PlatformTypes.PC)
             {
                 Screen.SetResolution(targetResolution.width, targetResolution.height, Screen.fullScreenMode, targetResolution.refreshRateRatio);
-            }
-            else if (PlatformType == PlatformTypes.Web)
-            {
-                // TODO: Add support for webgl.
             }
             else if (PlatformType == PlatformTypes.Mobile)
             {

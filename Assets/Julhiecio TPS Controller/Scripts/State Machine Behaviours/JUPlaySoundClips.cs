@@ -26,7 +26,7 @@ namespace JUTPS.AnimatorStateMachineBehaviours
                 {
                     if (animator.gameObject.TryGetComponent(out AudioSource aud))
                     {
-                        aud.PlayOneShot(Clips[Random.Range(0, Clips.Length-1)], VolumeScale);
+                        aud.PlayOneShot(Clips[Random.Range(0, Clips.Length)], VolumeScale);
                     }
                     else
                     {
@@ -36,9 +36,9 @@ namespace JUTPS.AnimatorStateMachineBehaviours
                 else
                 {
                     Transform AlternativeAudioSourceChild = animator.transform.Find(AlternativeAudioSourceName);
-                    if (AlternativeAudioSourceChild.TryGetComponent(out AudioSource aud))
+                    if (AlternativeAudioSourceChild != null && AlternativeAudioSourceChild.TryGetComponent(out AudioSource aud))
                     {
-                        aud.PlayOneShot(Clips[Random.Range(0, Clips.Length - 1)], VolumeScale);
+                        aud.PlayOneShot(Clips[Random.Range(0, Clips.Length)], VolumeScale);
                     }
                     else
                     {

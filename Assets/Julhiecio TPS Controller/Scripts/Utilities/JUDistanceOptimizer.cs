@@ -1,557 +1,466 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
+using UnityEngine.Serialization;
 
-[DisallowMultipleComponent]
-public class JUDistanceOptimizer : MonoBehaviour
+namespace JUTPS.Optimization
 {
-    // Public configuration
-    [Tooltip("Camera used to calculate distance. If null, Camera.main is used.")]
-    public Camera referenceCamera;
-
-    [Tooltip("How often (in seconds) distance checks are performed. Higher reduces CPU usage.")]
-    public float checkInterval = 0.5f;
-
-    [Tooltip("If true, the system will auto-sort events by distanceThreshold descending at Start.")]
-    public bool sortEventsByDistance = true;
-
-    [Tooltip("List of optimization distance events. Only one event (the first matching) is applied at a time.")]
-    public List<OptimizationDistanceEvent> events = new List<OptimizationDistanceEvent>();
-
-    // runtime state
-    private int _currentActiveEventIndex = -1;
-    private float _nextCheckTime = 0f;
-
-    private void Reset()
+    [DisallowMultipleComponent]
+    [DefaultExecutionOrder(32000)]
+    public class JUDistanceOptimizer : MonoBehaviour
     {
-        referenceCamera = Camera.main;
-    }
+        [Header("Settings")]
+        [FormerlySerializedAs("referenceCamera")] public Camera ReferenceCamera;
+        [FormerlySerializedAs("checkInterval")] public float CheckInterval = 0.5f;
 
-    private void Start()
-    {
-        if (referenceCamera == null)
-            referenceCamera = Camera.main;
+        // Shared by every optimizer in the scene, 0 means no limit.
+        public int MaxAnimatorUpdatesPerFrame = 16;
 
-        if (sortEventsByDistance)
-            events = events.OrderByDescending(e => e.distanceThreshold).ToList();
+        [Header("Events")]
+        [FormerlySerializedAs("events")] public List<OptimizationDistanceEvent> Events = new List<OptimizationDistanceEvent>();
 
-        // Prepare events runtime containers
-        foreach (var e in events)
-            e.PrepareRuntime();
+        private int activeEventIndex = -1;
+        private float nextCheckTime;
+        private JU.IIsOnRagdoll ragdoll;
 
-        _nextCheckTime = Time.time + UnityEngine.Random.Range(0f, checkInterval); // stagger first check a bit
-    }
+        public bool HasActiveEvent => ActiveEvent != null;
+        public bool IsOnRagdoll => ragdoll != null && ragdoll.IsOnRagdoll;
 
-    private void Update()
-    {
-        if (Time.time < _nextCheckTime) return;
-        _nextCheckTime = Time.time + Mathf.Max(0.01f, checkInterval);
-
-        if (referenceCamera == null) referenceCamera = Camera.main;
-        if (referenceCamera == null) return;
-
-        float dist = Vector3.Distance(referenceCamera.transform.position, transform.position);
-
-        int matchIndex = -1;
-        for (int i = 0; i < events.Count; i++)
+        public OptimizationDistanceEvent ActiveEvent
         {
-            var ev = events[i];
-            bool cond = ev.applyWhenBeyond ? dist >= ev.distanceThreshold : dist <= ev.distanceThreshold;
-            if (cond)
+            get
             {
-                matchIndex = i;
-                break; // pick the first (events sorted descending by threshold recommended)
+                bool isValidIndex = activeEventIndex >= 0 && activeEventIndex < Events.Count;
+                return isValidIndex ? Events[activeEventIndex] : null;
             }
         }
 
-        if (matchIndex != _currentActiveEventIndex)
+        private void Reset()
         {
-            // revert previous
-            if (_currentActiveEventIndex >= 0 && _currentActiveEventIndex < events.Count)
-                events[_currentActiveEventIndex].RevertAllAppliedChanges();
-
-            // apply new
-            if (matchIndex >= 0)
-                events[matchIndex].ApplyAll(this);
-
-            _currentActiveEventIndex = matchIndex;
+            ReferenceCamera = Camera.main;
         }
 
-        // Update manual animator stepping for active event if needed
-        if (_currentActiveEventIndex >= 0)
+        private void Start()
         {
-            events[_currentActiveEventIndex].RuntimeManualAnimatorStep(Time.deltaTime);
-        }
-    }
-
-    private void OnDisable()
-    {
-        // Revert everything on disable to avoid leaving scene in odd state
-        RevertAll();
-    }
-
-    private void OnDestroy()
-    {
-        RevertAll();
-    }
-
-    /// <summary>
-    /// Force recompute immediately (useful from other scripts).
-    /// </summary>
-    public void ForceUpdateNow()
-    {
-        _nextCheckTime = Time.time;
-        Update();
-    }
-
-    /// <summary>
-    /// Revert any active optimization and clear runtime states.
-    /// </summary>
-    public void RevertAll()
-    {
-        for (int i = 0; i < events.Count; i++)
-        {
-            events[i].RevertAllAppliedChanges();
-        }
-        _currentActiveEventIndex = -1;
-    }
-
-    #region Nested Types
-
-    [Serializable]
-    public class OptimizationDistanceEvent
-    {
-        [Header("Identification")]
-        public string eventName = "New Optimization Event";
-
-        [Tooltip("Distance threshold in world units. When applyWhenBeyond==true, event applies when distance >= threshold.")]
-        public float distanceThreshold = 20f;
-
-        [Tooltip("If true, applies when distance is beyond threshold (>=). If false, applies when distance is within (<=).")]
-        public bool applyWhenBeyond = true;
-
-        [Header("General")]
-        [Tooltip("If true, auto-collect components from this GameObject and its children according to each optimization's 'auto collect' setting.")]
-        public bool autoCollectFromChildren = true;
-
-        [Header("Optimization Types (choose one or more)")]
-        public OptimizationMode modes = OptimizationMode.None;
-
-        [Header("Physics Optimization")]
-        [Tooltip("If true, Rigidbody components will be set to isKinematic when optimization is applied.")]
-        public bool setRigidbodiesKinematic = true;
-        [Tooltip("If true, Collider components will be disabled when optimization is applied.")]
-        public bool disableColliders = false;
-        [Tooltip("If true & autoCollectFromChildren==true, all Rigidbody components in children will be collected.")]
-        public bool physicsAutoCollect = true;
-        [Tooltip("Explicit rigidbodies to affect (optional). If empty and physicsAutoCollect true, children rigidbodies will be auto-collected.")]
-        public List<Rigidbody> explicitRigidbodies = new List<Rigidbody>();
-        [Tooltip("Explicit colliders to affect (optional). If empty and physicsAutoCollect true, child colliders will be auto-collected.")]
-        public List<Collider> explicitColliders = new List<Collider>();
-
-        [Header("FrameRate Animation Optimization")]
-        [Tooltip("If true, animator components will be stepped manually at targetAnimatorFPS (animator.enabled will be turned off). If false, set Animator.updateMode to the selected update mode.")]
-        public bool manualAnimatorStep = true;
-        [Tooltip("When manualAnimatorStep==true, this is the target frames-per-second for animator updates. Set to >0.")]
-        public float targetAnimatorFPS = 10f;
-        [Tooltip("If not manual stepping, set animator update mode to this value.")]
-        public AnimatorUpdateMode fallbackAnimatorUpdateMode = AnimatorUpdateMode.Normal;
-        [Tooltip("Auto collect animators from children.")]
-        public bool animatorAutoCollect = true;
-        [Tooltip("Explicit animators to affect (optional). If empty and animatorAutoCollect true, child animators will be auto-collected.")]
-        public List<Animator> explicitAnimators = new List<Animator>();
-
-        [Header("Disable Rendering Optimization")]
-        [Tooltip("Disable MeshRenderer / SkinnedMeshRenderer components.")]
-        public bool disableRenderers = true;
-        [Tooltip("If true and autoCollectFromChildren==true, collect child renderers automatically.")]
-        public bool rendererAutoCollect = true;
-        [Tooltip("Explicit renderers to affect (optional).")]
-        public List<Renderer> explicitRenderers = new List<Renderer>();
-
-        [Header("Disable Script Optimization")]
-        [Tooltip("Disable specific MonoBehaviours when optimization is active.")]
-        public bool disableScripts = true;
-        [Tooltip("If true and autoCollectFromChildren==true, collect all MonoBehaviours (except this DistanceOptimizer) to be optionally disabled.")]
-        public bool scriptsAutoCollect = false;
-        [Tooltip("Explicit scripts to disable (optional).")]
-        public List<MonoBehaviour> explicitScriptsToDisable = new List<MonoBehaviour>();
-
-        // --- runtime ---
-        [NonSerialized] internal OptimizationRuntimeState runtimeState;
-
-        internal void PrepareRuntime()
-        {
-            runtimeState = new OptimizationRuntimeState();
-            runtimeState.Reset();
+            ragdoll = GetComponentInParent<JU.IIsOnRagdoll>();
+            FindReferenceCamera();
+            SortEventsByDistance();
+            nextCheckTime = Time.time + UnityEngine.Random.Range(0f, Mathf.Max(0f, CheckInterval));
         }
 
-        internal void ApplyAll(JUDistanceOptimizer owner)
+        private void Update()
         {
-            if (runtimeState == null) PrepareRuntime();
+            DistanceCheck();
+            JUAnimatorStepScheduler.Step();
+        }
 
-            // Auto-collect if necessary
-            if (owner != null && autoCollectFromChildren)
+        private void OnEnable()
+        {
+            JUAnimatorStepScheduler.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            JUAnimatorStepScheduler.Unregister(this);
+            RevertAll();
+        }
+
+        private void OnDestroy()
+        {
+            RevertAll();
+        }
+
+        #region DISTANCE CHECK
+
+        public void ForceUpdateNow()
+        {
+            nextCheckTime = Time.time;
+            DistanceCheck();
+        }
+
+        private void DistanceCheck()
+        {
+            if (Time.time < nextCheckTime) return;
+
+            nextCheckTime = Time.time + Mathf.Max(0.01f, CheckInterval);
+            FindReferenceCamera();
+
+            if (ReferenceCamera == null) return;
+
+            float distance = Vector3.Distance(ReferenceCamera.transform.position, transform.position);
+            int matchIndex = FindMatchingEventIndex(distance);
+
+            if (matchIndex != activeEventIndex)
             {
-                if (physicsAutoCollect && explicitRigidbodies.Count == 0)
+                SwitchActiveEvent(matchIndex);
+            }
+        }
+
+        private int FindMatchingEventIndex(float distance)
+        {
+            return Events.FindIndex(optimizationEvent => optimizationEvent != null && optimizationEvent.IsInRange(distance));
+        }
+
+        private void FindReferenceCamera()
+        {
+            if (ReferenceCamera == null)
+            {
+                ReferenceCamera = Camera.main;
+            }
+        }
+
+        #endregion
+
+        #region EVENTS
+
+        public void RevertAll()
+        {
+            foreach (var optimizationEvent in Events)
+            {
+                if (optimizationEvent != null)
                 {
-                    explicitRigidbodies = owner.GetComponentsInChildren<Rigidbody>(true).ToList();
+                    optimizationEvent.Revert(IsOnRagdoll);
                 }
-                if (physicsAutoCollect && explicitColliders.Count == 0)
+            }
+
+            activeEventIndex = -1;
+        }
+
+        private void SwitchActiveEvent(int newEventIndex)
+        {
+            if (HasActiveEvent)
+            {
+                ActiveEvent.Revert(IsOnRagdoll);
+            }
+
+            activeEventIndex = newEventIndex;
+
+            if (HasActiveEvent)
+            {
+                ActiveEvent.Apply(this);
+            }
+        }
+
+        internal void CollectDueAnimators(List<JUAnimatorStepScheduler.AnimatorStepRequest> requests)
+        {
+            if (!HasActiveEvent || !ActiveEvent.IsManualAnimatorStepActive || IsOnRagdoll) return;
+
+            float sqrDistance = ReferenceCamera != null ? (ReferenceCamera.transform.position - transform.position).sqrMagnitude : 0f;
+
+            ActiveEvent.CollectDueAnimators(Time.deltaTime, sqrDistance, requests);
+        }
+
+        private static List<T> GetOwnedComponents<T>(JUDistanceOptimizer owner) where T : Component
+        {
+            var ownedComponents = new List<T>();
+
+            foreach (var component in owner.GetComponentsInChildren<T>(true))
+            {
+                if (FindClosestOptimizer(component.transform) == owner)
                 {
-                    explicitColliders = owner.GetComponentsInChildren<Collider>(true).ToList();
+                    ownedComponents.Add(component);
                 }
-                if (animatorAutoCollect && explicitAnimators.Count == 0)
+            }
+
+            return ownedComponents;
+        }
+
+        private static JUDistanceOptimizer FindClosestOptimizer(Transform target)
+        {
+            for (Transform current = target; current != null; current = current.parent)
+            {
+                if (current.TryGetComponent(out JUDistanceOptimizer optimizer)) return optimizer;
+            }
+
+            return null;
+        }
+
+        private void SortEventsByDistance()
+        {
+            Events.Sort((a, b) =>
+            {
+                if (a == null) return b == null ? 0 : 1;
+                if (b == null) return -1;
+                return b.DistanceThreshold.CompareTo(a.DistanceThreshold);
+            });
+        }
+
+        #endregion
+
+        [Serializable]
+        public class OptimizationDistanceEvent
+        {
+            [FormerlySerializedAs("eventName")] public string EventName = "New Optimization Event";
+            [FormerlySerializedAs("distanceThreshold")] public float DistanceThreshold = 20f;
+            [FormerlySerializedAs("applyWhenBeyond")] public bool ApplyWhenBeyond = true;
+
+            [Header("Physics")]
+            [FormerlySerializedAs("setRigidbodiesKinematic")] public bool UseKinematicRigidbodies = true;
+            [FormerlySerializedAs("disableColliders")] public bool DisableColliders;
+
+            [Header("Animation")]
+            [FormerlySerializedAs("manualAnimatorStep")] public bool UseManualAnimatorStep = true;
+            [FormerlySerializedAs("targetAnimatorFPS")] public float TargetAnimatorFPS = 10f;
+            [FormerlySerializedAs("fallbackAnimatorUpdateMode")] public AnimatorUpdateMode FallbackAnimatorUpdateMode = AnimatorUpdateMode.Normal;
+
+            [Header("Rendering")]
+            [FormerlySerializedAs("disableRenderers")] public bool DisableRenderers = true;
+
+            [Header("Scripts")]
+            [FormerlySerializedAs("disableScripts")] public bool DisableScripts = true;
+            [FormerlySerializedAs("scriptsToDisable")] public List<MonoBehaviour> ScriptsToDisable = new List<MonoBehaviour>();
+
+            [NonSerialized] private OptimizationRuntimeState state;
+
+            public bool IsManualAnimatorStepActive => UseManualAnimatorStep && TargetAnimatorFPS > 0f;
+
+            public bool IsInRange(float distance)
+            {
+                return ApplyWhenBeyond ? distance >= DistanceThreshold : distance <= DistanceThreshold;
+            }
+
+            #region APPLY
+
+            internal void Apply(JUDistanceOptimizer owner)
+            {
+                if (state == null)
                 {
-                    explicitAnimators = owner.GetComponentsInChildren<Animator>(true).ToList();
+                    state = new OptimizationRuntimeState();
                 }
-                if (rendererAutoCollect && explicitRenderers.Count == 0)
+
+                if (UseKinematicRigidbodies)
                 {
-                    explicitRenderers = owner.GetComponentsInChildren<Renderer>(true).ToList();
+                    ApplyKinematicRigidbodies(owner);
                 }
-                if (scriptsAutoCollect && explicitScriptsToDisable.Count == 0)
+
+                if (DisableColliders)
                 {
-                    // collect MonoBehaviours except this optimizer on the same object
-                    var allMB = owner.GetComponentsInChildren<MonoBehaviour>(true);
-                    explicitScriptsToDisable = new List<MonoBehaviour>();
-                    foreach (var mb in allMB)
+                    ApplyDisabledColliders(owner);
+                }
+
+                ApplyAnimators(owner);
+
+                if (DisableRenderers)
+                {
+                    ApplyDisabledRenderers(owner);
+                }
+
+                if (DisableScripts)
+                {
+                    ApplyDisabledScripts();
+                }
+            }
+
+            private void ApplyKinematicRigidbodies(JUDistanceOptimizer owner)
+            {
+                foreach (var rigidbody in GetOwnedComponents<Rigidbody>(owner))
+                {
+                    if (!state.Rigidbodies.ContainsKey(rigidbody))
                     {
-                        if (mb == null) continue;
-                        if (mb is JUDistanceOptimizer) continue;
-                        if (mb.gameObject == owner.gameObject && mb == owner.GetComponent<JUDistanceOptimizer>()) continue;
-                        explicitScriptsToDisable.Add(mb);
+                        state.Rigidbodies[rigidbody] = rigidbody.isKinematic;
+                    }
+
+                    if (!rigidbody.isKinematic)
+                    {
+                        rigidbody.linearVelocity = Vector3.zero;
+                        rigidbody.angularVelocity = Vector3.zero;
+                        rigidbody.isKinematic = true;
                     }
                 }
             }
 
-            // Physics
-            if (modes.HasFlag(OptimizationMode.PhysicsOptimization))
-                ApplyPhysicsOptimization();
-
-            // Animators
-            if (modes.HasFlag(OptimizationMode.FrameRateAnimationOptimization))
-                ApplyAnimatorOptimization();
-
-            // Renderers
-            if (modes.HasFlag(OptimizationMode.DisableRenderingOptimization))
-                ApplyRendererOptimization();
-
-            // Scripts
-            if (modes.HasFlag(OptimizationMode.DisableScriptOptimization))
-                ApplyScriptDisabling();
-        }
-
-        internal void RevertAllAppliedChanges()
-        {
-            if (runtimeState == null) return;
-
-            // Revert in reverse order to be safe
-            RevertScriptDisabling();
-            RevertRendererOptimization();
-            RevertAnimatorOptimization();
-            RevertPhysicsOptimization();
-
-            runtimeState.Reset();
-        }
-
-        #region Animator logic (manual stepping fallback)
-
-        private void ApplyAnimatorOptimization()
-        {
-            runtimeState.EnsureAnimatorState();
-
-            var anims = explicitAnimators ?? new List<Animator>();
-            foreach (var a in anims)
+            private void ApplyDisabledColliders(JUDistanceOptimizer owner)
             {
-                if (a == null) continue;
-
-                if (!runtimeState.animatorOriginals.ContainsKey(a))
+                foreach (var collider in GetOwnedComponents<Collider>(owner))
                 {
-                    runtimeState.animatorOriginals[a] = new AnimatorOriginalState
+                    if (!state.Colliders.ContainsKey(collider))
                     {
-                        enabled = a.enabled,
-                        updateMode = a.updateMode,
-                        cullingMode = a.cullingMode
-                    };
-                }
+                        state.Colliders[collider] = collider.enabled;
+                    }
 
-                if (manualAnimatorStep && targetAnimatorFPS > 0f)
-                {
-                    // disable automatic animator updating; we'll call Animator.Update manually
-                    a.enabled = false;
-                    // track manual stepping state
-                    if (!runtimeState.manualAnimatorTimers.ContainsKey(a))
-                        runtimeState.manualAnimatorTimers[a] = 0f;
-                }
-                else
-                {
-                    // not manual: adjust update mode to fallback
-                    a.updateMode = fallbackAnimatorUpdateMode;
+                    collider.enabled = false;
                 }
             }
-        }
 
-        private void RevertAnimatorOptimization()
-        {
-            if (runtimeState?.animatorOriginals == null) return;
-
-            foreach (var kv in runtimeState.animatorOriginals)
+            private void ApplyAnimators(JUDistanceOptimizer owner)
             {
-                var a = kv.Key;
-                var orig = kv.Value;
-                if (a == null) continue;
-                a.enabled = orig.enabled;
-                a.updateMode = orig.updateMode;
-                a.cullingMode = orig.cullingMode;
-            }
-
-            runtimeState.animatorOriginals.Clear();
-            runtimeState.manualAnimatorTimers.Clear();
-        }
-
-        internal void RuntimeManualAnimatorStep(float deltaTime)
-        {
-            if (runtimeState == null || !manualAnimatorStep || targetAnimatorFPS <= 0f) return;
-            float stepPeriod = 1f / Mathf.Max(1f, targetAnimatorFPS);
-
-            // iterate animators we modified
-            var anims = explicitAnimators ?? new List<Animator>();
-            foreach (var a in anims)
-            {
-                if (a == null) continue;
-
-                // only step animators we previously disabled (to avoid double-step)
-                if (!runtimeState.animatorOriginals.ContainsKey(a)) continue;
-
-                // accumulate
-                float t = runtimeState.manualAnimatorTimers.ContainsKey(a) ? runtimeState.manualAnimatorTimers[a] : 0f;
-                t += deltaTime;
-                while (t >= stepPeriod)
+                foreach (var animator in GetOwnedComponents<Animator>(owner))
                 {
-                    // call Update to advance the animator by stepPeriod
-                    // Note: Animator.Update accepts seconds as float
-                    a.Update(stepPeriod);
-                    t -= stepPeriod;
-                }
-                runtimeState.manualAnimatorTimers[a] = t;
-            }
-        }
-
-        #endregion
-
-        #region Renderer logic
-
-        private void ApplyRendererOptimization()
-        {
-            runtimeState.EnsureRendererState();
-            var rends = explicitRenderers ?? new List<Renderer>();
-            foreach (var r in rends)
-            {
-                if (r == null) continue;
-                if (!runtimeState.rendererOriginals.ContainsKey(r))
-                {
-                    runtimeState.rendererOriginals[r] = r.enabled;
-                }
-                r.enabled = !disableRenderers ? true : false;
-            }
-        }
-
-        private void RevertRendererOptimization()
-        {
-            if (runtimeState?.rendererOriginals == null) return;
-            foreach (var kv in runtimeState.rendererOriginals)
-            {
-                var r = kv.Key;
-                bool orig = kv.Value;
-                if (r == null) continue;
-                r.enabled = orig;
-            }
-            runtimeState.rendererOriginals.Clear();
-        }
-
-        #endregion
-
-        #region Script disabling logic
-
-        private void ApplyScriptDisabling()
-        {
-            runtimeState.EnsureScriptState();
-            var list = explicitScriptsToDisable ?? new List<MonoBehaviour>();
-            foreach (var mb in list)
-            {
-                if (mb == null) continue;
-                if (!runtimeState.scriptOriginals.ContainsKey(mb))
-                    runtimeState.scriptOriginals[mb] = mb.enabled;
-                mb.enabled = false;
-            }
-        }
-
-        private void RevertScriptDisabling()
-        {
-            if (runtimeState?.scriptOriginals == null) return;
-            foreach (var kv in runtimeState.scriptOriginals)
-            {
-                var mb = kv.Key;
-                var orig = kv.Value;
-                if (mb == null) continue;
-                mb.enabled = orig;
-            }
-            runtimeState.scriptOriginals.Clear();
-        }
-
-        #endregion
-
-        #region Physics logic
-
-        private void ApplyPhysicsOptimization()
-        {
-            runtimeState.EnsurePhysicsState();
-
-            var rbs = explicitRigidbodies ?? new List<Rigidbody>();
-            foreach (var rb in rbs)
-            {
-                if (rb == null) continue;
-                if (!runtimeState.rigidbodyOriginals.ContainsKey(rb))
-                {
-                    runtimeState.rigidbodyOriginals[rb] = new RigidbodyOriginalState
+                    if (!state.Animators.ContainsKey(animator))
                     {
-                        isKinematic = rb.isKinematic,
-                        useGravity = rb.useGravity
-                    };
-                }
-                if (setRigidbodiesKinematic)
-                {
-                    rb.isKinematic = true;
-                    if (rb.isKinematic) return;
-                    rb.angularVelocity = Vector3.zero;
-                    rb.linearVelocity = Vector3.zero;
+                        state.Animators[animator] = new AnimatorState { Enabled = animator.enabled, UpdateMode = animator.updateMode };
+                    }
+
+                    if (IsManualAnimatorStepActive)
+                    {
+                        animator.enabled = false;
+                        state.Animators[animator].Timer = 0f;
+                    }
+                    else
+                    {
+                        animator.updateMode = FallbackAnimatorUpdateMode;
+                    }
                 }
             }
 
-            var cols = explicitColliders ?? new List<Collider>();
-            foreach (var col in cols)
+            private void ApplyDisabledRenderers(JUDistanceOptimizer owner)
             {
-                if (col == null) continue;
-                if (!runtimeState.colliderOriginals.ContainsKey(col))
+                foreach (var renderer in GetOwnedComponents<Renderer>(owner))
                 {
-                    runtimeState.colliderOriginals[col] = col.enabled;
-                }
-                if (disableColliders)
-                    col.enabled = false;
-            }
-        }
+                    if (!state.Renderers.ContainsKey(renderer))
+                    {
+                        state.Renderers[renderer] = renderer.enabled;
+                    }
 
-        private void RevertPhysicsOptimization()
-        {
-            if (runtimeState?.rigidbodyOriginals != null)
+                    renderer.enabled = false;
+                }
+            }
+
+            private void ApplyDisabledScripts()
             {
-                foreach (var kv in runtimeState.rigidbodyOriginals)
+                foreach (var script in ScriptsToDisable)
                 {
-                    var rb = kv.Key;
-                    var orig = kv.Value;
-                    if (rb == null) continue;
-                    rb.isKinematic = orig.isKinematic;
-                    rb.useGravity = orig.useGravity;
+                    if (script == null || script is JUDistanceOptimizer) continue;
+
+                    if (!state.Scripts.ContainsKey(script))
+                    {
+                        state.Scripts[script] = script.enabled;
+                    }
+
+                    script.enabled = false;
                 }
-                runtimeState.rigidbodyOriginals.Clear();
             }
 
-            if (runtimeState?.colliderOriginals != null)
+            #endregion
+
+            #region REVERT
+
+            internal void Revert(bool isOnRagdoll)
             {
-                foreach (var kv in runtimeState.colliderOriginals)
+                if (state == null) return;
+
+                RestoreScripts();
+                RestoreRenderers();
+                RestoreAnimators(isOnRagdoll);
+                RestoreColliders();
+                RestoreRigidbodies();
+
+                state.Clear();
+            }
+
+            private void RestoreScripts()
+            {
+                foreach (var pair in state.Scripts)
                 {
-                    var col = kv.Key;
-                    bool orig = kv.Value;
-                    if (col == null) continue;
-                    col.enabled = orig;
+                    if (pair.Key != null)
+                    {
+                        pair.Key.enabled = pair.Value;
+                    }
                 }
-                runtimeState.colliderOriginals.Clear();
+            }
+
+            private void RestoreRenderers()
+            {
+                foreach (var pair in state.Renderers)
+                {
+                    if (pair.Key != null)
+                    {
+                        pair.Key.enabled = pair.Value;
+                    }
+                }
+            }
+
+            private void RestoreAnimators(bool isOnRagdoll)
+            {
+                foreach (var pair in state.Animators)
+                {
+                    if (pair.Key == null) continue;
+
+                    pair.Key.enabled = pair.Value.Enabled && isOnRagdoll == false;
+                    pair.Key.updateMode = pair.Value.UpdateMode;
+                }
+            }
+
+            private void RestoreColliders()
+            {
+                foreach (var pair in state.Colliders)
+                {
+                    if (pair.Key != null)
+                    {
+                        pair.Key.enabled = pair.Value;
+                    }
+                }
+            }
+
+            private void RestoreRigidbodies()
+            {
+                foreach (var pair in state.Rigidbodies)
+                {
+                    if (pair.Key != null)
+                    {
+                        pair.Key.isKinematic = pair.Value;
+                    }
+                }
+            }
+
+            #endregion
+
+            #region ANIMATOR STEP
+
+            internal void CollectDueAnimators(float deltaTime, float sqrDistance, List<JUAnimatorStepScheduler.AnimatorStepRequest> requests)
+            {
+                if (state == null) return;
+
+                float step = 1f / Mathf.Max(1f, TargetAnimatorFPS);
+
+                foreach (var pair in state.Animators)
+                {
+                    Animator animator = pair.Key;
+                    AnimatorState animatorState = pair.Value;
+
+                    if (animator == null) continue;
+
+                    if (animator.enabled)
+                    {
+                        animatorState.Enabled = true;
+                        animator.enabled = false;
+                    }
+
+                    animatorState.Timer += deltaTime;
+
+                    if (animatorState.Timer >= step)
+                    {
+                        requests.Add(new JUAnimatorStepScheduler.AnimatorStepRequest(animator, animatorState, sqrDistance));
+                    }
+                }
+            }
+
+            #endregion
+        }
+
+        private class OptimizationRuntimeState
+        {
+            public readonly Dictionary<Rigidbody, bool> Rigidbodies = new Dictionary<Rigidbody, bool>();
+            public readonly Dictionary<Collider, bool> Colliders = new Dictionary<Collider, bool>();
+            public readonly Dictionary<Renderer, bool> Renderers = new Dictionary<Renderer, bool>();
+            public readonly Dictionary<MonoBehaviour, bool> Scripts = new Dictionary<MonoBehaviour, bool>();
+            public readonly Dictionary<Animator, AnimatorState> Animators = new Dictionary<Animator, AnimatorState>();
+
+            public void Clear()
+            {
+                Rigidbodies.Clear();
+                Colliders.Clear();
+                Renderers.Clear();
+                Scripts.Clear();
+                Animators.Clear();
             }
         }
 
-        #endregion
-    }
-
-    [Flags]
-    public enum OptimizationMode
-    {
-        None = 0,
-        PhysicsOptimization = 1 << 0,
-        FrameRateAnimationOptimization = 1 << 1,
-        DisableRenderingOptimization = 1 << 2,
-        DisableScriptOptimization = 1 << 3
-    }
-
-    #endregion
-
-    #region Runtime State Helper Classes
-
-    [Serializable]
-    internal class OptimizationRuntimeState
-    {
-        // Animator
-        public Dictionary<Animator, AnimatorOriginalState> animatorOriginals;
-        public Dictionary<Animator, float> manualAnimatorTimers;
-
-        // Renderers
-        public Dictionary<Renderer, bool> rendererOriginals;
-
-        // Scripts
-        public Dictionary<MonoBehaviour, bool> scriptOriginals;
-
-        // Physics
-        public Dictionary<Rigidbody, RigidbodyOriginalState> rigidbodyOriginals;
-        public Dictionary<Collider, bool> colliderOriginals;
-
-        public void Reset()
+        internal class AnimatorState
         {
-            animatorOriginals = new Dictionary<Animator, AnimatorOriginalState>();
-            manualAnimatorTimers = new Dictionary<Animator, float>();
-            rendererOriginals = new Dictionary<Renderer, bool>();
-            scriptOriginals = new Dictionary<MonoBehaviour, bool>();
-            rigidbodyOriginals = new Dictionary<Rigidbody, RigidbodyOriginalState>();
-            colliderOriginals = new Dictionary<Collider, bool>();
-        }
-
-        public void EnsureAnimatorState()
-        {
-            if (animatorOriginals == null) animatorOriginals = new Dictionary<Animator, AnimatorOriginalState>();
-            if (manualAnimatorTimers == null) manualAnimatorTimers = new Dictionary<Animator, float>();
-        }
-
-        public void EnsureRendererState()
-        {
-            if (rendererOriginals == null) rendererOriginals = new Dictionary<Renderer, bool>();
-        }
-
-        public void EnsureScriptState()
-        {
-            if (scriptOriginals == null) scriptOriginals = new Dictionary<MonoBehaviour, bool>();
-        }
-
-        public void EnsurePhysicsState()
-        {
-            if (rigidbodyOriginals == null) rigidbodyOriginals = new Dictionary<Rigidbody, RigidbodyOriginalState>();
-            if (colliderOriginals == null) colliderOriginals = new Dictionary<Collider, bool>();
+            public bool Enabled;
+            public AnimatorUpdateMode UpdateMode;
+            public float Timer;
         }
     }
-
-    [Serializable]
-    internal struct AnimatorOriginalState
-    {
-        public bool enabled;
-        public AnimatorUpdateMode updateMode;
-        public AnimatorCullingMode cullingMode;
-    }
-
-    [Serializable]
-    internal struct RigidbodyOriginalState
-    {
-        public bool isKinematic;
-        public bool useGravity;
-    }
-
-    #endregion
 }

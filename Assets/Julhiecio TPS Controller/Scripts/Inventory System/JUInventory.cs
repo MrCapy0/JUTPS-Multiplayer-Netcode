@@ -1,4 +1,6 @@
-﻿using JUTPS.ArmorSystem;
+﻿using System.Collections.Generic;
+using JUTPS.ArmorSystem;
+using JUTPS.GameSettings;
 using JUTPS.ItemSystem;
 using JUTPS.JUInputSystem;
 using JUTPS.WeaponSystem;
@@ -8,7 +10,6 @@ using UnityEngine.Events;
 
 namespace JUTPS.InventorySystem
 {
-
     [AddComponentMenu("JU TPS/Third Person System/Additionals/Inventory")]
     public class JUInventory : MonoBehaviour
     {
@@ -53,6 +54,8 @@ namespace JUTPS.InventorySystem
         public float HoldTimeToPickUp = 0.1f;
         private float CurrentHoldTimeToPickUp;
         private float CurrentTimeToDisablePickingUpState;
+
+        private bool BlockPickUpUntilInteractRelease;
         [HideInInspector] public JUItem ItemToPickUp;
         [HideInInspector] public Collider[] ItemsAround;
 
@@ -65,6 +68,17 @@ namespace JUTPS.InventorySystem
 
         [HideInInspector] public int CurrentRightHandItemID = -1, CurrentLeftHandItemID = -1; // [-1] = Hand
 
+        [JUHeader("Inventory Capacity")]
+        [Tooltip("Only used when there is no Inventory UI Manager targeting this inventory, otherwise the UI grid is the limit.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("LimitInventoryCapacity")]
+        public bool EnableInventoryCapacityLimit = true;
+        [Min(1)] public int InventoryColumns = 6;
+        [Min(1)] public int InventoryRows = 8;
+        [Tooltip("Left hand items don't take inventory space.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("IgnoreLeftHandItemsInCapacity")]
+        public bool UseLeftHandItemsFilter = true;
+        private float LastPickUpBlockedTime = -999f;
+
         [JUHeader("PickUp Outline Effect System")]
         public bool EnableOutlineEffect = true;
         [Range(1, 3)]
@@ -72,14 +86,20 @@ namespace JUTPS.InventorySystem
 
         [JUHeader("Events ")]
         public UnityEvent<ItemSystem.JUItem> OnPickUpItem;
+        public UnityEvent<ItemSystem.JUItem> OnPickUpBlockedInventoryFull;
         public UnityEvent<ItemSystem.JUHoldableItem> OnSwitchItem;
+        public UnityEvent<ItemSystem.JUItem> OnEquipItem;
+        public UnityEvent<ItemSystem.JUItem> OnUnequipItem;
+
+        // Receives the item created in the world, not the one on the character.
+        public UnityEvent<ItemSystem.JUItem> OnDropItem;
 
         /// <summary>
         /// Return true if the <see cref="JUCharacter"/> is picking a near item.
         /// </summary>
         public bool IsPickingItem { get; private set; }
 
-        public enum PickUpSystemMode { LocalSphereChecker, CameraRaycasting, CameraBoxCasting} 
+        public enum PickUpSystemMode { LocalSphereChecker, CameraRaycasting, CameraBoxCasting }
         /// <summary>
         /// Return true if the <see cref="JUCharacter"/> is using a <see cref="JUHoldableItem"/> on any hand (left or right).
         /// </summary>
@@ -96,18 +116,27 @@ namespace JUTPS.InventorySystem
             get => HoldableItemInUseInLeftHand && HoldableItemInUseInRightHand;
         }
 
+        public IInventoryCapacityProvider CapacityProvider { get; set; }
+
+        public JUInventoryBridge ExternalInventory { get; set; }
+
+        public bool HasStarted { get; private set; }
+
+        internal Vector3 DropPosition => transform.position + transform.forward * 0.2f + transform.up * 0.5f;
+
         public JUInventory()
         {
             UsePlayerInputs = true;
         }
 
+        private void Awake()
+        {
+            SetupWeaponLists();
+        }
+
         private void Start()
         {
             if (ItemLayer.value == 0) ItemLayer = LayerMask.GetMask("Item", "Default", "Walls");
-            //AllItems = GetComponentsInChildren<Item>();
-            //AllHoldableItems = AllHoldableItems ?? GetComponentsInChildren<HoldableItem>();
-            //HoldableItensLeftHand = HoldableItensLeftHand ?? GetAllItemsOnCharacterHand(gameObject, false);
-            //HoldableItensRightHand = HoldableItensRightHand ?? GetAllItemsOnCharacterHand(gameObject, true);
             JUCharacter = GetComponent<JUTPS.CharacterBrain.JUCharacterBrain>();
 
             SetupItems();
@@ -127,6 +156,12 @@ namespace JUTPS.InventorySystem
                 }
             }
 
+            HasStarted = true;
+            LinkAmmoItems();
+        }
+        private void LateUpdate()
+        {
+            SyncAmmoItems();
         }
         private void Update()
         {
@@ -169,10 +204,7 @@ namespace JUTPS.InventorySystem
         {
             if (IsALoot)
             {
-                AllHoldableItems = GetComponentsInChildren<JUHoldableItem>();
-                HoldableItensLeftHand = GetAllItemsOnCharacterHand(gameObject, false);
-                HoldableItensRightHand = GetAllItemsOnCharacterHand(gameObject, true);
-                AllItems = GetComponentsInChildren<JUItem>();
+                RefreshItemLists();
                 return;
             }
 
@@ -198,11 +230,85 @@ namespace JUTPS.InventorySystem
                     return;
                 }
 
-                AllHoldableItems = GetComponentsInChildren<JUHoldableItem>();
-                HoldableItensLeftHand = GetAllItemsOnCharacterHand(gameObject, false);
-                HoldableItensRightHand = GetAllItemsOnCharacterHand(gameObject, true);
-                AllItems = GetComponentsInChildren<JUItem>();
+                RefreshItemLists();
             }
+        }
+        private void RefreshItemLists()
+        {
+            AllHoldableItems = AddNewItems(AllHoldableItems, GetComponentsInChildren<JUHoldableItem>(), transform);
+            HoldableItensLeftHand = GetHandItems(HoldableItensLeftHand, false);
+            HoldableItensRightHand = GetHandItems(HoldableItensRightHand, true);
+            AllItems = AddNewItems(AllItems, GetComponentsInChildren<JUItem>(), transform);
+            SetupWeaponLists();
+
+            if (HasStarted)
+            {
+                RefreshSwitchIDs();
+                LinkAmmoItems();
+            }
+        }
+
+        // Stored items are disabled, so in Play Mode the registered ones are kept and the new ones go to the end of the list.
+        private T[] AddNewItems<T>(T[] registeredItems, T[] activeItems, Transform parent) where T : JUItem
+        {
+            if (HasStarted == false || registeredItems == null) return activeItems;
+
+            List<T> items = new List<T>();
+            foreach (T item in registeredItems)
+            {
+                if (item != null && item.transform.IsChildOf(parent))
+                {
+                    items.Add(item);
+                }
+            }
+            foreach (T item in activeItems)
+            {
+                if (items.Contains(item) == false)
+                {
+                    items.Add(item);
+                }
+            }
+
+            return items.ToArray();
+        }
+
+        private JUHoldableItem[] GetHandItems(JUHoldableItem[] registeredItems, bool RightHand)
+        {
+            JUHoldableItem[] activeItems = GetAllItemsOnCharacterHand(gameObject, RightHand);
+            if (activeItems == null) return null;
+
+            Transform hand = GetComponent<Animator>().GetBoneTransform(RightHand ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+            return AddNewItems(registeredItems, activeItems, hand);
+        }
+
+        private void RefreshSwitchIDs()
+        {
+            CorrectSwitchIDs(HoldableItensLeftHand);
+            CorrectSwitchIDs(HoldableItensRightHand);
+
+            CurrentLeftHandItemID = HoldableItemInUseInLeftHand != null ? HoldableItemInUseInLeftHand.ItemSwitchID : -1;
+            CurrentRightHandItemID = HoldableItemInUseInRightHand != null ? HoldableItemInUseInRightHand.ItemSwitchID : -1;
+        }
+
+        private void SetupWeaponLists()
+        {
+            WeaponsRightHand = GetWeapons(HoldableItensRightHand);
+            WeaponsLeftHand = GetWeapons(HoldableItensLeftHand);
+        }
+        private static Weapon[] GetWeapons(JUHoldableItem[] items)
+        {
+            List<Weapon> weapons = new List<Weapon>();
+            if (items == null) return weapons.ToArray();
+
+            foreach (JUHoldableItem item in items)
+            {
+                if (item is Weapon weapon)
+                {
+                    weapons.Add(weapon);
+                }
+            }
+
+            return weapons.ToArray();
         }
         public static void CorrectSwitchIDs(JUHoldableItem[] ItemsArray)
         {
@@ -221,7 +327,6 @@ namespace JUTPS.InventorySystem
             string[] changes = new string[changeCount];
             int index = 0;
 
-            // Vamos guardar um contexto (primeiro item alterado)
             UnityEngine.Object context = null;
 
             for (int i = 0; i < ItemsArray.Length; i++)
@@ -231,7 +336,6 @@ namespace JUTPS.InventorySystem
                     string leftHandIndicator = ItemsArray[i].IsLeftHandItem ? "     ( Left Hand Item )  " : "    ";
                     changes[index] = leftHandIndicator + ItemsArray[i].name + " [" + ItemsArray[i].ItemSwitchID + "] > [" + i + "]";
 
-                    // pega o primeiro como referência clicável
                     if (context == null)
                         context = ItemsArray[i].transform.root.gameObject;
 
@@ -256,7 +360,7 @@ namespace JUTPS.InventorySystem
         {
             if (EnablePickup == false || CheckerRadius < 0.0001) return;
 
-            if(JUCharacter != null)
+            if (JUCharacter != null)
             {
                 if (JUCharacter.IsDriving || JUCharacter.IsRagdolled || JUCharacter.IsDead) return;
             }
@@ -264,136 +368,72 @@ namespace JUTPS.InventorySystem
             switch (PickUpMode)
             {
                 case PickUpSystemMode.LocalSphereChecker:
-                    // Check
                     ItemsAround = Physics.OverlapSphere(transform.TransformPoint(CheckerOffset), CheckerRadius, ItemLayer);
-                    // Set
                     ItemToPickUp = null;
                     if (ItemsAround.Length > 0 && ItemToPickUp == null)
                     {
                         foreach (Collider item in ItemsAround)
                         {
-                            if(item.TryGetComponent(out JUItem currentItemToPickup))
+                            if (item.TryGetComponent(out JUItem currentItemToPickup) && CanPickUp(currentItemToPickup))
                             {
                                 ItemToPickUp = currentItemToPickup;
                             }
                         }
-                        
-                    }
-                    //ItemToPickUp = ItemsAround[0].GetComponent<JUItem>() == null ? null : ItemsAround[0].GetComponent<JUItem>();
 
-                    // Clear
+                    }
+
                     if (ItemToPickUp != null && ItemsAround.Length == 0) ItemToPickUp = null;
                     break;
                 case PickUpSystemMode.CameraRaycasting:
-                    // Get Camera
-                    Camera cam = JUCharacter.MyPivotCamera.mCamera;
+                    Camera cam = JUCharacter.ViewCamera;
                     if (cam != null)
                     {
-                        // Check
                         if (Physics.Raycast(cam.transform.position + cam.transform.TransformVector(CheckerOffset), cam.transform.forward, out RaycastHit hit, CheckerRadius, ItemLayer))
                         {
-                            // Set
-                            if (hit.collider.TryGetComponent(out JUItem item))
+                            if (hit.collider.TryGetComponent(out JUItem item) && CanPickUp(item))
                             {
                                 ItemToPickUp = item;
                             }
                             else
                             {
-                                // Clear
                                 ItemToPickUp = null;
                             }
                         }
                         else
                         {
-                            // Clear
                             ItemToPickUp = null;
                         }
                     }
                     break;
                 case PickUpSystemMode.CameraBoxCasting:
-                    // Get Camera
-                    Camera c = JUCharacter.MyPivotCamera.mCamera;
+                    Camera c = JUCharacter.ViewCamera;
                     if (c != null)
                     {
-                        // Check
-                        //ItemsAround = Physics.OverlapSphere(transform.TransformPoint(CheckerOffset), CheckerRadius, ItemLayer);
-                        //RaycastHit[] hits;
                         Physics.BoxCast(c.transform.position + c.transform.TransformVector(CheckerOffset), Vector3.one, c.transform.forward, out RaycastHit hitss, c.transform.rotation, CheckerRadius, ItemLayer);
 
                         if (hitss.collider != null)
                         {
-                            Debug.Log("colidingo");
-                            // Set
-                            if (hitss.collider.TryGetComponent(out JUItem item))
+                            if (hitss.collider.TryGetComponent(out JUItem item) && CanPickUp(item))
                             {
                                 ItemToPickUp = item;
                             }
                             else
                             {
-                                // Clear
                                 ItemToPickUp = null;
                             }
                         }
                         else
                         {
-                            // Clear
                             ItemToPickUp = null;
                         }
                     }
                     break;
             }
-            /*
-            if (PickUpMode == PickUpSystemMode.LocalSphereChecker)
-            {
-                ItemsAround = Physics.OverlapSphere(transform.TransformPoint(CheckerOffset), CheckerRadius, ItemLayer);
 
-                if (ItemsAround.Length > 0 && ItemToPickUp == null)
-                {
-                    ItemToPickUp = ItemsAround[0].GetComponent<JUItem>() == null ? null : ItemsAround[0].GetComponent<JUItem>();
-                }
-                if (ItemToPickUp != null && ItemsAround.Length == 0)
-                {
-                    ItemToPickUp = null;
-                }
-            }
-            else
+            bool isInteractPressed = UsePlayerInputs && PlayerInputs && PlayerInputs.IsInteractPressed;
+            if (!isInteractPressed)
             {
-                Camera cam = JUCharacter.MyPivotCamera.mCamera;
-                if(cam != null)
-                {
-                    if (Physics.Raycast(cam.transform.position + cam.transform.TransformVector(CheckerOffset), cam.transform.forward, out RaycastHit hit, CheckerRadius, ItemLayer))
-                    {
-                        if(hit.collider.TryGetComponent(out JUItem item))
-                        {
-                            ItemToPickUp = item;
-                        }
-                        else
-                        {
-                            ItemToPickUp = null;
-                        }
-                    }
-                    else
-                    {
-                        ItemToPickUp = null;
-                    }
-                }
-            }*/
-
-            if (ItemToPickUp == null) return;
-
-            if (UsePlayerInputs && PlayerInputs && PlayerInputs.IsInteractPressed && ItemToPickUp != null)
-            {
-                CurrentHoldTimeToPickUp += Time.deltaTime;
-                if (CurrentHoldTimeToPickUp >= HoldTimeToPickUp)
-                {
-                    CurrentHoldTimeToPickUp = 0;
-                    //Debug.Log("Trying pickup");
-                    PickUp();
-                }
-            }
-            else
-            {
-                CurrentHoldTimeToPickUp = 0;
+                BlockPickUpUntilInteractRelease = false;
             }
 
             if (IsPickingItem)
@@ -406,6 +446,26 @@ namespace JUTPS.InventorySystem
             }
             else { CurrentTimeToDisablePickingUpState = 0; }
 
+            if (ItemToPickUp == null) return;
+
+            if (isInteractPressed && !BlockPickUpUntilInteractRelease)
+            {
+                CurrentHoldTimeToPickUp += Time.deltaTime;
+                if (CurrentHoldTimeToPickUp >= HoldTimeToPickUp)
+                {
+                    CurrentHoldTimeToPickUp = 0;
+                    PickUp();
+                }
+            }
+            else
+            {
+                CurrentHoldTimeToPickUp = 0;
+            }
+
+        }
+        private bool CanPickUp(JUItem item)
+        {
+            return !(item is ThrowableItem throwable && throwable.IsThrowed);
         }
         private void OutlineEffect()
         {
@@ -413,7 +473,7 @@ namespace JUTPS.InventorySystem
 
             if (ItemToPickUp != null && currentItemToOutline == null)
             {
-                if(ItemToPickUp.TryGetComponent(out FX.JUOutlineEffect outline))
+                if (ItemToPickUp.TryGetComponent(out FX.JUOutlineEffect outline))
                 {
                     currentItemToOutline = outline;
                     outline.EnableOutline();
@@ -422,7 +482,7 @@ namespace JUTPS.InventorySystem
 
             if (currentItemToOutline == null) return;
 
-            if((ItemToPickUp == null && currentItemToOutline != null) || (currentItemToOutline.gameObject != ItemToPickUp.gameObject))
+            if ((ItemToPickUp == null && currentItemToOutline != null) || (currentItemToOutline.gameObject != ItemToPickUp.gameObject))
             {
                 currentItemToOutline.DisableOutline();
                 currentItemToOutline = null;
@@ -477,52 +537,50 @@ namespace JUTPS.InventorySystem
         {
             if (InventoryToAddItem.ItemToPickUp != null)
             {
-                //Debug.Log("Called PickUpItem method 1");
+                if (InventoryToAddItem.ExternalInventory != null && InventoryToAddItem.ExternalInventory.IsManagedItem(InventoryToAddItem.ItemToPickUp))
+                {
+                    InventoryToAddItem.PickUpToExternalInventory(InventoryToAddItem.ItemToPickUp);
+                    return;
+                }
 
                 //Check if item is holdable
                 if (InventoryToAddItem.ItemToPickUp is JUHoldableItem)
                 {
-                    //Debug.Log("Called PickUpItem method 2");
-
                     //Get holdable monobehaviour
                     var PickedItemToUnlock = InventoryToAddItem.ItemToPickUp.GetComponent<JUHoldableItem>();
 
                     foreach (JUHoldableItem ItemInInventoryToUnlock in InventoryToAddItem.AllHoldableItems)
                     {
-                        //Debug.Log("Called PickUpItem method 3");
                         if (ItemInInventoryToUnlock.ItemName == PickedItemToUnlock.ItemName && ItemInInventoryToUnlock.IsLeftHandItem == PickedItemToUnlock.IsLeftHandItem)
                         {
                             //Check if can pickup item
-                            // Items that are weapons are picked up even if the limit has already been reached
-                            // but it will not add to the quantity of the item, it will only pick up the ammunition. 
-                            if ((ItemInInventoryToUnlock is Weapon) == false && ItemInInventoryToUnlock.Unlocked == true && ItemInInventoryToUnlock.ItemQuantity == ItemInInventoryToUnlock.MaxItemQuantity)
+                            // Weapons that reached the limit only give the ammunition.
+                            if ((ItemInInventoryToUnlock is Weapon) == false && IsFullStackItem(ItemInInventoryToUnlock))
                             {
-                                Debug.Log(" >>> Pickup failed because you reached the item quantity limit");
                                 return;
                             }
 
-                            //Unlock item on inventory
-                            ItemInInventoryToUnlock.Unlocked = true;
+                            //Check if there is space in the inventory
+                            if (InventoryToAddItem.HasSpaceForItem(ItemInInventoryToUnlock) == false)
+                            {
+                                InventoryToAddItem.NotifyPickUpBlockedByCapacity(ItemInInventoryToUnlock);
+                                return;
+                            }
+
+                            InventoryToAddItem.BlockPickUpUntilInteractRelease = IsFullSingleItem(ItemInInventoryToUnlock);
 
                             //Transfer item data
                             InventoryToAddItem.AddPickedItemData(ItemInInventoryToUnlock, PickedItemToUnlock);
-                            //ItemInInventoryToUnlock.AddItem();
                             InventoryToAddItem.RefreshInBodyItemVisibility();
 
                             //Destroy Item in scenary
-                            Destroy(PickedItemToUnlock.gameObject);
-
+                            if (PickedItemToUnlock.ItemQuantity <= 0)
+                            {
+                                Destroy(PickedItemToUnlock.gameObject);
+                            }
 
                             // On Pickup Item Event Call
                             InventoryToAddItem.OnPickUpItem.Invoke(ItemInInventoryToUnlock);
-
-
-                            //Equip Holdable Item
-                            /*ItemSwitchManager switchManager = InventoryToAddItem.GetComponent<ItemSwitchManager>();
-                            if (switchManager != null)
-                            {
-                                switchManager.SwitchToItem(ItemInInventoryToUnlock.ItemSwitchID);
-                            }*/
 
                             InventoryToAddItem.IsPickingItem = true;
 
@@ -543,29 +601,33 @@ namespace JUTPS.InventorySystem
                         if (ItemInInventoryToAdd.ItemSwitchID == PickedToAdd.ItemSwitchID && ItemInInventoryToAdd.ItemName == PickedToAdd.ItemName)
                         {
                             //Check if can pickup item
-                            if (ItemInInventoryToAdd.Unlocked == true && ItemInInventoryToAdd.ItemQuantity == ItemInInventoryToAdd.MaxItemQuantity)
+                            if (IsFullStackItem(ItemInInventoryToAdd))
                             {
-                                Debug.Log(" > Pickup failed because you reached the item quantity limit");
                                 return;
                             }
+
+                            //Check if there is space in the inventory
+                            if (InventoryToAddItem.HasSpaceForItem(ItemInInventoryToAdd) == false)
+                            {
+                                InventoryToAddItem.NotifyPickUpBlockedByCapacity(ItemInInventoryToAdd);
+                                return;
+                            }
+
+                            InventoryToAddItem.BlockPickUpUntilInteractRelease = IsFullSingleItem(ItemInInventoryToAdd);
 
                             //Transfer item data
                             InventoryToAddItem.AddPickedItemData(ItemInInventoryToAdd, PickedToAdd);
                             InventoryToAddItem.RefreshInBodyItemVisibility();
 
                             //Destroy Item in scenary
-                            Destroy(PickedToAdd.gameObject);
+                            if (PickedToAdd.ItemQuantity <= 0)
+                            {
+                                Destroy(PickedToAdd.gameObject);
+                            }
 
                             // On Pickup Item Event Call
                             InventoryToAddItem.OnPickUpItem.Invoke(ItemInInventoryToAdd);
 
-                            //Equip Armor
-                            /*if(ItemToAdd is Armor)
-                            {
-                                InventoryToAddItem.EquipItem(GetGlobalItemSwitchID(ItemToAdd, InventoryToAddItem));
-                            }*/
-
-                            Debug.Log(InventoryToAddItem.gameObject.name + " picked the item: " + ItemInInventoryToAdd.ItemName);
                             InventoryToAddItem.IsPickingItem = true;
                             return;
                         }
@@ -626,7 +688,6 @@ namespace JUTPS.InventorySystem
                             {
                                 //Set weapon in use
                                 WeaponInUseInRightHand = HoldableItemInUseInRightHand.GetComponent<Weapon>();
-                                //Debug.Log("Seted Weapon In Use");
                             }
                         }
                         else
@@ -664,7 +725,6 @@ namespace JUTPS.InventorySystem
                             {
                                 //Set weapon in use
                                 WeaponInUseInLeftHand = HoldableItemInUseInLeftHand.GetComponent<Weapon>();
-                                //Debug.Log("Seted Weapon In Use");
                             }
                         }
                         else
@@ -682,6 +742,7 @@ namespace JUTPS.InventorySystem
         }
         public void SwitchToItem(int id = -1, bool RightHand = true)
         {
+            JUHoldableItem previousItem = RightHand ? HoldableItemInUseInRightHand : HoldableItemInUseInLeftHand;
 
             //>>> Loop Item Switching
             if (RightHand)
@@ -789,10 +850,22 @@ namespace JUTPS.InventorySystem
                 }
             }
 
-            
+
             UpdateItemInUse();
             RefreshItemsVisibility();
             RefreshInBodyItemVisibility();
+
+            JUHoldableItem currentItem = RightHand ? HoldableItemInUseInRightHand : HoldableItemInUseInLeftHand;
+            if (currentItem == previousItem) return;
+
+            if (previousItem != null)
+            {
+                OnUnequipItem.Invoke(previousItem);
+            }
+            if (currentItem != null)
+            {
+                OnEquipItem.Invoke(currentItem);
+            }
         }
         public static int GetGlobalItemSwitchID(JUItem item, JUInventory inventory)
         {
@@ -804,7 +877,6 @@ namespace JUTPS.InventorySystem
             {
                 if (inventory.AllItems[i].ItemName == item.ItemName) global_id = i;
             }
-            //Debug.Log("Item ID " + global_id);
             return global_id;
         }
 
@@ -924,117 +996,85 @@ namespace JUTPS.InventorySystem
 
         public int NextUnlockedItemLocalIndexRightHand(int CurrentID)
         {
-            int item_id = -1;
+            for (int i = CurrentID + 1; i < HoldableItensRightHand.Length; i++)
+            {
+                if (HoldableItensRightHand[i].Unlocked && HoldableItensRightHand[i].ItemQuantity > 0)
+                {
+                    return i;
+                }
+            }
 
-            // Force start from a unlocked item if have.
             if (JUCharacter && !JUCharacter.AllowBareHands)
             {
-                var tries = 0;
-                while (tries < HoldableItensRightHand.Length)
+                for (int i = 0; i <= CurrentID && i < HoldableItensRightHand.Length; i++)
                 {
-                    item_id += 1;
-                    if (item_id >= HoldableItensRightHand.Length)
+                    if (HoldableItensRightHand[i].Unlocked && HoldableItensRightHand[i].ItemQuantity > 0)
                     {
-                        item_id = -1;
-                        break;
-                    }
-
-                    if (HoldableItensRightHand[item_id].Unlocked && HoldableItensRightHand[item_id].ItemQuantity > 0)
-                        break;
-
-                    tries += 1;
-                }
-
-                // Does not have unlocked items.
-                if (tries >= HoldableItensRightHand.Length)
-                {
-                    item_id = -1;
-                }
-            }
-
-            for (int i = CurrentID; i < HoldableItensRightHand.Length; i++)
-            {
-                if (i > -1 && i != CurrentID)
-                {
-                    if (HoldableItensRightHand[i].Unlocked == true)
-                    {
-                        item_id = HoldableItensRightHand[i].ItemSwitchID;
-                        return HoldableItensRightHand[i].ItemSwitchID;
+                        return i;
                     }
                 }
             }
-            return item_id;
+
+            return -1;
         }
         public int NextUnlockedItemLocalIndexLeftHand(int CurrentID)
         {
-            int item_id = -1;
-            for (int i = CurrentID; i < HoldableItensLeftHand.Length; i++)
+            int length = HoldableItensLeftHand.Length;
+            if (length == 0) return -1;
+
+            for (int i = 1; i <= length; i++)
             {
-                if (i > -1 && i != CurrentID)
+                int index = (CurrentID + i) % length;
+
+                if (HoldableItensLeftHand[index].Unlocked && HoldableItensLeftHand[index].ItemQuantity > 0)
                 {
-                    if (HoldableItensLeftHand[i].Unlocked == true)
-                    {
-                        item_id = HoldableItensLeftHand[i].ItemSwitchID;
-                        return HoldableItensLeftHand[i].ItemSwitchID;
-                    }
+                    return index;
                 }
             }
-            return item_id;
+
+            return -1;
         }
+
         protected int PreviousUnlockedItemLocalIndexRightHand(int CurrentID)
         {
-            int item_id = -1;
+            for (int i = Mathf.Min(CurrentID, HoldableItensRightHand.Length) - 1; i >= 0; i--)
+            {
+                if (HoldableItensRightHand[i].Unlocked && HoldableItensRightHand[i].ItemQuantity > 0)
+                {
+                    return i;
+                }
+            }
 
-            // Force start from a unlocked item if have.
             if (JUCharacter && !JUCharacter.AllowBareHands)
             {
-                item_id = Mathf.Max(CurrentID - 1, 0);
-
-                var tries = 0; // Used to avoid stack overflow if does not have unlocked items.
-                while (tries < HoldableItensRightHand.Length)
+                for (int i = HoldableItensRightHand.Length - 1; i >= CurrentID && i >= 0; i--)
                 {
-                    if (HoldableItensRightHand[item_id].Unlocked && HoldableItensRightHand[item_id].ItemQuantity > 0)
-                        break;
-
-                    item_id -= 1;
-                    if (item_id < 0)
-                        item_id = HoldableItensRightHand.Length - 1;
-
-                    tries += 1;
-                }
-
-                // Does not have an unlocked item.
-                if (tries >= HoldableItensRightHand.Length)
-                    item_id = -1;
-            }
-            for (int i = CurrentID; i > -1; i--)
-            {
-                if (i > -1 && i != CurrentID)
-                {
-                    if (HoldableItensRightHand[i].Unlocked == true)
+                    if (HoldableItensRightHand[i].Unlocked && HoldableItensRightHand[i].ItemQuantity > 0)
                     {
-                        item_id = HoldableItensRightHand[i].ItemSwitchID;
-                        return HoldableItensRightHand[i].ItemSwitchID;
+                        return i;
                     }
                 }
             }
-            return item_id;
+
+            return -1;
         }
         protected int PreviousUnlockedItemLocalIndexLeftHand(int CurrentID)
         {
-            int item_id = -1;
-            for (int i = CurrentID; i > -1; i--)
+            int length = HoldableItensLeftHand.Length;
+            if (length == 0) return -1;
+
+            int startID = CurrentID < 0 ? length : CurrentID;
+            for (int i = 1; i <= length; i++)
             {
-                if (i > -1 && i != CurrentID)
+                int index = (startID - i + length) % length;
+
+                if (HoldableItensLeftHand[index].Unlocked && HoldableItensLeftHand[index].ItemQuantity > 0)
                 {
-                    if (HoldableItensLeftHand[i].Unlocked == true)
-                    {
-                        item_id = HoldableItensLeftHand[i].ItemSwitchID;
-                        return HoldableItensLeftHand[i].ItemSwitchID;
-                    }
+                    return index;
                 }
             }
-            return item_id;
+
+            return -1;
         }
         protected int LastUnlockedItemLocalIndexRightHand(int CurrentID)
         {
@@ -1143,12 +1183,77 @@ namespace JUTPS.InventorySystem
                 }
             }
         }
+
+        #region INVENTORY CAPACITY
+        private static void LockItemIfEmpty(JUItem item)
+        {
+            if (item != null && item.ItemQuantity <= 0)
+            {
+                item.Unlocked = false;
+            }
+        }
+
+        public bool HasSpaceForItem(JUItem item)
+        {
+            if (item == null) return false;
+
+            if (item.Unlocked && item.ItemQuantity > 0) return true;
+
+            if (CapacityProvider != null) return CapacityProvider.HasSpaceFor(item);
+
+            if (EnableInventoryCapacityLimit == false) return true;
+
+            return HasSpaceInInternalGrid(item);
+        }
+
+        private void NotifyPickUpBlockedByCapacity(JUItem item)
+        {
+            if (Time.time - LastPickUpBlockedTime < 1f) return;
+            LastPickUpBlockedTime = Time.time;
+
+            if (OnPickUpBlockedInventoryFull != null)
+            {
+                OnPickUpBlockedInventoryFull.Invoke(item);
+            }
+        }
+
+        private bool OccupiesInventorySpace(JUItem item)
+        {
+            if (item == null) return false;
+
+            JUHoldableItem holdableItem = item as JUHoldableItem;
+            if (UseLeftHandItemsFilter && holdableItem != null && holdableItem.IsLeftHandItem) return false;
+
+            return true;
+        }
+
+        private bool HasSpaceInInternalGrid(JUItem newItem)
+        {
+            if (OccupiesInventorySpace(newItem) == false) return true;
+
+            List<JUItem> storedItems = new List<JUItem>();
+            if (AllItems != null)
+            {
+                foreach (JUItem item in AllItems)
+                {
+                    if (item == null || item == newItem) continue;
+                    if (item.Unlocked == false || item.ItemQuantity <= 0) continue;
+                    if (OccupiesInventorySpace(item) == false) continue;
+
+                    storedItems.Add(item);
+                }
+            }
+            storedItems.Add(newItem);
+
+            return InventoryGrid.CanFitItems(items: storedItems, columns: InventoryColumns, rows: InventoryRows);
+        }
+        #endregion
+
         public void PickUp()
         {
             if (ItemToPickUp == null) return;
 
             PickUpNearbyItem(this);
-            //PickUpItem(this, GetGlobalItemSwitchID(ItemToPickUp, this));
         }
 
         /// <summary>
@@ -1158,7 +1263,7 @@ namespace JUTPS.InventorySystem
         /// <param name="ItemToPickup"></param>
         public void AddPickedItemData(JUItem OnInventoryItem, JUItem ItemToPickup)
         {
-            GetLootItem(OnInventoryItem, ItemToPickUp);
+            GetLootItem(OnInventoryItem, ItemToPickup);
         }
 
         /// <summary>
@@ -1207,109 +1312,107 @@ namespace JUTPS.InventorySystem
 
         public void GetLootItem(JUItem itemOnThisInventory, JUItem itemOnLoot)
         {
-            //itemOnThisInventory.ItemQuantity = itemOnThisInventory.Unlocked ? itemOnLoot.ItemQuantity : (itemOnThisInventory.ItemQuantity + itemOnLoot.ItemQuantity);
-
-
-            // >>> Get Weapon Data
-            if (itemOnThisInventory is Weapon)
+            if (IsFullSingleItem(itemOnThisInventory))
             {
-                Weapon localWeapon = itemOnThisInventory as Weapon;
-                Weapon lootWeapon = itemOnLoot as Weapon;
-                //localWeapon.TotalBullets = localWeapon.Unlocked ? lootWeapon.TotalBullets : (localWeapon.TotalBullets + lootWeapon.TotalBullets);
-
-                if (itemOnThisInventory.ItemQuantity == 0)
-                {
-                    itemOnThisInventory.ItemQuantity += 1;
-                    itemOnThisInventory.ItemQuantity = Mathf.Clamp(itemOnThisInventory.ItemQuantity, 0, itemOnThisInventory.MaxItemQuantity);
-                    itemOnThisInventory.Unlocked = true;
-
-                    localWeapon.TotalBullets = lootWeapon.TotalBullets;
-                    localWeapon.BulletsAmounts = lootWeapon.BulletsAmounts;
-
-                    lootWeapon.Unlocked = false;
-                }
-                else
-                {
-                    //Get All Bullets
-                    localWeapon.TotalBullets += lootWeapon.TotalBullets;
-                    itemOnThisInventory.ItemQuantity += 1;
-                    itemOnThisInventory.ItemQuantity = Mathf.Clamp(itemOnThisInventory.ItemQuantity, 0, itemOnThisInventory.MaxItemQuantity);
-
-                    //localWeapon.BulletsAmounts = lootWeapon.BulletsAmounts;
-
-                    //lootWeapon.ItemQuantity = 0;
-                    //lootWeapon.Unlocked = false;
-                    //lootWeapon.TotalBullets = 0; 
-                    //lootWeapon.BulletsAmounts = 0;
-                }
-                return;
+                SwapItem(itemOnThisInventory);
             }
 
-            // >>> Get Item Quantity Data
-            if (itemOnThisInventory is JUHoldableItem)
+            bool isNewItem = itemOnThisInventory.Unlocked == false || itemOnThisInventory.ItemQuantity <= 0;
+            int currentQuantity = isNewItem ? 0 : itemOnThisInventory.ItemQuantity;
+
+            int lootQuantity = Mathf.Max(1, itemOnLoot.ItemQuantity);
+            int takenQuantity = Mathf.Min(lootQuantity, Mathf.Max(0, itemOnThisInventory.MaxItemQuantity - currentQuantity));
+
+            itemOnThisInventory.ItemQuantity = currentQuantity + takenQuantity;
+            if (itemOnThisInventory.ItemQuantity > 0)
             {
-                if (itemOnThisInventory.ItemQuantity == 0)
-                {
-                    itemOnThisInventory.ItemQuantity += 1;
-                    itemOnThisInventory.ItemQuantity = Mathf.Clamp(itemOnThisInventory.ItemQuantity, 0, itemOnThisInventory.MaxItemQuantity);
-                    itemOnThisInventory.Unlocked = true;
-                }
-                else
-                {
-                    itemOnThisInventory.ItemQuantity += 1;
-                    itemOnThisInventory.ItemQuantity = Mathf.Clamp(itemOnThisInventory.ItemQuantity, 0, itemOnThisInventory.MaxItemQuantity);
-                }
+                itemOnThisInventory.Unlocked = true;
             }
 
-            // Set Item Quantity Data 
-            itemOnThisInventory.ItemQuantity = itemOnThisInventory.Unlocked ? (itemOnThisInventory.ItemQuantity + itemOnLoot.ItemQuantity) : itemOnLoot.ItemQuantity;
-            itemOnThisInventory.ItemQuantity = Mathf.Clamp(itemOnThisInventory.ItemQuantity, 0, itemOnThisInventory.MaxItemQuantity);
+            GetLootItemData(itemOnThisInventory, itemOnLoot, isNewItem);
 
-            // Set Melee Weapons Data
-            if (itemOnThisInventory is MeleeWeapon)
-            {
-                MeleeWeapon localMeleeWeapon = itemOnThisInventory as MeleeWeapon;
-                MeleeWeapon _lootMeleeWeapon = itemOnLoot as MeleeWeapon;
-
-                if (localMeleeWeapon.Unlocked == false)
-                {
-                    localMeleeWeapon.MeleeWeaponHealth = _lootMeleeWeapon.MeleeWeaponHealth;
-                    localMeleeWeapon.Unlocked = true;
-                    _lootMeleeWeapon.Unlocked = false;
-                }
-                else
-                {
-                    float oldLocalDamage = localMeleeWeapon.MeleeWeaponHealth;
-                    localMeleeWeapon.MeleeWeaponHealth = _lootMeleeWeapon.MeleeWeaponHealth;
-                    _lootMeleeWeapon.MeleeWeaponHealth = oldLocalDamage;
-                }
-            }
-
-            // Set Armor Items Data
-            if (itemOnThisInventory is Armor)
-            {
-                Armor localAmor = itemOnThisInventory as Armor;
-                Armor _lootArmor = itemOnLoot as Armor;
-
-                if (localAmor.Unlocked == false)
-                {
-                    localAmor.Health = _lootArmor.Health;
-                    localAmor.Unlocked = true;
-                    _lootArmor.Unlocked = false;
-                }
-                else
-                {
-                    float oldLocalArmorHealth = localAmor.Health;
-                    localAmor.Health = _lootArmor.Health;
-                    _lootArmor.Health = oldLocalArmorHealth;
-                }
-            }
-
-
+            itemOnLoot.ItemQuantity = lootQuantity - takenQuantity;
+            LockItemIfEmpty(itemOnLoot);
         }
+
+        internal static void GetLootItemData(JUItem itemOnThisInventory, JUItem itemOnLoot, bool isNewItem)
+        {
+            if (itemOnThisInventory is Weapon localWeapon && itemOnLoot is Weapon lootWeapon)
+            {
+                // The bullets of an ammo item are looted with the item.
+                int lootBullets = lootWeapon.AmmoItem != null ? 0 : lootWeapon.TotalBullets;
+
+                if (isNewItem)
+                {
+                    localWeapon.TotalBullets = localWeapon.AmmoItem != null ? localWeapon.TotalBullets + lootBullets : lootBullets;
+                    localWeapon.BulletsAmounts = lootWeapon.BulletsAmounts;
+                }
+                else
+                {
+                    localWeapon.TotalBullets += lootBullets;
+                    lootWeapon.TotalBullets -= lootBullets;
+                }
+            }
+
+            if (!isNewItem) return;
+
+            if (itemOnThisInventory is MeleeWeapon localMeleeWeapon && itemOnLoot is MeleeWeapon lootMeleeWeapon)
+            {
+                localMeleeWeapon.MeleeWeaponHealth = lootMeleeWeapon.MeleeWeaponHealth;
+            }
+
+            if (itemOnThisInventory is Armor localArmor && itemOnLoot is Armor lootArmor)
+            {
+                localArmor.Health = lootArmor.Health;
+            }
+        }
+
+        private static bool IsFullSingleItem(JUItem item)
+        {
+            return item.Unlocked && item.MaxItemQuantity == 1 && item.ItemQuantity >= 1;
+        }
+
+        private static bool IsFullStackItem(JUItem item)
+        {
+            return item.Unlocked && item.MaxItemQuantity > 1 && item.ItemQuantity >= item.MaxItemQuantity;
+        }
+
+        private void SwapItem(JUItem itemOnThisInventory)
+        {
+            JUItem worldItem = InstantiateWorldItem(itemOnThisInventory);
+            itemOnThisInventory.ItemQuantity = 0;
+            RemoveAmmoItemBullets(itemOnThisInventory, worldItem);
+            OnDropItem.Invoke(worldItem);
+        }
+
+        private static void TransferToWorldItem(JUItem item, JUItem worldItem)
+        {
+            if (item.DropEntireStack)
+            {
+                worldItem.ItemQuantity = item.ItemQuantity;
+                item.ItemQuantity = 0;
+            }
+            else
+            {
+                worldItem.ItemQuantity = 1;
+                item.RemoveItem();
+            }
+
+            LockItemIfEmpty(item);
+            RemoveAmmoItemBullets(item, worldItem);
+        }
+
+        // The bullets stay in the ammo item, only the loaded magazine goes with the weapon.
+        private static void RemoveAmmoItemBullets(JUItem item, JUItem worldItem)
+        {
+            if (item is Weapon weapon && weapon.AmmoItem != null && worldItem is Weapon worldWeapon)
+            {
+                worldWeapon.TotalBullets = 0;
+            }
+        }
+
         public void DropItem(int ID, bool IsRightHandItem = true)
         {
-            Vector3 DropPosition = transform.position + transform.forward * 0.2f + transform.up * 0.5f;
             if (IsRightHandItem)
             {
                 if (HoldableItensRightHand[ID].Unlocked == false) return;
@@ -1322,10 +1425,10 @@ namespace JUTPS.InventorySystem
                 dropedItem.transform.localScale = worldScale;
                 EnableItemPhysic(dropedItem);
                 dropedItem.SetActive(true);
-                dropedItem.layer = 14;
+                dropedItem.layer = JULayerSettings.Item;
 
-                //Remove / Lock Item
-                HoldableItensRightHand[ID].RemoveItem();
+                JUItem worldItem = dropedItem.GetComponent<JUItem>();
+                TransferToWorldItem(HoldableItensRightHand[ID], worldItem);
 
                 //Switch Item
                 if (JUCharacter == null)
@@ -1336,18 +1439,25 @@ namespace JUTPS.InventorySystem
                 {
                     JUCharacter.SwitchToItem(-1, RightHand: true);
                 }
+
+                OnDropItem.Invoke(worldItem);
             }
             else
             {
-                if (HoldableItensRightHand[ID].Unlocked == false) return;
+                if (HoldableItensLeftHand[ID].Unlocked == false) return;
+
+                //Get Item World Scale
+                Vector3 worldScale = HoldableItensLeftHand[ID].transform.lossyScale;
 
                 //Instantiate Item
                 var dropedItem = (GameObject)Instantiate(HoldableItensLeftHand[ID].gameObject, DropPosition, Quaternion.identity);
+                dropedItem.transform.localScale = worldScale;
                 EnableItemPhysic(dropedItem);
-                dropedItem.layer = 14;
+                dropedItem.SetActive(true);
+                dropedItem.layer = JULayerSettings.Item;
 
-                //Remove / Lock Item
-                HoldableItensLeftHand[ID].RemoveItem();
+                JUItem worldItem = dropedItem.GetComponent<JUItem>();
+                TransferToWorldItem(HoldableItensLeftHand[ID], worldItem);
 
                 //Switch Item
                 if (JUCharacter == null)
@@ -1358,48 +1468,19 @@ namespace JUTPS.InventorySystem
                 {
                     JUCharacter.SwitchToItem(-1, RightHand: false);
                 }
+
+                OnDropItem.Invoke(worldItem);
             }
             RefreshInBodyItemVisibility();
         }
         public void DropItem(int ID)
         {
-            Vector3 DropPosition = transform.position + transform.forward * 0.2f + transform.up * 0.5f;
             if (ID < 0) return;
-            if (ID > AllItems.Length) return;
+            if (ID >= AllItems.Length) return;
             if (AllItems[ID].Unlocked == false) return;
 
-            //Get Item World Scale 
-            Vector3 worldScale = AllItems[ID].transform.lossyScale;
-
-            if (AllItems[ID] is Armor)
-            {
-                foreach (GameObject armorPart in (AllItems[ID] as Armor).Parts)
-                {
-                    armorPart.transform.parent = AllItems[ID].transform;
-                }
-            }
-
-            // Instantiate Item
-            var dropedItem = (GameObject)Instantiate(AllItems[ID].gameObject, DropPosition, AllItems[ID].transform.rotation);
-            dropedItem.transform.localScale = worldScale;
-
-            // Convevert Skinned Mesh Renderer to Mesh Renderer to avoid bugs
-            if (dropedItem.TryGetComponent(out SkinnedMeshRenderer skinnedmesh))
-            {
-                dropedItem.AddComponent<MeshFilter>().sharedMesh = skinnedmesh.sharedMesh;
-                dropedItem.AddComponent<MeshRenderer>().sharedMaterials = skinnedmesh.sharedMaterials;
-                Destroy(skinnedmesh);
-                //Debug.Log("Converted " + dropedItem.name + " Skinned Mesh Renderer to Mesh Renderer on Drop Action");
-            }
-            // Enable In-World Item
-            EnableItemPhysic(dropedItem);
-            dropedItem.SetActive(true);
-            dropedItem.layer = 14;
-
-
-
-            //Remove / Lock Item
-            AllItems[ID].RemoveItem();
+            JUItem worldItem = InstantiateWorldItem(AllItems[ID]);
+            TransferToWorldItem(AllItems[ID], worldItem);
             if (AllItems[ID] is Armor && AllItems[ID].gameObject.activeInHierarchy) { AllItems[ID].gameObject.SetActive(false); }
 
             //Switch Item
@@ -1418,11 +1499,51 @@ namespace JUTPS.InventorySystem
                 }
             }
             RefreshInBodyItemVisibility();
+            OnDropItem.Invoke(worldItem);
         }
+
+        private JUItem InstantiateWorldItem(JUItem item)
+        {
+            Vector3 worldScale = item.transform.lossyScale;
+
+            if (item is Armor armor && armor.Parts != null)
+            {
+                foreach (GameObject armorPart in armor.Parts)
+                {
+                    if (armorPart != null)
+                    {
+                        armorPart.transform.parent = item.transform;
+                    }
+                }
+            }
+
+            GameObject droppedItem = Instantiate(item.gameObject, DropPosition, item.transform.rotation);
+            droppedItem.transform.localScale = worldScale;
+
+            // Convert Skinned Mesh Renderer to Mesh Renderer to avoid bugs
+            if (droppedItem.TryGetComponent(out SkinnedMeshRenderer skinnedMesh))
+            {
+                droppedItem.AddComponent<MeshFilter>().sharedMesh = skinnedMesh.sharedMesh;
+                droppedItem.AddComponent<MeshRenderer>().sharedMaterials = skinnedMesh.sharedMaterials;
+                Destroy(skinnedMesh);
+            }
+
+            if (droppedItem.TryGetComponent(out Armor droppedArmor))
+            {
+                droppedArmor.DamageablesToProtect = new DamageableBodyPart[0];
+            }
+
+            EnableItemPhysic(droppedItem);
+            droppedItem.SetActive(true);
+            droppedItem.layer = JULayerSettings.Item;
+
+            return droppedItem.GetComponent<JUItem>();
+        }
+
         public void EquipItem(int ID)
         {
             //Out of the bounds
-            if (ID < 0 || ID > AllItems.Length) return;
+            if (ID < 0 || ID >= AllItems.Length) return;
 
             if (AllItems[ID].Unlocked == false) return;
 
@@ -1440,17 +1561,15 @@ namespace JUTPS.InventorySystem
 
                 armor.Equiped = true;
                 AllItems[ID].gameObject.SetActive(true);
-                Debug.Log("equiped " + AllItems[ID].gameObject.name);
+                OnEquipItem.Invoke(armor);
                 return;
             }
             if ((AllItems[ID].GetType()).IsSubclassOf(typeof(JUHoldableItem)) == false)
             {
                 AllItems[ID].gameObject.SetActive(true);
-                //Debug.Log("equiped " + AllItems[ID].gameObject.name);
                 return;
             }
 
-            //Debug.Log("Try equip holdable item: " + AllItems[ID].ItemName);
             //Get Respective Item
             JUHoldableItem holdableItem = AllItems[ID] as JUHoldableItem;
 
@@ -1469,53 +1588,36 @@ namespace JUTPS.InventorySystem
         public void UnequipItem(int ID)
         {
             //Out of the bounds
-            if (ID < 0 || ID > AllItems.Length || AllItems[ID] == null) return;
-            //if (AllItems[ID].Unlocked == false) return;
+            if (ID < 0 || ID >= AllItems.Length || AllItems[ID] == null) return;
 
             if (AllItems[ID] is Armor armor)
             {
                 armor.Equiped = false;
                 AllItems[ID].gameObject.SetActive(false);
-                Debug.Log("Unequiped " + AllItems[ID].gameObject.name);
-
+                OnUnequipItem.Invoke(armor);
                 return;
             }
 
             if ((AllItems[ID].GetType()).IsSubclassOf(typeof(JUHoldableItem)) == false)
             {
                 AllItems[ID].gameObject.SetActive(false);
-                if ((AllItems[ID] as JUHoldableItem).IsLeftHandItem == false)
+                if (AllItems[ID] is JUHoldableItem baseHoldableItem)
                 {
-                    HoldableItemInUseInRightHand = null;
+                    if (baseHoldableItem.IsLeftHandItem == false)
+                    {
+                        HoldableItemInUseInRightHand = null;
+                    }
+                    else
+                    {
+                        HoldableItemInUseInLeftHand = null;
+                    }
                 }
-                else
-                {
-                    HoldableItemInUseInLeftHand = null;
-                }
-
-                Debug.Log("Unequiped " + AllItems[ID].gameObject.name);
 
                 return;
             }
-
-
 
             //Get Respective Item
             JUHoldableItem holdableItem = AllItems[ID] as JUHoldableItem;
-
-            /*
-            if (JUCharacter == null)
-            {
-                //Equip directly to inventory
-                SwitchToItem(-1, !holdableItem.IsLeftHandItem);
-                return;
-            }
-            else
-            {
-                //Equip with the controller
-                JUCharacter.SwitchToItem(-1, !holdableItem.IsLeftHandItem);
-            }
-            */
 
             if (!holdableItem.IsLeftHandItem)
             {
@@ -1542,6 +1644,167 @@ namespace JUTPS.InventorySystem
                 }
             }
         }
+
+        #region AMMO ITEMS
+        // With an external inventory, the bridge takes care of the ammo.
+        internal void LinkAmmoItems()
+        {
+            if (HasStarted == false) return;
+
+            foreach (JUItem item in AllItems)
+            {
+                if (item is Weapon weapon)
+                {
+                    weapon.LinkAmmoItem(ExternalInventory == null ? FindAmmoItem(weapon.AmmoItemName) : null);
+                }
+            }
+        }
+
+        private JUItem FindAmmoItem(string ammoItemName)
+        {
+            if (string.IsNullOrEmpty(ammoItemName)) return null;
+
+            return System.Array.Find(AllItems, item => item != null && !(item is JUHoldableItem) && item.ItemName == ammoItemName);
+        }
+
+        private void SyncAmmoItems()
+        {
+            if (HasStarted == false) return;
+
+            foreach (JUItem item in AllItems)
+            {
+                if (item is Weapon weapon)
+                {
+                    weapon.SyncAmmoItem();
+                }
+            }
+        }
+        #endregion
+
+        #region EXTERNAL INVENTORY
+        // Use these functions when the item is known by name, like in a quest reward or in another inventory system.
+        public void EquipItem(string itemName)
+        {
+            EquipItem(FindItemID(itemName));
+        }
+
+        public void UnequipItem(string itemName)
+        {
+            int id = FindItemID(itemName);
+            if (id < 0 || AllItems[id].gameObject.activeSelf == false) return;
+
+            UnequipItem(id);
+        }
+
+        public void DropItem(string itemName)
+        {
+            DropItem(FindItemID(itemName));
+        }
+
+        public void SetItemQuantity(string itemName, int quantity)
+        {
+            foreach (JUItem item in AllItems)
+            {
+                if (item != null && HasName(item, itemName))
+                {
+                    SetItemQuantity(item, quantity);
+                }
+            }
+        }
+
+        public void SetItemQuantity(JUItem item, int quantity)
+        {
+            item.ItemQuantity = Mathf.Clamp(quantity, 0, item.MaxItemQuantity);
+            item.Unlocked = item.ItemQuantity > 0;
+
+            // Empty holdable items are unequipped by the Update.
+            if (item.Unlocked == false && !(item is JUHoldableItem) && item.gameObject.activeSelf)
+            {
+                UnequipItem(System.Array.IndexOf(AllItems, item));
+            }
+
+            RefreshInBodyItemVisibility();
+        }
+
+        // Prefabs don't have the grip pose, so it needs the local position and rotation in the hand.
+        public JUHoldableItem AddHoldableItem(JUHoldableItem itemPrefab, Vector3 localPosition, Quaternion localRotation)
+        {
+            Transform hand = GetComponent<Animator>().GetBoneTransform(itemPrefab.IsLeftHandItem ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+            Vector3 handScale = hand.lossyScale;
+            Vector3 itemScale = itemPrefab.transform.localScale;
+
+            JUHoldableItem newItem = Instantiate(itemPrefab, hand);
+            newItem.name = itemPrefab.name;
+            newItem.transform.localPosition = localPosition;
+            newItem.transform.localRotation = localRotation;
+            newItem.transform.localScale = new Vector3(itemScale.x / handScale.x, itemScale.y / handScale.y, itemScale.z / handScale.z);
+
+            DisableItemPhysics(newItem.gameObject);
+            SetupItems();
+            newItem.gameObject.SetActive(HasStarted == false);
+
+            return newItem;
+        }
+
+        private void PickUpToExternalInventory(JUItem pickedItem)
+        {
+            if (ExternalInventory.TryPickUp(pickedItem) == false)
+            {
+                NotifyPickUpBlockedByCapacity(pickedItem);
+                return;
+            }
+
+            BlockPickUpUntilInteractRelease = true;
+            IsPickingItem = true;
+
+            int itemID = ExternalInventory.FindItemID(ExternalInventory.GetItemID(pickedItem));
+            JUItem characterItem = itemID >= 0 ? AllItems[itemID] : null;
+
+            OnPickUpItem.Invoke(characterItem != null ? characterItem : pickedItem);
+
+            if (pickedItem.ItemQuantity <= 0)
+            {
+                Destroy(pickedItem.gameObject);
+            }
+
+            if (AutoEquipPickedUpItems && characterItem is JUHoldableItem)
+            {
+                EquipItem(itemID);
+            }
+        }
+
+        private int FindItemID(string itemName)
+        {
+            return FindItemID(item => HasName(item, itemName));
+        }
+
+        // Dual items can have the same name in both hands, the right hand is the main one.
+        internal int FindItemID(System.Predicate<JUItem> match)
+        {
+            int leftHandItemID = -1;
+
+            for (int i = 0; i < AllItems.Length; i++)
+            {
+                if (AllItems[i] == null || match(AllItems[i]) == false) continue;
+
+                if (AllItems[i] is JUHoldableItem holdableItem && holdableItem.IsLeftHandItem)
+                {
+                    leftHandItemID = i;
+                    continue;
+                }
+
+                return i;
+            }
+
+            return leftHandItemID;
+        }
+
+        private static bool HasName(JUItem item, string itemName)
+        {
+            return item.ItemName == itemName || item.name == itemName;
+        }
+        #endregion
+
         protected void UpdateItemInUse()
         {
             HoldableItemInUseInLeftHand = GetCurrentHoldableItemInUsing(inventory: this, RightHand: false);

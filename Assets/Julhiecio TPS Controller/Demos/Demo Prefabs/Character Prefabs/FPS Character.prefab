@@ -4362,6 +4362,8 @@ GameObject:
   - component: {fileID: -7094619442904181445}
   - component: {fileID: 2096083180011477321}
   - component: {fileID: -7734409084353571213}
+  - component: {fileID: 5190226712270001}
+  - component: {fileID: 5190226712270002}
   m_Layer: 9
   m_Name: FPS Character
   m_TagString: Player
@@ -5054,6 +5056,42 @@ MonoBehaviour:
     GizmosColor: {r: 0, g: 0, b: 0, a: 0.5}
     WireGizmosColor: {r: 0.9, g: 0.4, b: 0.2, a: 0.5}
     StepVisualizerMesh: {fileID: 0}
+--- !u!114 &5190226712270001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8051071789507769295}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be136efb8c1865842a9808ec098f3655, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  BlendTime: 0.12
+--- !u!114 &5190226712270002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8051071789507769295}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: deb9628602497424db23b8e2ada4dd1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  UnarmedAnimations: {fileID: 11400000, guid: 3e831d198181be643ad31340618d39b0, type: 2}
+  EnterTime: 0.3
+  ExitTime: 0.2
+  RunDelayAfterShot: 0.6
+  RaiseGunTime: 0.12
+  LookSwayRotation: 0.8
+  LookSwayPosition: 0.6
+  LookSwaySmoothTime: 0.09
+  AimMotionMultiplier: 0.15
+  LandingForce: 0.05
+  JumpForce: 0.02
 --- !u!114 &7168128563613044730
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6144,6 +6182,11 @@ PrefabInstance:
       propertyPath: Owner
       value: 
       objectReference: {fileID: 8051071789507769295}
+    - target: {fileID: 3195200035291602774, guid: 674922e14aa387f45934fd2fb86d8500,
+        type: 3}
+      propertyPath: HoldPose
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3195200035291602774, guid: 674922e14aa387f45934fd2fb86d8500,
         type: 3}
       propertyPath: TPSOwner

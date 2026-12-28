@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1cb7969e98f6e540beca4234d85318d, type: 3}
+  m_Name: Katana
+  m_EditorClassIdentifier: 
+  Idle: {fileID: 11400000, guid: f67e6b01bcb8e294eb2fe941495d2e18, type: 2}
+  Run: {fileID: 11400000, guid: 31fe7dd8d1bf849489275f41b30ddf80, type: 2}
+  Equip: {fileID: 11400000, guid: 8a38caac6ec983b4c8ace2eb7b2dcebb, type: 2}
+  Attacks:
+  - {fileID: 11400000, guid: 268ad51f76a395d4b9269ec2fece031d, type: 2}
+  - {fileID: 11400000, guid: ada4ee17b7817e947ab12166a7894055, type: 2}
+  - {fileID: 11400000, guid: ae2edbc5102b7594c8b7f882a48bd037, type: 2}
+  - {fileID: 11400000, guid: fd4c112ef01f0504a9ee8c515c09c046, type: 2}
+  DualWieldSet: {fileID: 11400000, guid: 2e5cfce8258c82a429b7003b23feaa5a, type: 2}

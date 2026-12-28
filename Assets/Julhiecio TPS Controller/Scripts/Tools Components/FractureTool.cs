@@ -5,7 +5,10 @@ using UnityEditor;
 namespace JUTPS.DestructibleSystem
 {
     [AddComponentMenu("JU TPS/Tools/Fracture Tool")]
-    public class FractureTool : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public partial class FractureTool : MonoBehaviour
     {
         private bool edgeSet = false;
         private Vector3 edgeVertex = Vector3.zero;
@@ -17,7 +20,7 @@ namespace JUTPS.DestructibleSystem
         [Tooltip("Number of fractures. Numbers far above 10 can crash your Unity")]
         public int Fractures = 2;
         [Range(0.0f, 0.4f)]
-        [Tooltip("Minimum fracture size, this excludes very small invoices that are not needed")]
+        [Tooltip("Minimum fracture size, this excludes very small fractures that are not needed")]
         public float MinFracturedSize = 0.2f;
         [SerializeField]
         [Tooltip("Reference of the new fractured GameObject generated")]
@@ -312,7 +315,6 @@ namespace JUTPS.DestructibleSystem
                 if (childfracture.GetComponent<MeshFilter>().sharedMesh.bounds.size.x < MinFracturedSize && childfracture.GetComponent<MeshFilter>().sharedMesh.bounds.size.y < MinFracturedSize && childfracture.GetComponent<MeshFilter>().sharedMesh.bounds.size.z < MinFracturedSize)
                 {
                     DestroyImmediate(childfracture);
-                    print("Destroyed a small fracture for optimization");
                 }
             }
         }
@@ -371,13 +373,14 @@ namespace JUTPS.DestructibleSystem
         public void GetPath()
         {
             PathToSave = Application.dataPath + "/Julhiecio TPS Controller/Generated Fractures/";
-            print("Path to save fractures: " + PathToSave);
         }
         [CustomEditor(typeof(FractureTool))]
         public class FractureToolEditor : Editor
         {
             public override void OnInspectorGUI()
             {
+                using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
                 DrawDefaultInspector();
 
                 FractureTool fracture_tool = (FractureTool)target;

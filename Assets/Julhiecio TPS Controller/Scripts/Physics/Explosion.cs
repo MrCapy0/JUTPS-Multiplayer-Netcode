@@ -4,6 +4,8 @@ using UnityEngine;
 using JUTPS.DestructibleSystem;
 using UnityEngine.Events;
 using JU;
+using JUTPS.FX;
+using JUTPS.ArmorSystem;
 
 namespace JUTPS.PhysicsScripts
 {
@@ -16,17 +18,41 @@ namespace JUTPS.PhysicsScripts
         public float ExplosionForce = 5f;
         public float ExplosionUpForce = 3f;
         public float ExplosionRadious = 5f;
+        public LayerMask ExplosionLayers = ~0;
 
         [Header("Damage Characters")]
         public bool DamageCharacters = false;
-        public LayerMask CharacterLayer;
+        [UnityEngine.Serialization.FormerlySerializedAs("CharacterLayer")]
+        public LayerMask DamageLayers;
         public float Damage = 100;
 
         public UnityEvent OnExplode;
 
+        [Header("Extra Force By Tags")]
+        public bool EnableTagExtraForce = true;
+        public TagExtraForce[] ExtraForceTags;
+
+        [System.Serializable]
+        public class TagExtraForce
+        {
+            public string Tag;
+            public float ExtraForceMultiplier = 10;
+            public float ExtraUpForceMultiplier = 2;
+            public TagExtraForce (string tag = "Vehicle", float forceMultiplier = 10, float forceUpMultiplier = 2)
+            {
+                Tag = tag;
+                ExtraForceMultiplier = forceMultiplier;
+                ExtraUpForceMultiplier = forceUpMultiplier;
+
+            }
+        }
+
+        public GameObject Owner { get; set; }
+
         void Start()
         {
-            if (ExplodeOnAwake) Explode();
+            transform.Translate(0,0.2f,0);
+            if (ExplodeOnAwake) Explode(Owner);
         }
         /// <summary>
         /// Create a explosion force with settings of arguments
@@ -34,13 +60,26 @@ namespace JUTPS.PhysicsScripts
         public void AddExplode(float ExplosionForce, float ExplosionUpForce, float ExplosionRadious)
         {
             Vector3 explosionPos = transform.position;
-            Collider[] colliders = Physics.OverlapSphere(explosionPos, ExplosionRadious);
+            Collider[] colliders = Physics.OverlapSphere(explosionPos, ExplosionRadious, ExplosionLayers);
             foreach (Collider hit in colliders)
             {
+                float totalForce = ExplosionForce;
+                float totalUpForce = ExplosionUpForce;
                 Rigidbody rb = hit.GetComponent<Rigidbody>();
 
+                foreach (TagExtraForce tag in ExtraForceTags)
+                {
+                    if (hit.tag == tag.Tag)
+                    {
+                        totalForce = totalForce * tag.ExtraForceMultiplier;
+                        totalUpForce = totalUpForce * tag.ExtraUpForceMultiplier;
+                    }
+                }
+
                 if (rb != null)
-                    rb.AddExplosionForce(ExplosionForce, explosionPos, ExplosionRadious, ExplosionUpForce);
+                {
+                    rb.AddExplosionForce(totalForce, explosionPos, ExplosionRadious, totalUpForce, ForceMode.Impulse);
+                }
             }
         }
         /// <summary>
@@ -53,7 +92,7 @@ namespace JUTPS.PhysicsScripts
             if (DamageCharacters == false) return;
 
             Vector3 selfPosition = transform.position;
-            Collider[] characters = Physics.OverlapSphere(selfPosition, ExplosionRadious, CharacterLayer);
+            Collider[] characters = Physics.OverlapSphere(selfPosition, ExplosionRadious, DamageLayers);
             foreach (Collider hittedCharacter in characters)
             {
                 //Get character
@@ -78,31 +117,30 @@ namespace JUTPS.PhysicsScripts
                     Debug.DrawLine(character.transform.position, selfPosition, Color.yellow, 2f, true);
 
                     //Check visibility
-                    //Ray rayToCharacter = new Ray(transform.position + Vector3.up * 0.05f, (character.transform.position - transform.position).normalized);
-                    RaycastHit viewHit; Physics.Linecast(selfPosition, character.HumanoidSpine.position, out viewHit);
+                    bool isBlocked = Physics.Linecast(selfPosition, character.HumanoidSpine.position, out RaycastHit viewHit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                        && viewHit.collider.transform.IsChildOf(character.transform) == false;
 
                     //Avoid damage a hidden character
-                    if (viewHit.collider != null)
+                    if (isBlocked == false)
                     {
-                        //Is visible ? 
-                        if (viewHit.collider.gameObject == character.gameObject)
-                        {
-                            float damage = (int)Mathf.Lerp(Damage, Damage / 10, Vector3.Distance(character.transform.position, selfPosition) / ExplosionRadious);
-                            if (character != null)
-                            {
-                                damageInfo.Damage = damage;
-                                character.TakeDamage(damageInfo);
-                            }
-                        }
+                        bool wasDead = character.IsDead;
+                        float damage = (int)Mathf.Lerp(Damage, Damage / 10, Vector3.Distance(character.transform.position, selfPosition) / ExplosionRadious);
+                        damageInfo.Damage = damage;
+                        character.TakeDamage(damageInfo);
+
+                        if (wasDead == false) ShowHitMarker(owner, hittedCharacter, damageInfo.HitPosition, damage);
                     }
                 }
 
                 if (character == null && health != null && health is MonoBehaviour healthComponent)
                 {
                     //Calculate Damage
+                    bool wasDead = health.IsDead;
                     float damage = (int)Mathf.Lerp(Damage, Damage / 10, Vector3.Distance(healthComponent.transform.position, selfPosition) / ExplosionRadious);
                     damageInfo.Damage = damage;
                     health.DoDamage(damageInfo);
+
+                    if (wasDead == false) ShowHitMarker(owner, healthComponent, damageInfo.HitPosition, damage);
                 }
             }
 
@@ -112,14 +150,34 @@ namespace JUTPS.PhysicsScripts
         public void doExplosionForce()
         {
             Vector3 explosionPos = transform.position;
-            Collider[] colliders = Physics.OverlapSphere(explosionPos, ExplosionRadious);
+            Collider[] colliders = Physics.OverlapSphere(explosionPos, ExplosionRadious, ExplosionLayers);
             foreach (Collider hit in colliders)
             {
+                float totalForce = ExplosionForce;
+                float totalUpForce = ExplosionUpForce;
                 Rigidbody rb = hit.GetComponent<Rigidbody>();
 
+                foreach (TagExtraForce tag in ExtraForceTags)
+                {
+                    if (hit.tag == tag.Tag)
+                    {
+                        totalForce = totalForce * tag.ExtraForceMultiplier;
+                        totalUpForce = totalUpForce * tag.ExtraUpForceMultiplier;
+                    }
+                }
+
                 if (rb != null)
-                    rb.AddExplosionForce(ExplosionForce, explosionPos, ExplosionRadious, ExplosionUpForce, ForceMode.Impulse);
+                {
+                    rb.AddExplosionForce(totalForce, explosionPos, ExplosionRadious, totalUpForce, ForceMode.Impulse);
+                }
             }
+        }
+        private void ShowHitMarker(GameObject owner, Component target, Vector3 hitPosition, float damage)
+        {
+            if (!owner || !owner.CompareTag("Player") || damage <= 0) return;
+
+            DamageableBodyPart bodyPart = target.GetComponentInChildren<DamageableBodyPart>();
+            HitMarkerEffect.HitCheck(bodyPart ? bodyPart.tag : target.tag, hitPosition, damage);
         }
         private void OnDrawGizmos()
         {

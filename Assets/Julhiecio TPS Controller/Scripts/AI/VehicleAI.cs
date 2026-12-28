@@ -52,12 +52,20 @@ namespace JUTPS.AI
             {
                 PathToDestination = WaypointPath.WaypointPathPositions;
             }
-            InvokeRepeating("RecalculatePath", RecalculatePathRefreshRate, RecalculatePathRefreshRate);
+
+            if (RecalculatePathRefreshRate > 0)
+            {
+                InvokeRepeating("RecalculatePath", RecalculatePathRefreshRate, RecalculatePathRefreshRate);
+            }
         }
         public void SetVehicleDestination(Vector3 destination, bool recalculatePath = true)
         {
             Destination = destination;
-            RecalculatePath();
+
+            if (recalculatePath)
+            {
+                RecalculatePath();
+            }
         }
         public void RecalculatePath()
         {
@@ -169,8 +177,6 @@ namespace JUTPS.AI
                 VerticalInput = -2f;
                 //vehicle turn
                 HorizontalInput = (AngleBetweenNormalAndVehicleForward > 0) ? -1 : 1;
-                //HorizontalInput = RightDirectionIntensity > 0.2f ? HorizontalInput : -HorizontalInput;
-                //vehicle.transform.Rotate(0,HorizontalInput * 90 * Time.deltaTime,0);
                 BrakeInput = false;
             }
 
@@ -181,7 +187,6 @@ namespace JUTPS.AI
                 int closestCornerID = System.Array.IndexOf(path, closestWaypoint);
                 if (Vector3.Distance(vehicle.transform.position, closestWaypoint) < DistanceToNextWaypoint && closestCornerID > currentPathCornerId && closestCornerID != path.Length - 1)
                 {
-                    //Debug.Log("Detected Closest Point on the path");
                     currentPathCornerId = closestCornerID;
                 }
             }

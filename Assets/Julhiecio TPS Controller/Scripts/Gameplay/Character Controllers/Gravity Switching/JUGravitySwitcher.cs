@@ -33,7 +33,6 @@ namespace JUTPS.GravitySwitchSystem
             if (DisableGravityOnDirectionChange)
             {
                 rb.useGravity = Vector3.Dot(TPSCharacter.UpDirection, Vector3.up) > 0.8f;
-                //Debug.Log(Vector3.Dot(TPSCharacter.UpDirection, Vector3.up));
             }
         }
         void Update()

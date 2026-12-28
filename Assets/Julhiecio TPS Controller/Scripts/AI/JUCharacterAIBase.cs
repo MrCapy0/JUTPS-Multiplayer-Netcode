@@ -41,10 +41,10 @@ namespace JU.CharacterSystem.AI
 
             /// <summary>
             /// <para>Used only if <see cref="Mode"/> is <see cref="NavigationModes.UseNavmesh"/>.</para>
-            /// The refresh rate of the navigation, used to avoid unecessary updates. 
+            /// The refresh rate of the navigation, used to avoid unnecessary updates. 
             /// </summary>
             [Space, Min(0.01f)]
-            [Tooltip("Used only if " + nameof(Mode) + " is " + nameof(NavigationModes.UseNavmesh) + ". The refresh rate of the navigation, used to avoid unecessary updates.")]
+            [Tooltip("Used only if " + nameof(Mode) + " is " + nameof(NavigationModes.UseNavmesh) + ". The refresh rate of the navigation, used to avoid unnecessary updates.")]
             public float NavigationRefreshRate;
         }
 
@@ -164,7 +164,7 @@ namespace JU.CharacterSystem.AI
         {
             FindComponents();
 
-            Debug.Assert(Character, $"The gameObject {name} hasn't a {typeof(JUCharacterController)} component.");
+            Debug.Assert(Character, $"The gameObject {name} doesn't have a {typeof(JUCharacterController)} component.");
 
             _currentLookDirection = Character.transform.forward;
             Character.UseDefaultControllerInput = false;

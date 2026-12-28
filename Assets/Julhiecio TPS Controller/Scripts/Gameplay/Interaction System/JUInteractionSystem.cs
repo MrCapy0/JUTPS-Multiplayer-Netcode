@@ -92,7 +92,7 @@ namespace JUTPS.InteractionSystem
         [Tooltip("The settings to find interactables.")]
         public FindInteractablesSettings FindInteractables;
 
-        [Tooltip("Invoked on interact with someting.")]
+        [Tooltip("Invoked on interact with something.")]
         [SerializeField] private UnityEvent<JUInteractable> _onInteract;
 
         /// <summary>
@@ -102,7 +102,7 @@ namespace JUTPS.InteractionSystem
         public bool BlockInteractions { get; set; }
 
         /// <summary>
-        /// Invoked on interact with someting.
+        /// Invoked on interact with something.
         /// </summary>
         public event UnityAction<JUInteractable> OnInteract;
 
@@ -174,18 +174,6 @@ namespace JUTPS.InteractionSystem
 #endif
         }
 
-        private void OnEnable()
-        {
-            if (Inputs)
-                Inputs.InteractAction.started += OnPressInteractButton;
-        }
-
-        private void OnDestroy()
-        {
-            if (Inputs)
-                Inputs.InteractAction.started -= OnPressInteractButton;
-        }
-
         private void Start()
         {
             _selfCollider = GetComponent<Collider>();
@@ -200,6 +188,8 @@ namespace JUTPS.InteractionSystem
 
         private void Update()
         {
+            InteractInputCheck();
+
             if (FindInteractables.AutoCheck)
             {
                 _findInteractablesTimer += Time.deltaTime;
@@ -273,12 +263,15 @@ namespace JUTPS.InteractionSystem
             return;
         }
 
-        private void OnPressInteractButton(UnityEngine.InputSystem.InputAction.CallbackContext context)
+        private void InteractInputCheck()
         {
-            if (!UseDefaultInputs)
+            if (!UseDefaultInputs || !Inputs)
                 return;
 
-            Interact(NearestInteractable);
+            if (Inputs.IsInteractTriggered)
+            {
+                Interact(NearestInteractable);
+            }
         }
 
         /// <summary>

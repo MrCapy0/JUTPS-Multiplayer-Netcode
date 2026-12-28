@@ -5,7 +5,10 @@ namespace JU.SaveLoad
     /// <summary>
     /// Save the progress of all <see cref="JUSaveLoadComponent"/> into the save file.
     /// </summary>
-    public static class JUSaveLoadManager
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public static partial class JUSaveLoadManager
     {
         private static List<ISave> _objectsToSave;
 

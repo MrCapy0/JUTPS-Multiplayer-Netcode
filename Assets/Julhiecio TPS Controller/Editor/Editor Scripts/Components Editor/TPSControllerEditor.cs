@@ -71,6 +71,8 @@ namespace JUTPS.CustomEditors
         }
         public override void OnInspectorGUI()
         {
+            using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
             serializedObject.Update();
 
             var toolbarStyle = JUTPSEditor.CustomEditorStyles.Toolbar();
@@ -144,7 +146,6 @@ namespace JUTPS.CustomEditors
                 toolbarStyle);
             CharacterDebugVariables();
 
-            // volta ao normal (importante)
             EditorGUIUtility.SetIconSize(Vector2.zero);
 
             serializedObject.ApplyModifiedProperties();
@@ -170,13 +171,14 @@ namespace JUTPS.CustomEditors
             serializedObject.FindProperty(nameof(JUCharacter.WalkSpeed)).floatValue = EditorGUILayout.Slider(" — Walk Speed", JUCharacter.WalkSpeed, 0, 5);
             serializedObject.FindProperty(nameof(JUCharacter.CrouchSpeed)).floatValue = EditorGUILayout.Slider(" — Crouch Speed", JUCharacter.CrouchSpeed, 0, 5);
             serializedObject.FindProperty(nameof(JUCharacter.RunSpeed)).floatValue = EditorGUILayout.Slider(" — Run Speed", JUCharacter.RunSpeed, 0, 5);
-            serializedObject.FindProperty(nameof(JUCharacter.SprintingSpeedMax)).floatValue = EditorGUILayout.Slider(" — Sprint Max Speed", JUCharacter.SprintingSpeedMax, 0, 5);
+            serializedObject.FindProperty(nameof(JUCharacter.SprintingSpeedMax)).floatValue = EditorGUILayout.Slider(" — Sprint Max Speed", JUCharacter.SprintingSpeedMax, 0, 10);
 
             serializedObject.FindProperty(nameof(JUCharacter.RotationSpeed)).floatValue = EditorGUILayout.Slider("  Rotation Speed", JUCharacter.RotationSpeed, 0, 30);
             serializedObject.FindProperty(nameof(JUCharacter.JumpForce)).floatValue = EditorGUILayout.Slider("  Jump Force", JUCharacter.JumpForce, 1, 10);
             serializedObject.FindProperty(nameof(JUCharacter.AirInfluenceControll)).floatValue = EditorGUILayout.Slider("  In Air Control Force", JUCharacter.AirInfluenceControll, 0, 100);
             serializedObject.FindProperty(nameof(JUCharacter.StoppingSpeed)).floatValue = EditorGUILayout.Slider("  Stopping Speed", JUCharacter.StoppingSpeed, 0.1f, 5);
             serializedObject.FindProperty(nameof(JUCharacter.MaxWalkableAngle)).floatValue = EditorGUILayout.Slider("  Max Walkable Angle", JUCharacter.MaxWalkableAngle, 0, 89);
+            serializedObject.FindProperty(nameof(JUCharacter.ColliderSlipness)).floatValue = EditorGUILayout.Slider("  Collider Slipness", JUCharacter.ColliderSlipness, 0, 1);
 
             serializedObject.FindProperty(nameof(JUCharacter.MovementAffectsWeaponAccuracy)).boolValue = EditorGUILayout.ToggleLeft("  Movement Affects Weapon Accuracy", JUCharacter.MovementAffectsWeaponAccuracy, JUTPSEditor.CustomEditorStyles.MiniLeftButtonStyle());
             if (JUCharacter.MovementAffectsWeaponAccuracy)
@@ -288,6 +290,7 @@ namespace JUTPS.CustomEditors
             serializedObject.FindProperty(nameof(JUCharacter.FootstepHeight)).floatValue = EditorGUILayout.Slider("  Step Raycast Distance", JUCharacter.FootstepHeight, 0.1f, 1f);
             serializedObject.FindProperty(nameof(JUCharacter.ForwardStepOffset)).floatValue = EditorGUILayout.Slider("  Forward Offset", JUCharacter.ForwardStepOffset, 0f, 1f);
             serializedObject.FindProperty(nameof(JUCharacter.StepHeight)).floatValue = EditorGUILayout.Slider("  Step Height", JUCharacter.StepHeight, 0.01f, JUCharacter.FootstepHeight);
+            serializedObject.FindProperty(nameof(JUCharacter.MaxStepAngle)).floatValue = EditorGUILayout.Slider("  Max Step Angle", JUCharacter.MaxStepAngle, 0, 89);
             GUILayout.Space(10);
             serializedObject.FindProperty(nameof(JUCharacter.EnableUngroundedStepUp)).boolValue = EditorGUILayout.Toggle("  Enable Ungrounded Step Up", JUCharacter.EnableUngroundedStepUp);
             serializedObject.FindProperty(nameof(JUCharacter.UngroundedStepUpSpeed)).floatValue = EditorGUILayout.FloatField("  UngroundedStepUp Speed", JUCharacter.UngroundedStepUpSpeed);
@@ -326,18 +329,20 @@ namespace JUTPS.CustomEditors
             //ADD ITENS
             if (_prefabListToAdd.Count > 0)
             {
+                GameObject itemToRemove = null;
                 foreach (GameObject ItemToAdd in _prefabListToAdd)
                 {
                     GUILayout.BeginHorizontal();
                     GUILayout.Label(" + | " + ItemToAdd.name, JUTPSEditor.CustomEditorStyles.NormalStateStyle(), GUILayout.Width(200));
                     if (GUILayout.Button("X", JUTPSEditor.CustomEditorStyles.DangerButtonStyle(), GUILayout.Width(20)))
                     {
-                        _prefabListToAdd.Remove(ItemToAdd);
-                        Debug.Log("deleted");
+                        itemToRemove = ItemToAdd;
                     }
                     GUILayout.EndHorizontal();
                 }
-                if (GUILayout.Button("Add Itens", EditorStyles.miniButtonMid))
+                if (itemToRemove != null) _prefabListToAdd.Remove(itemToRemove);
+
+                if (GUILayout.Button("Add Items", EditorStyles.miniButtonMid))
                 {
                     //Null error
                     if (JUCharacter.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand) == null)
@@ -513,9 +518,7 @@ namespace JUTPS.CustomEditors
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField("IK Settings", EditorStyles.boldLabel);
                 EditorGUILayout.Toggle("  Inverse Kinematics", JUCharacter.InverseKinematics);
-                //serializedObject.FindProperty(nameof(JUCharacter.RightElbowAdjust)).boolValue = EditorGUILayout.Toggle("  Right Elbow Adjust", JUCharacter.RightElbowAdjust);
                 serializedObject.FindProperty(nameof(JUCharacter.RightElbowAdjustWeight)).floatValue = EditorGUILayout.FloatField("  Right Elbow Adjust Weight", JUCharacter.RightElbowAdjustWeight);
-                //serializedObject.FindProperty(nameof(JUCharacter.LeftElbowAdjust)).boolValue = EditorGUILayout.Toggle("  Left Elbow Adjust", JUCharacter.LeftElbowAdjust);
                 serializedObject.FindProperty(nameof(JUCharacter.LeftElbowAdjustWeight)).floatValue = EditorGUILayout.FloatField("  Left Elbow Adjust Weight", JUCharacter.LeftElbowAdjustWeight);
                 serializedObject.FindProperty(nameof(JUCharacter.LookAtBodyWeight)).floatValue = EditorGUILayout.FloatField("  Look At Body Weight", JUCharacter.LookAtBodyWeight);
                 serializedObject.FindProperty(nameof(JUCharacter.HeadIKBodyWeight)).floatValue = EditorGUILayout.FloatField("  Head IK Body Weight", JUCharacter.HeadIKBodyWeight);

@@ -67,7 +67,11 @@ namespace JUTPS.CoverSystem
         {
             IsLeftSide = true;
             StartFireModeDuration = TPSCharacter.FireModeMaxTime;
+#if UNITY_2022_2_OR_NEWER
+            camThirdPerson = FindAnyObjectByType<TPSCameraController>();
+#else
             camThirdPerson = FindObjectOfType<TPSCameraController>();
+#endif
         }
         private void OnEnable()
         {
@@ -298,7 +302,6 @@ namespace JUTPS.CoverSystem
 
             if (TPSCharacter.FiringMode && IsCovering)
             {
-                //TPSCharacter.SetMoveInput(0,0);
                 if (TPSCharacter.FiringMode && TPSCharacter.IsCrouched) TPSCharacter._GetUp();
             }
 

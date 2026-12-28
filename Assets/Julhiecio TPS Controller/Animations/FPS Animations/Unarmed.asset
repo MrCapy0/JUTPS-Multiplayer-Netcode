@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1cb7969e98f6e540beca4234d85318d, type: 3}
+  m_Name: Unarmed
+  m_EditorClassIdentifier: 
+  Idle: {fileID: 11400000, guid: b78f165d1d6ae0e488e357af2e71ae23, type: 2}
+  Run: {fileID: 11400000, guid: 44a8926852a41f04bb9816ad836579c8, type: 2}
+  Equip: {fileID: 0}
+  Attacks:
+  - {fileID: 11400000, guid: 91a598bbcd1ba024f8354b55823b131e, type: 2}
+  - {fileID: 11400000, guid: 214f02217d5c94c4aa7c19139c92b656, type: 2}
+  - {fileID: 11400000, guid: 2bf62e919cbcffc4bb3d2e5ad5938e2c, type: 2}
+  DualWieldSet: {fileID: 0}

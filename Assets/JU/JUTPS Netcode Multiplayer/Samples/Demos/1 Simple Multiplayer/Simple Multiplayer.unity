@@ -93,7 +93,7 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 112000000, guid: 9dfafe849bad2c145b60add8e480da16,
+  m_LightingDataAsset: {fileID: 112000000, guid: 12a552be341c4c947ab42b97e4d6ffdf,
     type: 2}
   m_LightingSettings: {fileID: 4890085278179872738, guid: 3f9085bf00b8e96428459e2cc1c0330e,
     type: 2}
@@ -3847,11 +3847,27 @@ MonoBehaviour:
   MeleeWeaponInUseInLeftHand: {fileID: 0}
   CurrentRightHandItemID: -1
   CurrentLeftHandItemID: -1
+  EnableInventoryCapacityLimit: 1
+  InventoryColumns: 6
+  InventoryRows: 8
+  UseLeftHandItemsFilter: 1
   EnableOutlineEffect: 0
   OnPickUpItem:
     m_PersistentCalls:
       m_Calls: []
+  OnPickUpBlockedInventoryFull:
+    m_PersistentCalls:
+      m_Calls: []
   OnSwitchItem:
+    m_PersistentCalls:
+      m_Calls: []
+  OnEquipItem:
+    m_PersistentCalls:
+      m_Calls: []
+  OnUnequipItem:
+    m_PersistentCalls:
+      m_Calls: []
+  OnDropItem:
     m_PersistentCalls:
       m_Calls: []
 --- !u!4 &993674997 stripped
@@ -6504,11 +6520,11 @@ Transform:
   m_GameObject: {fileID: 1603973450}
   serializedVersion: 2
   m_LocalRotation: {x: 0.08635398, y: 0.4635255, z: -0.045449704, w: 0.88069373}
-  m_LocalPosition: {x: 0, y: 2.289978, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -400, y: -248.00002, z: 0}
+  m_LocalScale: {x: 0.89786756, y: 0.89786756, z: 0.89786756}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 4480731624646742166}
   m_LocalEulerAnglesHint: {x: 11.2, y: 55.517, z: 0}
 --- !u!65 &1633167285
 BoxCollider:
@@ -8506,10 +8522,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c48b03f37202d14693f14c750ec2eee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: JUTPS.Multiplayer.Netcode::AutoStartClient
-  StartHostButton: {fileID: 1031825749968804114}
-  StartClientButton: {fileID: 7026307121098214298}
-  ToDisable:
-  - {fileID: 1603973450}
+  _startHostButton: {fileID: 1031825749968804114}
+  _startClientButton: {fileID: 7026307121098214298}
+  _disableOnConnect:
+  - {fileID: 8723245118021755787}
 --- !u!1 &226557241840976778
 GameObject:
   m_ObjectHideFlags: 0
@@ -8523,7 +8539,7 @@ GameObject:
   - component: {fileID: 6776338433015381001}
   - component: {fileID: 7026307121098214298}
   m_Layer: 5
-  m_Name: Button (Legacy) (1)
+  m_Name: Client Button
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9617,6 +9633,7 @@ RectTransform:
   m_Children:
   - {fileID: 3533177903809985552}
   - {fileID: 1608241322719679442}
+  - {fileID: 1603973454}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -10412,7 +10429,7 @@ GameObject:
   - component: {fileID: 4736305561365918964}
   - component: {fileID: 1031825749968804114}
   m_Layer: 5
-  m_Name: Button (Legacy)
+  m_Name: Host Button
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10460,6 +10477,5 @@ SceneRoots:
   - {fileID: 1601836722}
   - {fileID: 821845839}
   - {fileID: 4480731624646742166}
-  - {fileID: 1603973454}
   - {fileID: 1428101009}
   - {fileID: 25376762}

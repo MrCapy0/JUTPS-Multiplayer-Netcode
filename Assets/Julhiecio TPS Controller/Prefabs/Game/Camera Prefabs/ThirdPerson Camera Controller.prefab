@@ -113,6 +113,7 @@ MonoBehaviour:
   ShakeEndIntensity: 0.5
   ShakeSpeed: 2
   AwaysShaking: 0
+  UseStartLocalRotation: 0
   IsShaking: 0
 --- !u!114 &722979238238750668
 MonoBehaviour:
@@ -238,8 +239,8 @@ MonoBehaviour:
   AutoRotateTime: 5
   AutoRotationSpeed: 4
   EnableVehicleAutoRotation: 1
-  VehicleAutoRotateTime: 3
-  VehicleAutoRotationSpeed: 8
+  VehicleAutoRotateTime: 4
+  VehicleAutoRotationSpeed: 1
   AimingSwaySettings:
     EnableWeaponSway: 1
     GeneralIntensity: 1
@@ -268,11 +269,11 @@ MonoBehaviour:
     StateName: Fire Mode Camera State
     Distance: 2
     MovementSpeed: 50
-    CameraFieldOfView: 60
+    CameraFieldOfView: 50
     UpTargetOffset: 0
     RightTargetOffset: 0
     ForwardTargetOffset: 0
-    RightCameraOffset: 0.8
+    RightCameraOffset: 0.5
     UpCameraOffset: 0.5
     ForwardCameraOffset: 0
     RotationSensibility: 1
@@ -304,14 +305,14 @@ MonoBehaviour:
     SettingsIDName: Scope Mode Camera State
   DrivingVehicleCameraState:
     StateName: Driving Vehicle Camera State
-    Distance: 8
+    Distance: 5
     MovementSpeed: 25
-    CameraFieldOfView: 40
-    UpTargetOffset: 0.4
+    CameraFieldOfView: 65
+    UpTargetOffset: 1
     RightTargetOffset: 0
     ForwardTargetOffset: 0
     RightCameraOffset: 0
-    UpCameraOffset: 1.5
+    UpCameraOffset: 1
     ForwardCameraOffset: 0
     RotationSensibility: 1
     VerticalRotationSensibility: 0.7

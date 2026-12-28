@@ -211,81 +211,81 @@ namespace JUTPS.JUInputSystem
             /// <summary>
             /// The action that contains the keys/buttons to equipe next inventory item.
             /// </summary>
-            [Header("Equipe Next Item")]
+            [Header("Equip Next Item")]
             public InputAction EquipeNextItemAction;
 
             /// <summary>
             /// The action that contains the keys/buttons to equipe previous inventory item.
             /// </summary>
-            [Header("Equipe Previous Item")]
+            [Header("Equip Previous Item")]
             public InputAction EquipePreviousItemAction;
 
             /// <summary>
             /// The action that contains the keys/buttons to equipe the previous or next inventory item using a scroll.
             /// </summary>
-            [Header("Equipe Previous or Next Item Using Scroll")]
+            [Header("Equip Previous or Next Item Using Scroll")]
             public InputAction EquipItemScrollAction;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 1 of the character inventory if have.
             /// </summary>
             [Header("Slot Switching")]
-            [Header("Equipe Slot 1")]
+            [Header("Equip Slot 1")]
             public InputAction EquipSlot1Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 2 of the character inventory if have.
             /// </summary>
             [Space]
-            [Header("Equipe Slot 2")]
+            [Header("Equip Slot 2")]
             public InputAction EquipSlot2Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 3 of the character inventory if have.
             /// </summary>
-            [Header("Equipe Slot 3")]
+            [Header("Equip Slot 3")]
             public InputAction EquipSlot3Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 4 of the character inventory if have.
             /// </summary>
-            [Header("Equipe Slot 4")]
+            [Header("Equip Slot 4")]
             public InputAction EquipSlot4Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 5 of the character inventory if have.
             /// </summary>
-            [Header("Equipe Slot 5")]
+            [Header("Equip Slot 5")]
             public InputAction EquipSlot5Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 6 of the character inventory if have.
             /// </summary>
-            [Header("Equipe Slot 6")]
+            [Header("Equip Slot 6")]
             public InputAction EquipSlot6Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 7 of the character inventory if have.
             /// </summary>
-            [Header("Equipe Slot 7")]
+            [Header("Equip Slot 7")]
             public InputAction EquipSlot7Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 8 of the character inventory if have.
             /// </summary>
-            [Header("Equipe Slot 8")]
+            [Header("Equip Slot 8")]
             public InputAction EquipSlot8Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 9 of the character inventory if have.
             /// </summary>
-            [Header("Equipe Slot 9")]
+            [Header("Equip Slot 9")]
             public InputAction EquipSlot9Action;
 
             /// <summary>
             /// The action used to equip the item that is on the slot 10 of the character inventory if have.
             /// </summary>
-            [Header("Equipe Slot 10")]
+            [Header("Equip Slot 10")]
             public InputAction EquipSlot10Action;
 
             /// <summary>
@@ -340,6 +340,13 @@ namespace JUTPS.JUInputSystem
             }
         }
 
+        [System.Serializable]
+        public class ExtraAction
+        {
+            public string Name;
+            public InputAction Action;
+        }
+
         /// <summary>
         /// The action that contains the keys/buttons to pick-up items or interact with objects.
         /// </summary>
@@ -362,14 +369,17 @@ namespace JUTPS.JUInputSystem
         /// </summary>
         public ItemSwitchingActions ItemSwitching;
 
+        [Header("Extra Actions")]
+        public ExtraAction[] ExtraActions = new ExtraAction[0];
+
         /// <summary>
         /// The result direction to move action.
         /// </summary>
-        public Vector2 MoveAxis
+        public virtual Vector2 MoveAxis
         {
             get
             {
-                if (JUGameManager.IsMobileControls) return Movement.MobileMoveAction.ReadValue<Vector2>().normalized;
+                if (JUPlatform.IsMobileControls) return Movement.MobileMoveAction.ReadValue<Vector2>().normalized;
                 return Movement.MoveAction.ReadValue<Vector2>().normalized;
             }
         }
@@ -377,11 +387,11 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// The axis with turn view direction, like mouse delta or joystick direction.
         /// </summary>
-        public Vector2 LookAxis
+        public virtual Vector2 LookAxis
         {
             get
             {
-                if (JUGameManager.IsMobileControls)
+                if (JUPlatform.IsMobileControls)
                     return Movement.MobileLookAction.ReadValue<Vector2>();
                 return Movement.LookAction.ReadValue<Vector2>();
             }
@@ -390,7 +400,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         ///  Return true if the jump action was pressend by first time.
         /// </summary>
-        public bool IsJumpTriggered
+        public virtual bool IsJumpTriggered
         {
             get => Movement.JumpAction.WasPressedThisFrame();
         }
@@ -398,7 +408,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if is pressing the run action.
         /// </summary>
-        public bool IsRunPressed
+        public virtual bool IsRunPressed
         {
             get => Movement.RunAction.inProgress;
         }
@@ -406,7 +416,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the run action was pressend by first time.
         /// </summary>
-        public bool IsRunTriggered
+        public virtual bool IsRunTriggered
         {
             get => Movement.RunAction.WasPressedThisFrame();
         }
@@ -414,7 +424,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the run was dropped.
         /// </summary>
-        public bool IsRunPerformed
+        public virtual bool IsRunPerformed
         {
             get => Movement.RunAction.phase == InputActionPhase.Performed;
         }
@@ -422,11 +432,11 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if is pressing shot action.
         /// </summary>
-        public bool IsShotPressed
+        public virtual bool IsShotPressed
         {
             get
             {
-                if (JUGameManager.IsMobileControls)
+                if (JUPlatform.IsMobileControls)
                 {
                     if (Movement.MobileShotWhenAiming && Movement.MobileLookAction.inProgress)
                         return true;
@@ -441,11 +451,11 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the shot action was pressend by first time.
         /// </summary>
-        public bool IsShotTriggered
+        public virtual bool IsShotTriggered
         {
             get
             {
-                if (JUGameManager.IsMobileControls)
+                if (JUPlatform.IsMobileControls)
                 {
                     if (Movement.MobileShotWhenAiming && Movement.MobileLookAction.WasPressedThisFrame())
                         return true;
@@ -460,11 +470,11 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if is pressing melee weapon attack action.
         /// </summary>
-        public bool IsMeleeWeaponAttackPressed
+        public virtual bool IsMeleeWeaponAttackPressed
         {
             get
             {
-                if (JUGameManager.IsMobileControls)
+                if (JUPlatform.IsMobileControls)
                 {
                     if (Movement.MobileShotWhenAiming && Movement.MobileLookAction.inProgress)
                         return true;
@@ -479,11 +489,11 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the melee weapon attack action was pressed by first time.
         /// </summary>
-        public bool IsMeleeWeaponAttackTriggered
+        public virtual bool IsMeleeWeaponAttackTriggered
         {
             get
             {
-                if (JUGameManager.IsMobileControls)
+                if (JUPlatform.IsMobileControls)
                 {
                     if (Movement.MobileShotWhenAiming && Movement.MobileLookAction.inProgress)
                         return true;
@@ -498,11 +508,11 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if is pressing the punch action.
         /// </summary>
-        public bool IsPunchPressed
+        public virtual bool IsPunchPressed
         {
             get
             {
-                if (JUGameManager.IsMobileControls)
+                if (JUPlatform.IsMobileControls)
                 {
                     if (Movement.MobileShotWhenAiming && Movement.MobileLookAction.inProgress)
                         return true;
@@ -517,11 +527,11 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the punch action was pressend by first time.
         /// </summary>
-        public bool IsPunchTriggered
+        public virtual bool IsPunchTriggered
         {
             get
             {
-                if (JUGameManager.IsMobileControls)
+                if (JUPlatform.IsMobileControls)
                 {
                     if (Movement.MobileShotWhenAiming && Movement.MobileLookAction.WasPressedThisFrame())
                         return true;
@@ -536,7 +546,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the aim action was pressend by first time.
         /// </summary>
-        public bool IsAimTriggered
+        public virtual bool IsAimTriggered
         {
             get => Movement.AimAction.WasPressedThisFrame();
         }
@@ -544,7 +554,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if is pressing the aim action.
         /// </summary>
-        public bool IsAimPressed
+        public virtual bool IsAimPressed
         {
             get => Movement.AimAction.IsPressed();
         }
@@ -552,7 +562,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the <see cref="InteractAction"/> was pressend by first time.
         /// </summary>
-        public bool IsInteractTriggered
+        public virtual bool IsInteractTriggered
         {
             get => InteractAction.WasPressedThisFrame();
         }
@@ -560,7 +570,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if is pressing <see cref="InteractAction"/>.
         /// </summary>
-        public bool IsInteractPressed
+        public virtual bool IsInteractPressed
         {
             get => InteractAction.inProgress;
         }
@@ -568,7 +578,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the <see cref="ReloadAction"/> was pressend by first time.
         /// </summary>
-        public bool IsReloadTriggered
+        public virtual bool IsReloadTriggered
         {
             get => Movement.ReloadAction.WasPressedThisFrame();
         }
@@ -576,7 +586,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the <see cref="CrouchAction"/> was pressend by first time.
         /// </summary>
-        public bool IsCrouchTriggered
+        public virtual bool IsCrouchTriggered
         {
             get => Movement.CrouchAction.triggered;
         }
@@ -584,7 +594,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the <see cref="ProneAction"/> was pressend by first time.
         /// </summary>
-        public bool IsProneTriggered
+        public virtual bool IsProneTriggered
         {
             get => Movement.ProneAction.triggered;
         }
@@ -592,7 +602,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the <see cref="RollAction"/> was pressend by first time.
         /// </summary>
-        public bool IsRollTriggered
+        public virtual bool IsRollTriggered
         {
             get => Movement.RollAction.WasPressedThisFrame();
         }
@@ -600,7 +610,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if the <see cref="OpenInventoryAction"/> was pressend by first time.
         /// </summary>
-        public bool IsOpenInventoryTriggered
+        public virtual bool IsOpenInventoryTriggered
         {
             get => OpenInventoryAction.WasPressedThisFrame();
         }
@@ -608,7 +618,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the next item.
         /// </summary>
-        public bool IsEquipeNextItemTriggered
+        public virtual bool IsEquipeNextItemTriggered
         {
             get
             {
@@ -622,7 +632,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the previous item.
         /// </summary>
-        public bool IsEquipePreviousItemTriggered
+        public virtual bool IsEquipePreviousItemTriggered
         {
             get
             {
@@ -636,7 +646,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 1 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot1Triggered
+        public virtual bool IsEquipSlot1Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot1Action.WasPerformedThisFrame();
         }
@@ -644,7 +654,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 2 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot2Triggered
+        public virtual bool IsEquipSlot2Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot2Action.WasPerformedThisFrame();
         }
@@ -652,7 +662,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 3 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot3Triggered
+        public virtual bool IsEquipSlot3Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot3Action.WasPerformedThisFrame();
         }
@@ -660,7 +670,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 4 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot4Triggered
+        public virtual bool IsEquipSlot4Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot4Action.WasPerformedThisFrame();
         }
@@ -668,7 +678,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 5 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot5Triggered
+        public virtual bool IsEquipSlot5Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot5Action.WasPerformedThisFrame();
         }
@@ -676,15 +686,15 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 6 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot6Triggered
+        public virtual bool IsEquipSlot6Triggered
         {
-            get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot7Action.WasPerformedThisFrame();
+            get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot6Action.WasPerformedThisFrame();
         }
 
         /// <summary>
         /// Return true if was pressed the action to change to the slot 6 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot7Triggered
+        public virtual bool IsEquipSlot7Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot7Action.WasPerformedThisFrame();
         }
@@ -692,7 +702,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 8 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot8Triggered
+        public virtual bool IsEquipSlot8Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot8Action.WasPerformedThisFrame();
         }
@@ -700,7 +710,7 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 9 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot9Triggered
+        public virtual bool IsEquipSlot9Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot9Action.WasPerformedThisFrame();
         }
@@ -708,12 +718,40 @@ namespace JUTPS.JUInputSystem
         /// <summary>
         /// Return true if was pressed the action to change to the slot 10 (character inventory slot).
         /// </summary>
-        public bool IsEquipSlot10Triggered
+        public virtual bool IsEquipSlot10Triggered
         {
             get => ItemSwitching.SlotInputsEnabled && ItemSwitching.EquipSlot10Action.WasPerformedThisFrame();
         }
 
-        private void Reset()
+        public virtual bool IsExtraActionPressed(string actionName)
+        {
+            ExtraAction extraAction = FindExtraAction(actionName);
+            return extraAction != null && extraAction.Action.IsPressed();
+        }
+
+        public virtual bool IsExtraActionTriggered(string actionName)
+        {
+            ExtraAction extraAction = FindExtraAction(actionName);
+            return extraAction != null && extraAction.Action.WasPressedThisFrame();
+        }
+
+        public virtual bool IsExtraActionReleased(string actionName)
+        {
+            ExtraAction extraAction = FindExtraAction(actionName);
+            return extraAction != null && extraAction.Action.WasReleasedThisFrame();
+        }
+
+        private ExtraAction FindExtraAction(string actionName)
+        {
+            foreach (ExtraAction extraAction in ExtraActions)
+            {
+                if (extraAction.Name == actionName) return extraAction;
+            }
+
+            return null;
+        }
+
+        protected virtual void Reset()
         {
             Movement.Reset();
             ItemSwitching.Reset();
@@ -727,14 +765,14 @@ namespace JUTPS.JUInputSystem
             OpenInventoryAction.AddBinding("<Keyboard>/tab");
         }
 
-        private void OnEnable()
+        protected virtual void OnEnable()
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.playModeStateChanged += OnExitPlayMode;
 #endif
         }
 
-        private void OnDisable()
+        protected virtual void OnDisable()
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.playModeStateChanged -= OnExitPlayMode;
@@ -745,7 +783,7 @@ namespace JUTPS.JUInputSystem
         /// Set player inputs as enabled or disabled.
         /// </summary>
         /// <param name="active"></param>
-        public void SetActiveInputs(bool active)
+        public virtual void SetActiveInputs(bool active)
         {
             switch (active)
             {
@@ -781,6 +819,11 @@ namespace JUTPS.JUInputSystem
                     ItemSwitching.EquipSlot8Action.Enable();
                     ItemSwitching.EquipSlot9Action.Enable();
                     ItemSwitching.EquipSlot10Action.Enable();
+
+                    foreach (ExtraAction extraAction in ExtraActions)
+                    {
+                        extraAction.Action.Enable();
+                    }
                     break;
                 case false:
                     Movement.MobileMoveAction.Disable();
@@ -814,6 +857,11 @@ namespace JUTPS.JUInputSystem
                     ItemSwitching.EquipSlot8Action.Disable();
                     ItemSwitching.EquipSlot9Action.Disable();
                     ItemSwitching.EquipSlot10Action.Disable();
+
+                    foreach (ExtraAction extraAction in ExtraActions)
+                    {
+                        extraAction.Action.Disable();
+                    }
                     break;
             }
         }

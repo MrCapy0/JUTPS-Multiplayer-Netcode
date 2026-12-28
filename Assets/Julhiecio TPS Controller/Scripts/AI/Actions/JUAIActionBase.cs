@@ -8,6 +8,7 @@ namespace JU.CharacterSystem.AI
     /// <summary>
     /// The base to control AI characters.
     /// </summary>
+    [System.Serializable]
     public class JU_AIActionBase
     {
         /// <summary>
@@ -42,8 +43,10 @@ namespace JU.CharacterSystem.AI
         private float _updateNavmeshTimer;
         private float _updateDestinationOnNavmeshTimer;
         private Vector3 _currentDirectionToWaypoint;
+        private int _lastPathUpdateFrame;
 
         private const float CHARACTER_JUMP_WAYPOINT_NAVMESH_PATH = 1f;
+        private const float CHARACTER_REACH_NAVMESH_CORNER_DISTANCE = 0.15f;
 
         /// <summary>
         /// The AI Controller.
@@ -140,11 +143,26 @@ namespace JU.CharacterSystem.AI
                 return;
             }
 
+            bool wasInactive = Time.frameCount - _lastPathUpdateFrame > 1;
+            _lastPathUpdateFrame = Time.frameCount;
+
+            if (wasInactive)
+            {
+                forceUpdate = true;
+            }
+
             // the destination is the AI position, ignore the recalculation.
-            if ((Ai.transform.position - destination).magnitude < 1f)
+            bool isDestinationClose = (Ai.transform.position - destination).magnitude < 1f;
+            if (isDestinationClose && IsReachableInStraightLine(destination))
             {
                 DestinationOnNavmesh = JU_Ai.ClosestToNavMesh(destination);
                 RawDestination = destination;
+
+                if (forceUpdate)
+                {
+                    ClearNavmeshPath();
+                }
+
                 return;
             }
 
@@ -159,6 +177,7 @@ namespace JU.CharacterSystem.AI
 
                     if (forceUpdate)
                     {
+                        RawDestination = destination;
                         UpdateDestinationOnNavmesh(destination);
                         UpdatePathToDestination();
 
@@ -179,12 +198,35 @@ namespace JU.CharacterSystem.AI
 
                     // Update AI current waypoint of navmesh path.
                     UpdateCurrentWaypoint(aiPosision, ref currentWaypoint, _navmeshPathData.corners, CHARACTER_JUMP_WAYPOINT_NAVMESH_PATH);
+
+                    if (currentWaypoint > CurrentNavmeshWaypoint && !CanSkipNavmeshCorner(aiPosision))
+                    {
+                        currentWaypoint = CurrentNavmeshWaypoint;
+                    }
+
                     CurrentNavmeshWaypoint = currentWaypoint;
 
                     break;
                 default:
                     throw new UnityException("Invalid navigation mode.");
             }
+        }
+
+        /// <summary>
+        /// Return true if there is no navmesh boundary, like a wall, between the AI and the destination.
+        /// </summary>
+        /// <param name="destination">The destination.</param>
+        protected bool IsReachableInStraightLine(Vector3 destination)
+        {
+            if (NavigationSettings.Mode == JUCharacterAIBase.NavigationModes.Simple)
+            {
+                return true;
+            }
+
+            Vector3 startOnNavmesh = JU_Ai.ClosestToNavMesh(Ai.transform.position);
+            Vector3 destinationOnNavmesh = JU_Ai.ClosestToNavMesh(destination);
+
+            return !NavMesh.Raycast(startOnNavmesh, destinationOnNavmesh, out NavMeshHit hit, NavMesh.AllAreas);
         }
 
         /// <summary>
@@ -348,11 +390,34 @@ namespace JU.CharacterSystem.AI
         private void UpdatePathToDestination()
         {
             Vector3 aiPositionOnNavmesh = JU_Ai.ClosestToNavMesh(Ai.transform.position);
-            JU_Ai.CalculatePath(aiPositionOnNavmesh, DestinationOnNavmesh, _navmeshPathData);
+            bool hasPath = JU_Ai.CalculatePath(aiPositionOnNavmesh, DestinationOnNavmesh, _navmeshPathData);
+
+            if (!hasPath)
+            {
+                ClearNavmeshPath();
+                return;
+            }
 
             // waypoint 0 is the Ai start position.
             // waypoint 1 is the first waypoint that the AI must to move to.
             CurrentNavmeshWaypoint = 1;
+        }
+
+        // Only skip the corner when it was reached or the next one is in a straight line.
+        private bool CanSkipNavmeshCorner(Vector3 aiPosition)
+        {
+            Vector3[] corners = _navmeshPathData.corners;
+            Vector3 offsetToCorner = Vector3.ProjectOnPlane(corners[CurrentNavmeshWaypoint] - aiPosition, Vector3.up);
+
+            if (offsetToCorner.magnitude < CHARACTER_REACH_NAVMESH_CORNER_DISTANCE) return true;
+
+            return IsReachableInStraightLine(corners[CurrentNavmeshWaypoint + 1]);
+        }
+
+        private void ClearNavmeshPath()
+        {
+            _navmeshPathData.ClearCorners();
+            CurrentNavmeshWaypoint = 0;
         }
 
         /// <summary>
@@ -396,7 +461,8 @@ namespace JU.CharacterSystem.AI
             }
 
             Vector3 currentWaypoint = path[currentWaypointIndex];
-            bool jumpWaypoint = Vector3.Distance(center, currentWaypoint) < jumpDistance;
+            Vector3 horizontalOffsetToWaypoint = Vector3.ProjectOnPlane(currentWaypoint - center, Vector3.up);
+            bool jumpWaypoint = horizontalOffsetToWaypoint.magnitude < jumpDistance;
 
             if (jumpWaypoint && !isReversePath)
             {

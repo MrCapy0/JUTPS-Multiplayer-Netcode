@@ -1,3 +1,8 @@
+#if UNITY_6000_5_OR_NEWER && (UNITY_EDITOR || DEBUG)
+#define JU_ESCAPE_DEBUG_CHECKS
+#elif !UNITY_6000_5_OR_NEWER && (UNITY_EDITOR || DEVELOPMENT_BUILD)
+#define JU_ESCAPE_DEBUG_CHECKS
+#endif
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -13,10 +18,16 @@ namespace JU.CharacterSystem.AI.EscapeSystem
     /// danger areas for NPCs or any other area that the AI must avoid.
     /// </summary>
     [Serializable]
-    public class Escape : JU_AIActionBase
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class Escape : JU_AIActionBase
     {
         // Used to find wich areas must be avoided by AIs.
-        private class AI_EscapeUpdateManager : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+        private partial class AI_EscapeUpdateManager : MonoBehaviour
         {
             private static AI_EscapeUpdateManager _instance;
 
@@ -339,14 +350,14 @@ namespace JU.CharacterSystem.AI.EscapeSystem
             SyncWithGlobalAreas();
             AI_EscapeUpdateManager.CreateInstanceIfNull();
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD 
+#if JU_ESCAPE_DEBUG_CHECKS
 
             // Validate allowed areas.
             for (int i = 0; i < _allowedAreas.Length; i++)
             {
                 if (!_allowedAreas[i].AreaTag)
                 {
-                    Debug.Assert(_allowedAreas[i].AreaTag, $"{ai.name} AI {typeof(Escape).Name} action have invalid areas to escape. Assign the area tag on the Allowed Aras field.");
+                    Debug.Assert(_allowedAreas[i].AreaTag, $"{ai.name} AI {typeof(Escape).Name} action have invalid areas to escape. Assign the area tag on the Allowed Areas field.");
                 }
             }
 #endif
@@ -791,7 +802,7 @@ namespace JU.CharacterSystem.AI.EscapeSystem
 
             if (_rawAreasToEscape.ContainsKey(areaId))
             {
-                Debug.LogError($"A bounds with ID {areaId} was alread added");
+                Debug.LogError($"A bounds with ID {areaId} was already added");
                 return;
             }
 
@@ -1036,21 +1047,21 @@ namespace JU.CharacterSystem.AI.EscapeSystem
 
         private static void ThrowErrorIfAreaIdIsNull(Guid id)
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if JU_ESCAPE_DEBUG_CHECKS
             Debug.Assert(id != default, "The area ID can't be empty.");
 #endif
         }
 
         private static void ThrowErrorIfTagIsNull(JUTag tag)
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if JU_ESCAPE_DEBUG_CHECKS
             Debug.Assert(tag, "The area tag can't be null.");
 #endif
         }
 
         private static void ThrowErrorIfAreaIsEmpty(Bounds area)
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if JU_ESCAPE_DEBUG_CHECKS
             Debug.Assert(area.size != Vector3.zero, "The area can't be empty.");
 #endif
         }

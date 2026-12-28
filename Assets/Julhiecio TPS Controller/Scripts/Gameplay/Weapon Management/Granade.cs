@@ -7,14 +7,30 @@ using JUTPSEditor.JUHeader;
 namespace JUTPS.WeaponSystem
 {
 
-    [AddComponentMenu("JU TPS/Weapon System/Granade")]
+    [AddComponentMenu("JU TPS/Weapon System/Grenade")]
     public class Granade : ThrowableItem
     {
-        [JUHeader("Granade Settings")]
+
+        [JUHeader("Grenade Settings")]
         public GameObject ExplosionPrefab;
         public float TimeToExplode;
         public float TimeToDestroyExplosionPrefab = 5;
         private float currentTimeToExplode;
+
+        public GameObject Thrower { get; private set; }
+
+        public override GameObject ThrowThis(float forceToThrow, float ThrowUpForce, Vector3 positionToThrow, Vector3 directionToThrow, float angularForce = 0)
+        {
+            GameObject thrower = Owner;
+            GameObject throwedGranade = base.ThrowThis(forceToThrow, ThrowUpForce, positionToThrow, directionToThrow, angularForce);
+
+            if (throwedGranade && throwedGranade.TryGetComponent(out Granade granade))
+            {
+                granade.Thrower = thrower;
+            }
+
+            return throwedGranade;
+        }
 
         public override void Update()
         {
@@ -26,12 +42,21 @@ namespace JUTPS.WeaponSystem
                 currentTimeToExplode += Time.deltaTime;
                 if (currentTimeToExplode >= TimeToExplode)
                 {
-                    //Spawn a explosion Prefab
-                    GameObject explosion = Instantiate(ExplosionPrefab, transform.position, Quaternion.identity);
+                    if (ExplosionPrefab != null)
+                    {
+                        //Spawn a explosion Prefab
+                        GameObject explosion = Instantiate(ExplosionPrefab, transform.position, Quaternion.identity);
 
-                    //Destroy explosion prefab at seconds
-                    Destroy(explosion, TimeToDestroyExplosionPrefab);
+                        JUTPS.PhysicsScripts.Explosion explosionComponent = explosion.GetComponentInChildren<JUTPS.PhysicsScripts.Explosion>();
 
+                        if (explosionComponent)
+                        {
+                            explosionComponent.Owner = Thrower;
+                        }
+
+                        //Destroy explosion prefab at seconds
+                        Destroy(explosion, TimeToDestroyExplosionPrefab);
+                    }
                     //Destroy granade imediately
                     Destroy(gameObject);
                 }

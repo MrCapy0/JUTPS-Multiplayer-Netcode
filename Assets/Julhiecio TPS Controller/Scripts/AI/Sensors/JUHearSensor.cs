@@ -8,7 +8,10 @@ namespace JU.CharacterSystem.AI.HearSystem
     /// Listen the environment to find targets.
     /// </summary>
     [System.Serializable]
-    public class HearSensor
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class HearSensor
     {
         // Stores and update all AI hear sensors.
         private class JU_AIHearManager : MonoBehaviour

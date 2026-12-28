@@ -9,6 +9,12 @@ namespace JUTPS.UI
         {
             Invoke("Disable", SecondsToDisable);
         }
+        public void Restart()
+        {
+            gameObject.SetActive(true);
+            CancelInvoke("Disable");
+            Invoke("Disable", SecondsToDisable);
+        }
         private void Disable()
         {
             gameObject.SetActive(false);

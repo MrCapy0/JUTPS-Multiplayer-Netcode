@@ -1492,6 +1492,9 @@ MonoBehaviour:
   - {x: -0.07113158, y: 0.010348505, z: 0.638439, w: 0.7663086}
   - {x: -0.46949252, y: -0.41937992, z: -0.5708178, w: 0.52712834}
   - {x: -0.07306647, y: 0.06705522, z: -0.7331321, w: 0.6728166}
+  LimitLocalRotations: 1
+  MinAngles: {x: -75, y: -20, z: -20}
+  MaxAngles: {x: 75, y: 20, z: 20}
 --- !u!1 &1073173772435772949
 GameObject:
   m_ObjectHideFlags: 0
@@ -3766,6 +3769,7 @@ GameObject:
   - component: {fileID: 1073173773427798361}
   - component: {fileID: 852322175296621843}
   - component: {fileID: -8499768571378389597}
+  - component: {fileID: 909746468256012847}
   m_Layer: 9
   m_Name: Zombie AI
   m_TagString: Zombie
@@ -3825,7 +3829,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1073173773427798362}
   serializedVersion: 4
-  m_Mass: 85
+  m_Mass: 20
   m_Drag: 0
   m_AngularDrag: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -3843,7 +3847,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 112
-  m_CollisionDetection: 3
+  m_CollisionDetection: 0
 --- !u!136 &1073173773427798345
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3851,7 +3855,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1073173773427798362}
-  m_Material: {fileID: 13400000, guid: 8515b977387357e43b659a821f9e5c63, type: 2}
+  m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -3863,7 +3867,7 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.5
+  m_Radius: 0.3
   m_Height: 1.7
   m_Direction: 1
   m_Center: {x: 0, y: 0.85, z: 0}
@@ -3977,23 +3981,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   AllowBareHands: 1
   LocomotionMode: 0
-  SetRigidbodyVelocity: 1
+  SetRigidbodyVelocity: 0
   FireModeMaxTime: 1
-  Speed: 5
+  Speed: 1
   WalkSpeed: 0.5
   CrouchSpeed: 0.4
-  RunSpeed: 1.7
-  SprintingSpeedMax: 1.9
+  RunSpeed: 3
+  SprintingSpeedMax: 2
   SprintingAcceleration: 2
   SprintingDeceleration: 0.6
-  RotationSpeed: 5
+  RotationSpeed: 4
   JumpForce: 3
   StoppingSpeed: 0.8
   AirInfluenceControll: 0.5
   MaxWalkableAngle: 45
   CurvedMovement: 1
   LerpRotation: 1
-  BodyInclination: 1
+  BodyInclination: 0
   BodyInclinationMultiplier: 1
   MovementAffectsWeaponAccuracy: 0
   OnMovePrecision: 4
@@ -4006,11 +4010,11 @@ MonoBehaviour:
   GroundAngle: 0
   GroundNormal: {x: 0, y: 0, z: 0}
   GroundPoint: {x: 0, y: 0, z: 0}
-  RootMotion: 1
+  RootMotion: 0
   RootMotionSpeed: 1
   RootMotionRotation: 0
   RootMotionDeltaPosition: {x: 0, y: 0, z: 0}
-  EnableRootMotionTurns: 1
+  EnableRootMotionTurns: 0
   AngleToRootMotionTurns: 90
   EnableStartAndStopAnimations: 0
   StartMovingAnimationStateName: Idle To Sprint
@@ -4092,6 +4096,7 @@ MonoBehaviour:
     _LeftArmLayerIndex: 3
     _BothArmsLayerIndex: 4
     _SwitchWeaponLayerIndex: 5
+    _ThrowSystemLayer: 11
     Moving: Moving
     Running: Running
     Speed: Speed
@@ -4243,7 +4248,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa2549d042f8b6d41bb6289069865f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _spamHitTime: 0.01
+  _spamHitTime: 0
   _protection: 0
   _health: 100
   _maxHealth: 100
@@ -4380,10 +4385,13 @@ MonoBehaviour:
   TimeToGetUp: 3
   BlendSpeed: 2
   RagdollDrag: 0.5
+  UseRagdollInterpolation: 0
+  FallOrientationAxis: 0
   RagdollWhenPressKeyG: 0
   ViewHumanBodyBones: 0
   ViewBodyPhysics: 0
   ViewBodyDirection: 0
+  ViewFallOrientationAxis: 0
   FilterByBoneLayer: 1
 --- !u!114 &1073173773427798357
 MonoBehaviour:
@@ -4481,7 +4489,7 @@ MonoBehaviour:
   MoveEnabled: 1
   NavigationSettings:
     Mode: 1
-    NavigationRefreshRate: 0.1
+    NavigationRefreshRate: 0.3
   OverrideTarget: {fileID: 0}
   Head: {fileID: 1073173772101782474}
   PatrolPath: {fileID: 0}
@@ -4496,7 +4504,7 @@ MonoBehaviour:
     MaxDetections: 10
     TargetsLayer:
       serializedVersion: 2
-      m_Bits: 768
+      m_Bits: 512
     ObstaclesLayer:
       serializedVersion: 2
       m_Bits: 67585
@@ -4541,14 +4549,14 @@ MonoBehaviour:
     StopDistance: 2
     ChangeDestinationTime: 10
   MoveToLastTargetPosition:
-    StopDistance: 2
+    StopDistance: 1
     StartRunDistance: 2
     UseFirePose: 0
   SearchLastTarget:
     Range: 10
     ChangeDestinationInterval: 5
-    StartRunDistance: 20
-    StopDistance: 2
+    StartRunDistance: 2
+    StopDistance: 1
     UseFirePose: 0
     LookAtMode: 1
     ChangeLookDirectionInterval: 2
@@ -4584,7 +4592,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d311934dabb2c448973edad869c5a83, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _onlyOnDeath: 1
+  _onlyOnDeath: 0
 --- !u!114 &-8499768571378389597
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4597,31 +4605,57 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 430ef3100161f574d8cbd8495a15b07a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  referenceCamera: {fileID: 0}
-  checkInterval: 0.5
-  sortEventsByDistance: 1
-  events:
-  - eventName: Disable All
-    distanceThreshold: 30
-    applyWhenBeyond: 1
-    autoCollectFromChildren: 1
-    modes: 13
-    setRigidbodiesKinematic: 1
-    disableColliders: 1
-    physicsAutoCollect: 1
-    explicitRigidbodies: []
-    explicitColliders: []
-    manualAnimatorStep: 1
-    targetAnimatorFPS: 1
-    fallbackAnimatorUpdateMode: 0
-    animatorAutoCollect: 1
-    explicitAnimators: []
-    disableRenderers: 1
-    rendererAutoCollect: 1
-    explicitRenderers: []
-    disableScripts: 1
-    scriptsAutoCollect: 1
-    explicitScriptsToDisable: []
+  ReferenceCamera: {fileID: 0}
+  CheckInterval: 0.1
+  MaxAnimatorUpdatesPerFrame: 1
+  Events:
+  - EventName: Animator Update
+    DistanceThreshold: 30
+    ApplyWhenBeyond: 1
+    UseKinematicRigidbodies: 0
+    DisableColliders: 0
+    UseManualAnimatorStep: 1
+    TargetAnimatorFPS: 20
+    FallbackAnimatorUpdateMode: 0
+    DisableRenderers: 0
+    DisableScripts: 1
+    ScriptsToDisable: []
+  - EventName: Disable Rendering And Physics
+    DistanceThreshold: 50
+    ApplyWhenBeyond: 1
+    UseKinematicRigidbodies: 1
+    DisableColliders: 1
+    UseManualAnimatorStep: 0
+    TargetAnimatorFPS: 1
+    FallbackAnimatorUpdateMode: 0
+    DisableRenderers: 1
+    DisableScripts: 1
+    ScriptsToDisable:
+    - {fileID: 1073173773427798347}
+    - {fileID: 1073173773427798356}
+--- !u!114 &909746468256012847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1073173773427798362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e13ffce805287eb42b6220a07f6990d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  EnableSoftMuscles: 1
+  MuscleStiffness: 60
+  DistanceStiffnessMultiplier: 300
+  MuscleDamping: 0.123
+  UseUnlimitedJoints: 1
+  UseRagdollPhysicsMaterial: 1
+  RagdollBounciness: 0.565
+  RagdollSlipperiness: 0.643
+  BlockRagdollGravity: 0
+  DrawRestPose: 0
+  DrawMuscleTension: 0
 --- !u!1 &1073173773445971824
 GameObject:
   m_ObjectHideFlags: 0

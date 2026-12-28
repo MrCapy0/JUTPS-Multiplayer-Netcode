@@ -1,7 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-//using JU_INPUT_SYSTEM;
 
 namespace JUTPS.CameraSystems
 {
@@ -90,7 +89,10 @@ namespace JUTPS.CameraSystems
 			this.VerticalIntensity = verticalIntensity;
 		}
 	}
-	public class JUCameraController : MonoBehaviour
+#if UNITY_6000_5_OR_NEWER
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+	public partial class JUCameraController : MonoBehaviour
 	{
 		[HideInInspector] public bool Aiming;
 		[HideInInspector] public bool IsTransitioningToCustomState;
@@ -104,7 +106,6 @@ namespace JUTPS.CameraSystems
 
 		public bool LockCursor = true;
 		public bool HideCursor = true;
-		//[Header("Custom Camera States")]
 		public CameraState[] CustomCameraStates = new CameraState[] { new CameraState("Example State", distance: 2, cameraFielOfView: 80) };
 
 		//Current Camera State
@@ -167,18 +168,30 @@ namespace JUTPS.CameraSystems
 			//Get camera
 			mCamera = gameObject.GetComponentInChildren<Camera>();
 
-			//Find player
-
-			if (TargetToFollow == null)
-			{
-				GameObject player = GameObject.FindGameObjectWithTag("Player");
-				TargetToFollow = player.transform;
-			}
-			//Set Start Rotation
-			if (TargetToFollow != null) { SetCameraRotation(0, TargetToFollow.eulerAngles.y, false); }
+			SetupTarget();
 
 			LockMouse(LockCursor, HideCursor);
 			Time.fixedDeltaTime = 0.015f;
+		}
+
+		// Called on Start and again while there is no target, so the player can be spawned later.
+		protected virtual void SetupTarget()
+		{
+			//Find player
+			if (TargetToFollow == null)
+			{
+				GameObject player = JUGameManager.PlayerObject;
+				if (player != null) { TargetToFollow = player.transform; }
+			}
+			//Set Start Rotation
+			if (TargetToFollow != null) { SetCameraRotation(0, TargetToFollow.eulerAngles.y, false); }
+		}
+
+		protected bool HasTargetToFollow()
+		{
+			if (TargetToFollow == null) { SetupTarget(); }
+
+			return TargetToFollow != null;
 		}
 
 
@@ -204,9 +217,10 @@ namespace JUTPS.CameraSystems
 		/// <param name="lerp">If true, it will make a smooth transition, if not, a linear transition</param>
 		public void SetCameraStateTransition(CameraState current, CameraState target, float speed = 8, bool lerp = true)
 		{
-			speed = Mathf.Clamp01(speed * Time.deltaTime);
 			if (speed != -1)
 			{
+				speed = Mathf.Clamp01(speed * Time.deltaTime);
+
 				switch (lerp)
 				{
 					case true:
@@ -272,7 +286,6 @@ namespace JUTPS.CameraSystems
 				current.MaxRotation = target.MaxRotation;
 				current.MinRotation = target.MinRotation;
 			}
-			//Debug.Log("target:" + target.StateName);
 			if (current.Distance == target.Distance && current.MovementSpeed == target.MovementSpeed && current.SettingsIDName != target.SettingsIDName)
 			{
 				OnCameraStateChange();
@@ -417,7 +430,6 @@ namespace JUTPS.CameraSystems
 			{
 				OnCameraRotate();
 			}
-			//Debug.Log("Camera Rotation are defined");
 
 		}
 

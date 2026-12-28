@@ -2,6 +2,7 @@
 using System.Linq;
 using UnityEngine;
 using JUTPS.FX;
+using JUTPS.GameSettings;
 using JUTPS.ArmorSystem;
 using JUTPSEditor.JUHeader;
 using System.Collections.Generic;
@@ -20,7 +21,9 @@ namespace JUTPS
 
         private Vector3 _lastPosition;
         private Vector3 _startLocalPosition;
+        private Quaternion _startLocalRotation;
         private Collider _oldHit;
+        private bool _hasStarted;
 
         /// <summary>
         /// If true, show an UI indicator with the damage force on the other hitted collider.
@@ -58,6 +61,7 @@ namespace JUTPS
 
         [JUHeader("FX Settings")]
         public string[] TagsToDamage = { "Untagged", "Skin", "Player", "Enemy" };
+        public AudioClip[] SwingSounds;
         public SurfaceAudiosWithFX[] HitParticlesList;
         public AudioSource HitSoundsAudioSource;
 
@@ -82,6 +86,7 @@ namespace JUTPS
             LockStartPosition = true;
 
             TagsToDamage = new string[] { "Untagged", "Skin", "Player", "Enemy" };
+            SwingSounds = new AudioClip[0];
             HitParticlesList = new SurfaceAudiosWithFX[0];
             HitSoundsAudioSource = null;
         }
@@ -89,24 +94,22 @@ namespace JUTPS
         private void Awake()
         {
             _startLocalPosition = transform.localPosition;
+            _startLocalRotation = transform.localRotation;
             Rigidbody = GetComponent<Rigidbody>();
 
             if (transform.root)
                 _characterOwner = transform.root.GetComponentInChildren<JUCharacterController>();
 
             if (IgnoreRootColliders)
-                SetupCollidersToIgnore();
+                AddRootCollidersToIgnoreList();
 
             if (_characterOwner && _characterOwner.CharacterHealth != null)
-            {
-                _characterOwner.CharacterHealth.OnDeath += () =>
-                {
-                    gameObject.SetActive(false);
-                };
-            }
+                _characterOwner.CharacterHealth.OnDeath += DisableOnOwnerDeath;
         }
         private void Start()
         {
+            _hasStarted = true;
+
             if (DisableOnStart)
                 gameObject.SetActive(false);
         }
@@ -114,6 +117,8 @@ namespace JUTPS
         private void OnEnable()
         {
             _lastPosition = transform.position;
+            ApplyIgnoreCollisions();
+            PlaySwingSound();
         }
 
         private void OnDisable()
@@ -121,14 +126,28 @@ namespace JUTPS
             _oldHit = null;
         }
 
+        private void OnDestroy()
+        {
+            if (_characterOwner && _characterOwner.CharacterHealth != null)
+                _characterOwner.CharacterHealth.OnDeath -= DisableOnOwnerDeath;
+        }
+
         private void Update()
         {
+            if (_characterOwner && (_characterOwner.IsDead || _characterOwner.IsRagdolled))
+            {
+                DisableOnOwnerDeath();
+                return;
+            }
+
             if (LockStartPosition)
             {
                 transform.localPosition = _startLocalPosition;
+                transform.localRotation = _startLocalRotation;
                 if (Rigidbody)
                 {
                     Rigidbody.linearVelocity = Vector3.zero;
+                    Rigidbody.angularVelocity = Vector3.zero;
                     Rigidbody.isKinematic = false;
                 }
             }
@@ -165,10 +184,19 @@ namespace JUTPS
             if (!CanHit)
                 return;
 
+            if (other.isTrigger)
+                return;
+
+            if (AllCollidersToIgnore.Contains(other))
+                return;
+
+            if (_characterOwner && other.transform.IsChildOf(_characterOwner.transform))
+                return;
+
             if (!TagsToDamage.Contains(other.tag))
                 return;
 
-            if (other.gameObject.layer == 9) // Characters layer
+            if (other.gameObject.layer == JULayerSettings.Character)
             {
                 if (other.gameObject.GetComponentInChildren<DamageableBodyPart>() != null)
                     return;
@@ -215,24 +243,12 @@ namespace JUTPS
                 _oldHit = null;
         }
 
-        private void SetupCollidersToIgnore()
+        private void AddRootCollidersToIgnoreList()
         {
             Collider thisCollider = GetComponent<Collider>();
 
-            // Setup default colliders to ignore collision.
-            if (!IgnoreRootColliders && thisCollider)
-            {
-                for (int i = 0; i < AllCollidersToIgnore.Length; i++)
-                    if (AllCollidersToIgnore[i])
-                        Physics.IgnoreCollision(AllCollidersToIgnore[i], thisCollider, true);
-
-                return;
-            }
-            else if (!IgnoreRootColliders)
-                return;
-
             // Get all root colliders.
-            var rootCollidersList = transform.root.GetComponentsInChildren<Collider>().ToList();
+            var rootCollidersList = transform.root.GetComponentsInChildren<Collider>(true).ToList();
             if (thisCollider)
                 rootCollidersList.Remove(thisCollider);
 
@@ -241,26 +257,41 @@ namespace JUTPS
             int oldLength = AllCollidersToIgnore.Length;
             int rootLength = rootColliders.Length;
 
-            if (oldLength > 0)
-            {
-                // Add all root colliders colliders to ignore list.
-                Array.Resize(ref AllCollidersToIgnore, oldLength + rootLength - 1);
-                for (int i = 0; i < rootLength; i++)
-                    AllCollidersToIgnore[Mathf.Max(oldLength - 1, 0) + i] = rootColliders[i];
-            }
-            else
-                AllCollidersToIgnore = rootColliders;
+            Array.Resize(ref AllCollidersToIgnore, oldLength + rootLength);
+            for (int i = 0; i < rootLength; i++)
+                AllCollidersToIgnore[oldLength + i] = rootColliders[i];
 
             // Remove all duplicated items.
             AllCollidersToIgnore = new HashSet<Collider>(AllCollidersToIgnore).ToArray();
+        }
 
-            // Setup default colliders to ignore collision.
-            if (thisCollider)
-            {
-                foreach (Collider collider in AllCollidersToIgnore)
-                    if (collider && collider != thisCollider)
-                        Physics.IgnoreCollision(collider, thisCollider, true);
-            }
+        // Unity loses the ignore state when one of the colliders is disabled.
+        private void ApplyIgnoreCollisions()
+        {
+            Collider thisCollider = GetComponent<Collider>();
+            if (!thisCollider)
+                return;
+
+            foreach (Collider collider in AllCollidersToIgnore)
+                if (collider && collider != thisCollider && collider.enabled && collider.gameObject.activeInHierarchy)
+                    Physics.IgnoreCollision(collider, thisCollider, true);
+        }
+
+        // With DisableOnStart the first enable does not count as a swing.
+        private void PlaySwingSound()
+        {
+            if (DisableOnStart == true && _hasStarted == false)
+                return;
+
+            if (HitSoundsAudioSource == null || SwingSounds.Length == 0)
+                return;
+
+            HitSoundsAudioSource.PlayOneShot(SwingSounds[UnityEngine.Random.Range(0, SwingSounds.Length)]);
+        }
+
+        private void DisableOnOwnerDeath()
+        {
+            gameObject.SetActive(false);
         }
 
         private void DisableCollidedState()

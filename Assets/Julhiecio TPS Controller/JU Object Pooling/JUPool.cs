@@ -8,7 +8,10 @@ namespace JUTPS.PoolSystem
     /// <summary>
     /// Static object pool system used to instantiate, cache, and recycle GameObjects.
     /// </summary>
-    public class JUPool
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class JUPool
     {
         /// <summary>
         /// Represents the result of a pool retrieval operation.
@@ -38,6 +41,7 @@ namespace JUTPS.PoolSystem
         {
             private GameObject _defaultInstance;
             private Stack<GameObject> _pool;
+            private Dictionary<GameObject, int> _spawnCounts;
 
             /// <summary>
             /// The current number of inactive objects cached and available in this pool.
@@ -66,6 +70,7 @@ namespace JUTPS.PoolSystem
             public void Setup(GameObject defaultInstance)
             {
                 _pool = new Stack<GameObject>();
+                _spawnCounts = new Dictionary<GameObject, int>();
                 _defaultInstance = defaultInstance;
             }
 
@@ -89,7 +94,7 @@ namespace JUTPS.PoolSystem
 
                     if (obj != null)
                     {
-                        obj.SetActive(true);
+                        _spawnCounts[obj]++;
                         spawnedObject = obj;
                         return ResultModes.Reused;
                     }
@@ -100,6 +105,7 @@ namespace JUTPS.PoolSystem
 
                 _objectPerPool ??= new();
                 _objectPerPool[newObj] = this;
+                _spawnCounts[newObj] = 0;
 
                 spawnedObject = newObj;
                 return ResultModes.New;
@@ -119,6 +125,9 @@ namespace JUTPS.PoolSystem
                 }
 
                 poolObject.SetActive(false);
+
+                // Objects left inside a parent would be destroyed or duplicated together with it.
+                poolObject.transform.SetParent(null, true);
                 _pool.Push(poolObject);
             }
 
@@ -127,14 +136,17 @@ namespace JUTPS.PoolSystem
             /// </summary>
             public void Release(GameObject poolObject, float time)
             {
-                StartCoroutine(WaitAndRelease(poolObject, time));
+                if (!_spawnCounts.TryGetValue(poolObject, out int spawnCount))
+                    return;
+
+                StartCoroutine(WaitAndRelease(poolObject, time, spawnCount));
             }
 
-            private IEnumerator WaitAndRelease(GameObject poolObject, float time)
+            private IEnumerator WaitAndRelease(GameObject poolObject, float time, int spawnCount)
             {
                 yield return new WaitForSeconds(time);
 
-                if (poolObject != null)
+                if (poolObject != null && _spawnCounts.TryGetValue(poolObject, out int currentSpawnCount) && currentSpawnCount == spawnCount)
                 {
                     Release(poolObject);
                 }
@@ -152,6 +164,17 @@ namespace JUTPS.PoolSystem
 
         private static void OnSceneUnloaded(Scene current)
         {
+            if (_managers != null)
+            {
+                foreach (JUPoolManager manager in _managers.Values)
+                {
+                    if (manager)
+                    {
+                        GameObject.Destroy(manager.gameObject);
+                    }
+                }
+            }
+
             _objectPerPool?.Clear();
             _managers?.Clear();
         }
@@ -198,7 +221,14 @@ namespace JUTPS.PoolSystem
         public static ResultModes Get(GameObject prefab, out GameObject spawnedObject)
         {
             CreatePoolIfNeeded(prefab);
-            return GetPoolManager(prefab).Get(out spawnedObject);
+            ResultModes mode = GetPoolManager(prefab).Get(out spawnedObject);
+
+            if (mode == ResultModes.Reused)
+            {
+                spawnedObject.SetActive(true);
+            }
+
+            return mode;
         }
 
         /// <summary>
@@ -217,11 +247,17 @@ namespace JUTPS.PoolSystem
                 return ResultModes.Failed;
             }
 
-            ResultModes mode = Get(prefab, out spawnedObject);
+            CreatePoolIfNeeded(prefab);
+            ResultModes mode = GetPoolManager(prefab).Get(out spawnedObject);
 
             if (spawnedObject)
             {
                 spawnedObject.transform.SetPositionAndRotation(position, rotation);
+            }
+
+            if (mode == ResultModes.Reused)
+            {
+                spawnedObject.SetActive(true);
             }
 
             return mode;

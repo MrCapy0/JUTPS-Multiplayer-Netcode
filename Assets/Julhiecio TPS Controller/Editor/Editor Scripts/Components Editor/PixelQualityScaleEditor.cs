@@ -14,6 +14,8 @@ namespace JUTPS.CustomEditors
     {
         public override void OnInspectorGUI()
         {
+            using JUTPSEditor.JUInspectorScope inspectorScope = new JUTPSEditor.JUInspectorScope();
+
             serializedObject.Update();
             PixelQualityScale p = (PixelQualityScale)target;
 

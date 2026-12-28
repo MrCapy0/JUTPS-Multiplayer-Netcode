@@ -11,7 +11,7 @@ namespace JUTPS
 {
     [AddComponentMenu("JU TPS/Third Person System/Character Controllers/JU Character Controller")]
     [RequireComponent(typeof(Rigidbody), typeof(Animator), typeof(CapsuleCollider))]
-    public partial class JUCharacterController : JUCharacterBrain
+    public partial class JUCharacterController : JUCharacterBrain, IControllable
     {
         public JUPlayerCharacterInputAsset Inputs;
         public int ItemToEquipOnStart;
@@ -47,7 +47,13 @@ namespace JUTPS
         public float LookAtBodyWeight = 0.5f;
         public float HeadIKBodyWeight = 1;
 
-        public UnityAction OnStartRagdollCollision;
+        public bool BlockFiringMode { get; set; }
+
+        public bool EnableControls
+        {
+            get => UseDefaultControllerInput;
+            set => UseDefaultControllerInput = value;
+        }
 
         public JUCharacterController() : base()
         {
@@ -60,7 +66,7 @@ namespace JUTPS
             {
                 yield return new WaitForEndOfFrame();
 
-                if (!AllowBareHands)
+                if (!AllowBareHands && Inventory != null)
                 {
                     if (ItemToEquipOnStart <= -1 || !Inventory.HoldableItensRightHand[ItemToEquipOnStart].Unlocked)
                     {
@@ -83,12 +89,25 @@ namespace JUTPS
 
         void FixedUpdate()
         {
-            if (IsDead == true || DisableAllMove == true || JUPauseGame.IsPaused) { return; }
+            if (JUPauseGame.IsPaused) return;
+
+            if (IsDead || DisableAllMove)
+            {
+                ResetStepCorrection();
+                return;
+            }
+
             Movement();
+            ColliderSlipnessController();
             SlopeSlide();
             StepCorrectionMovement();
         }
+        private void LateUpdate()
+        {
+            if (IsDead == true || DisableAllMove == true || JUPauseGame.IsPaused) { return; }
 
+            RefreshItemAimRotationPivotPosition();
+        }
         void Update()
         {
             if (JUPauseGame.IsPaused) return;
@@ -113,9 +132,8 @@ namespace JUTPS
 
                 Rotate(HorizontalX, VerticalY);
 
-                RefreshItemAimRotationPivot();
                 WieldingIKWeightController();
-
+                RefreshItemAimRotationPivot();
                 WeaponOrientator();
             }
             else
@@ -126,8 +144,16 @@ namespace JUTPS
             Events.UpdateRuntimeEventsCallbacks(this);
         }
 
-
         #region INPUTS
+        public virtual void DisableControlsAndResetInputs()
+        {
+            EnableControls = false;
+            IsAiming = false;
+            FiringMode = false;
+
+            _Move(0, 0, false);
+        }
+
         public virtual void ControllerInputs()
         {
             if (!UseDefaultControllerInput)
@@ -135,7 +161,7 @@ namespace JUTPS
 
             if (!Inputs)
             {
-                Debug.LogError($"The player character {name} hasn't a {nameof(JUPlayerCharacterInputAsset)} assigned.");
+                Debug.LogError($"The player character {name} doesn't have a {nameof(JUPlayerCharacterInputAsset)} assigned.");
                 return;
             }
 
@@ -182,10 +208,16 @@ namespace JUTPS
                 isProneTriggered = false;
             }
 
-            //Block firemod if cursor isnot visible
-            if (Cursor.visible == true && JUGameManager.IsMobileControls == false && BlockFireModeOnCursorVisible)
+            //Block a necessary Inputs if cursor is not visible
+            if (Cursor.visible == true && Cursor.lockState != CursorLockMode.Locked && JUGameManager.IsMobileControls == false && BlockFireModeOnCursorVisible)
             {
-                return;
+                shotInput = false;
+                shotInputDown = false;
+                aimInput = false;
+                aimInputDown = false;
+                punchInputDown = false;
+                meleeAttackInput = false;
+                IsItemInputBlocked = true;
             }
 
             ControllerInputs(
@@ -278,6 +310,7 @@ namespace JUTPS
             {
                 shotInput = false;
                 shotInputDown = false;
+                IsItemInputBlocked = true;
             }
 
             if (EnableMeleeWeaponsAttacks == false)
@@ -341,7 +374,7 @@ namespace JUTPS
             //Running
             if (isRunPressed && IsMoving)
             {
-                if (WalkOnRunButton)
+                if (AutoRun && WalkOnRunButton)
                 {
                     IsRunning = false;
                 }
@@ -369,12 +402,6 @@ namespace JUTPS
                 }
             }
 
-            //Start sprinting impulse
-            //if (JUInput.GetButtonDown(JUInput.Buttons.RunButton) && AutoRun && SprintOnRunButton && FiringMode == false)
-            //{
-            //CurrentSprintSpeedIntensity = 6;
-            //Debug.Log("Start Sprinting");
-            //}
             //Force stop sprinting
             if (isRunPerformed && SprintOnRunButton == true)
             {
@@ -386,9 +413,6 @@ namespace JUTPS
 
             //Disable Aiming if isnt in Fire Mode
             if (!FiringMode) IsAiming = false;
-
-            //Block firemod if cursor isnot visible
-            if (Cursor.visible == true && JUGameManager.IsMobileControls == false && BlockFireModeOnCursorVisible) { return; }
 
             //All Items Using. Tags: Weapon, Melee, Gun, Shot, Reload, Aim
             if (Inventory != null)
@@ -421,7 +445,23 @@ namespace JUTPS
             }
 
             // >>> Force Block Firing Mode
-            if (HoldableItemInUseRightHand) { if (HoldableItemInUseRightHand.BlockFireMode) { FiringMode = false; FiringModeIK = false; } }
+            if (IsBlockingFireMode(HoldableItemInUseRightHand)) { FiringMode = false; FiringModeIK = false; }
+
+
+            // Block Firing Mode if cursor is not visible
+            if (Cursor.visible == true && Cursor.lockState != CursorLockMode.Locked && JUGameManager.IsMobileControls == false && BlockFireModeOnCursorVisible)
+            {
+                FiringMode = false;
+                FiringModeIK = false;
+            }
+
+            if (BlockFiringMode)
+            {
+                FiringMode = false;
+                FiringModeIK = false;
+            }
+
+
         }
         #endregion
 
@@ -441,7 +481,6 @@ namespace JUTPS
             // >>> Firing Mode Legs Animation Weight
             bool LegMotionEnabledCondition = (FiringMode == true && IsRolling == false && IsDriving == false && DisableAllMove == false);
             LegsLayerWeight = Mathf.Lerp(LegsLayerWeight, (LegMotionEnabledCondition) ? 1 : 0, 5 * Time.deltaTime);
-            //Debug.Log("Can use leg layer: " + LegMotionEnabledCondition);
 
             //Reloading Condition
             bool isReloading = (IsReloading || anim.GetCurrentAnimatorStateInfo(AnimatorParameters._BothArmsLayerIndex).IsName("Reload Right Hand Weapon")
@@ -483,8 +522,6 @@ namespace JUTPS
             // >>> Both Arms Layer Weight
             if ((LeftHandWielding || RightHandWielding))
             {
-                // Debug.Log("LW: " + LeftHandWielding + " | RW: " + RightHandWielding);
-
                 //Right Hand (!= | ==)
                 if (HoldableItemInUseRightHand != null && HoldableItemInUseLeftHand == null)
                 {
@@ -538,7 +575,6 @@ namespace JUTPS
         {
             //Get World Space blend tree values from horizontal and vertical inputs
             Vector3 CorrectBlendTreeValues = WordSpaceToBlendTreeSpace(GetLookPosition(), DirectionTransform);
-            //CorrectBlendTreeValues.x = (Vector3.Dot(transform.up, Vector3.up) > -0.3f ? 1 : -1) * CorrectBlendTreeValues.x;
             float VY = 0;
             float HX = 0;
 
@@ -582,7 +618,7 @@ namespace JUTPS
             if (AnimatorParameters.Prone != "") anim.SetBool(AnimatorParameters.Prone, IsProne);
 
             //Roll
-            //Note: the roll action is a trigger, call "_Roll();" when you want the character roll
+            //The roll action is a trigger, call "_Roll();" when you want the character roll
             //Moving Body Rotation Animation
             if (AnimatorParameters.MovingTurn != "")
             {
@@ -666,7 +702,7 @@ namespace JUTPS
             }
 
             // >>> Rolling Movement
-            if (IsRolling && RootMotion == false)
+            if (IsRolling && (RootMotion == false || FiringMode))
             {
                 if (IsGrounded == false) IsRolling = false;
                 if (CurvedMovement) { MoveForward(1.5f); } else { MoveDirectional(1.5f); }
@@ -708,11 +744,9 @@ namespace JUTPS
             switch (LocomotionMode)
             {
                 case MovementMode.AwaysInFireMode:
-                    /*if (VerticalY < 0.2f || (Mathf.Abs(HorizontalX) - VerticalY / 5) >= 0.9f)
-                    {
-                    }*/
+                    if (!FiringMode) FiringModeIK = true;
+
                     FiringMode = true;
-                    //FiringModeIK = true;
                     CurrentTimeToDisableFireMode = 0;
 
                     if (IsReloading) FiringModeIK = false;
@@ -761,17 +795,17 @@ namespace JUTPS
             if (IsItemEquiped)
             {
                 //Weapon Orientation with camera
-                if (MyPivotCamera != null)
+                if (ViewCamera != null)
                 {
                     if (RightHandWeapon != null)
                     {
-                        Vector3 orientation = (LookAtPosition != Vector3.zero) ? GetCurrentWeaponLookDirection() : MyPivotCamera.mCamera.transform.forward;
-                        RightHandWeapon.SetWeaponOrientation(MyPivotCamera.mCamera.transform.position, orientation);
+                        Vector3 orientation = (LookAtPosition != Vector3.zero) ? GetCurrentWeaponLookDirection() : ViewCamera.transform.forward;
+                        RightHandWeapon.SetWeaponOrientation(ViewCamera.transform.position, orientation);
                     }
                     if (LeftHandWeapon != null)
                     {
-                        Vector3 orientation = (LookAtPosition != Vector3.zero) ? GetCurrentWeaponLookDirection() : MyPivotCamera.mCamera.transform.forward;
-                        LeftHandWeapon.SetWeaponOrientation(MyPivotCamera.mCamera.transform.position, orientation);
+                        Vector3 orientation = (LookAtPosition != Vector3.zero) ? GetCurrentWeaponLookDirection() : ViewCamera.transform.forward;
+                        LeftHandWeapon.SetWeaponOrientation(ViewCamera.transform.position, orientation);
                     }
                 }
                 else
@@ -798,14 +832,10 @@ namespace JUTPS
                 IsItemEquiped = true;
             }
 
-            if (HoldableItemInUseRightHand != null)
+            if (IsBlockingFireMode(HoldableItemInUseRightHand) || IsBlockingFireMode(HoldableItemInUseLeftHand))
             {
-                if (HoldableItemInUseRightHand.BlockFireMode) { FiringMode = false; FiringModeIK = false; }
-            }
-
-            if (HoldableItemInUseLeftHand != null)
-            {
-                if (HoldableItemInUseLeftHand.BlockFireMode) { FiringMode = false; FiringModeIK = false; }
+                FiringMode = false;
+                FiringModeIK = false;
             }
         }
         private void WieldingIKWeightController()
@@ -974,9 +1004,35 @@ namespace JUTPS
                 }
             }
         }
+        Quaternion storedAimPivotRotation = Quaternion.identity;
         private void RefreshItemAimRotationPivot()
         {
-            //Pivot Weapons Rotation
+            //>> Pivot Weapons Rotation
+            Vector3 CamEuler = GetLookDirectionEulerAngles();
+
+            //Refresh item wielding rotation center rotation
+            if (FiringMode)
+            {
+                storedAimPivotRotation = Quaternion.Lerp(storedAimPivotRotation, Quaternion.Euler(CamEuler), 16 * Time.deltaTime);
+            }
+            else
+            {
+                storedAimPivotRotation = Quaternion.Lerp(storedAimPivotRotation, transform.rotation, 16 * Time.deltaTime);
+            }
+
+            PivotItemRotation.transform.rotation = storedAimPivotRotation;
+            if (IsAiming)
+            {
+                PivotItemRotation.transform.rotation = Quaternion.Euler(CamEuler);
+                for (int i = 0; i < WeaponHoldingPositions.WeaponPositionTransform.Count; i++)
+                {
+                    WeaponHoldingPositions.WeaponPositionTransform[i].localPosition = WeaponHoldingPositions._storedLocalPositions[i];
+                }
+            }
+        }
+        private void RefreshItemAimRotationPivotPosition()
+        {
+            //>> Pivot Weapon Position
 
             //Prone IK Adjust
             Vector3 HumanoidSpinePronePosition = HumanoidSpine.position + transform.forward * 0.2f - transform.up * 0.2f;
@@ -984,31 +1040,8 @@ namespace JUTPS
 
             // Items/Weapons Aim Rotation Center Rotation
             PivotItemRotation.transform.position = TargetHumanoidSpinePosition;
-            Vector3 CamEuler = GetLookDirectionEulerAngles();
-
-
-            //Refresh item wielding rotation center rotation
-            if (FiringMode)
-            {
-                PivotItemRotation.transform.rotation = Quaternion.Lerp(PivotItemRotation.transform.rotation, Quaternion.Euler(CamEuler), 10 * RotationSpeed * Time.deltaTime);
-            }
-            else
-            {
-                PivotItemRotation.transform.rotation = Quaternion.Lerp(PivotItemRotation.transform.rotation, transform.rotation, 8 * RotationSpeed * Time.deltaTime);
-            }
-
-            if (IsAiming)
-            {
-                //PivotItemRotation.transform.parent = null;
-                PivotItemRotation.transform.rotation = Quaternion.Euler(CamEuler);
-            }
-            else
-            {
-                //PivotItemRotation.transform.parent = transform;
-            }
-
-            //PivotItemRotation.transform.localEulerAngles = new Vector3(PivotItemRotation.transform.localEulerAngles.x, PivotItemRotation.transform.localEulerAngles.y, transform.localEulerAngles.z);
         }
+
         #endregion
 
 
@@ -1099,7 +1132,6 @@ namespace JUTPS
                 // 1 = a physical object is moving in character oposite direction
                 float CollisionPressure = Vector3.Dot(contactDirection, otherRbMoveDirection);
 
-                //Debug.Log(gameObject.name + " ◄ " + rbOtherPhysicObject.name + " ] Collision Pressure = " + CollisionPressure.ToString());
                 if (CollisionPressure > -0.1) return;
                 float physicalDamage = PhysicalDamageMultiplier * (rbOtherPhysicObject.linearVelocity.magnitude / 20 * rbOtherPhysicObject.mass);
 
@@ -1115,19 +1147,13 @@ namespace JUTPS
                         DamageOwner = rbOtherPhysicObject.gameObject
                     };
                     TakeDamage(damageInfo);
-
-                    //Hit damage on screen
-                    //FX.HitMarkerEffect.HitCheck("Skin", "Player", other.contacts[0].point, physicalDamage);
                 }
                 // Do ragdoll
                 if (Ragdoller)
                 {
-                    if (physicalDamage > RagdollStartAtDamage)
-                    {
-                        Ragdoller.State = AdvancedRagdollController.RagdollState.Ragdolled;
-                        OnStartRagdollCollision?.Invoke();
-                    }
+                    if (physicalDamage > RagdollStartAtDamage) Ragdoller.State = AdvancedRagdollController.RagdollState.Ragdolled;
                 }
+
             }
         }
 

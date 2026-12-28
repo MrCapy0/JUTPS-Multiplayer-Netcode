@@ -22,7 +22,12 @@ namespace JU.SaveLoad
             base.Load();
 
             Item.BulletsPerMagazine = GetValue(BULLETS_PER_MAGAZINE_KEY, Item.BulletsPerMagazine);
-            Item.TotalBullets = GetValue(TOTAL_BULLETS_KEY, Item.TotalBullets);
+            // With an ammo item, the bullets are loaded by the item.
+            if (Item.AmmoItem == null)
+            {
+                Item.TotalBullets = GetValue(TOTAL_BULLETS_KEY, Item.TotalBullets);
+            }
+
             Item.BulletsAmounts = GetValue(BULLETS_AMOUNT_KEY, Item.BulletsAmounts);
             Item.NumberOfShotgunBulletsPerShot = GetValue(NUMBER_OF_SPAWNS_PER_SHOT_KEY, Item.NumberOfShotgunBulletsPerShot);
             Item.InfiniteAmmo = GetValue(USE_INFINITY_AMMO_KEY, Item.InfiniteAmmo);
