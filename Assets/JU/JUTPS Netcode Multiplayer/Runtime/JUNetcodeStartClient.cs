@@ -20,14 +20,19 @@ namespace JU.TPS.Netcode
         private Button _startClientButton;
 
         [SerializeField]
-        [Tooltip("Objects disabled once the connection starts.")]
-        private GameObject[] _disableOnConnect;
+        [Tooltip("Objects disabled once the local player spawns.")]
+        private GameObject[] _disableOnPlayerSpawn;
+
+        [SerializeField]
+        [Tooltip("Objects disabled once the match starts.")]
+        private GameObject[] _disableOnStartMatch;
 
         [SerializeField]
         [Tooltip("Prefabs instantiated locally while the session is active.")]
         private GameObject[] _spawnOnConnect;
 
-        private bool _sessionStarted;
+        private bool _playerSpawned;
+        private bool _matchStarted;
         private List<GameObject> _disabledObjects;
         private List<GameObject> _spawnedObjects;
         private NetworkManager _networkManager;
@@ -62,20 +67,29 @@ namespace JU.TPS.Netcode
             JUNetcodeMatchManagerBase matchManager = JUNetcodeMatchManagerBase.RawInstance;
             if (matchManager != null)
             {
-                JUNetcodeMatchManagerBase.LocalPlayerSpawned += OnStartSession;
+                JUNetcodeMatchManagerBase.LocalPlayerSpawned += OnPlayerSpawned;
+                JUNetcodeMatchManagerBase.MatchStarted += OnStartMatch;
                 if (matchManager.RawLocalPlayer != null)
                 {
-                    OnStartSession();
+                    OnPlayerSpawned();
+                    OnStartMatch();
                 }
             }
             else
             {
-                _networkManager.OnClientStarted += OnStartSession;
+                _networkManager.OnClientStarted += OnPlayerSpawned;
+                _networkManager.OnClientStarted += OnStartMatch;
                 if (_networkManager.IsHost || _networkManager.IsClient)
                 {
-                    OnStartSession();
+                    OnPlayerSpawned();
+                    OnStartMatch();
                 }
             }
+        }
+
+        private void OnDisable()
+        {
+            Debug.Log("OnDisable called.");
         }
 
         private void StartHost()
@@ -88,16 +102,15 @@ namespace JU.TPS.Netcode
             _networkManager.StartClient();
         }
 
-        private void OnStartSession()
+        private void OnPlayerSpawned()
         {
-            if (_sessionStarted)
+            if (_playerSpawned)
             {
                 return;
             }
 
-            _sessionStarted = true;
-            DisableForSession(gameObject);
-            foreach (GameObject obj in _disableOnConnect)
+            _playerSpawned = true;
+            foreach (GameObject obj in _disableOnPlayerSpawn)
             {
                 DisableForSession(obj);
             }
@@ -114,6 +127,25 @@ namespace JU.TPS.Netcode
             }
         }
 
+        private void OnStartMatch()
+        {
+            if (_matchStarted)
+            {
+                return;
+            }
+
+            _matchStarted = true;
+            foreach (GameObject obj in _disableOnStartMatch)
+            {
+                if (obj != null)
+                {
+                    obj.SetActive(false);
+                }
+            }
+
+            Debug.Log("Match started.");
+        }
+
         private void DisableForSession(GameObject obj)
         {
             if (obj != null && obj.activeSelf)
@@ -128,14 +160,14 @@ namespace JU.TPS.Netcode
             EndSession();
         }
 
-        private void EndSession(bool restoreOwner = true)
+        private void EndSession()
         {
-            if (_sessionStarted == false)
+            if (_playerSpawned == false)
             {
                 return;
             }
 
-            _sessionStarted = false;
+            _playerSpawned = false;
             foreach (GameObject obj in _spawnedObjects)
             {
                 if (obj != null)
@@ -147,7 +179,7 @@ namespace JU.TPS.Netcode
 
             foreach (GameObject obj in _disabledObjects)
             {
-                if (obj != null && (restoreOwner || obj != gameObject))
+                if (obj != null)
                 {
                     obj.SetActive(true);
                 }
@@ -157,10 +189,10 @@ namespace JU.TPS.Netcode
 
         private void OnDestroy()
         {
-            JUNetcodeMatchManagerBase.LocalPlayerSpawned -= OnStartSession;
+            JUNetcodeMatchManagerBase.LocalPlayerSpawned -= OnPlayerSpawned;
             if (_networkManager != null)
             {
-                _networkManager.OnClientStarted -= OnStartSession;
+                _networkManager.OnClientStarted -= OnPlayerSpawned;
                 _networkManager.OnClientStopped -= OnClientStopped;
             }
 
@@ -174,7 +206,7 @@ namespace JU.TPS.Netcode
                 _startClientButton.onClick.RemoveListener(StartClient);
             }
 
-            EndSession(restoreOwner: false);
+            EndSession();
         }
     }
 }

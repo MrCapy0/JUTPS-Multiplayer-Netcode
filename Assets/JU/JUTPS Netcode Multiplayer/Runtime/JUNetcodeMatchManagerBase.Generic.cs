@@ -673,7 +673,8 @@ namespace JU.TPS.Netcode
                     mapName: matchSettings.MapName,
                     startScene: matchSettings.StartScene,
                     matchType: MatchType,
-                    isAnonymousRoom: anonymousRoom
+                    isAnonymousRoom: anonymousRoom,
+                    playerName: matchSettings.PlayerName
                 );
 
                 return session;

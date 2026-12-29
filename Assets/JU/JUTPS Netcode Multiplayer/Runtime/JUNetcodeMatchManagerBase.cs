@@ -335,7 +335,7 @@ namespace JU.TPS.Netcode
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
-            JUNetcodeMatchManagerBase.StartMatch += OnMatchStarted;
+            JUNetcodeMatchManagerBase.MatchStarted += OnMatchStarted;
 
             JUNetcodeMatchManagerBase matchManager = JUNetcodeMatchManagerBase.RawInstance;
 
@@ -357,7 +357,7 @@ namespace JU.TPS.Netcode
         /// <inheritdoc/>
         public override void OnNetworkDespawn()
         {
-            JUNetcodeMatchManagerBase.StartMatch -= OnMatchStarted;
+            JUNetcodeMatchManagerBase.MatchStarted -= OnMatchStarted;
             base.OnNetworkDespawn();
             _onPlayerDespawned?.Invoke(this);
         }
@@ -629,6 +629,9 @@ namespace JU.TPS.Netcode
         private readonly static string _roomPropertyMapName = "mapName";
         private readonly static string _roomPropertyMatchType = "matchType";
         private readonly static string _roomPropertyIsAnonymous = "isAnonymous";
+        private readonly static string _playerPropertyName = "playerName";
+
+        private static ISession _currentRoom;
 
         [SerializeField]
         private RespawnSettings _respawnSettings;
@@ -641,12 +644,17 @@ namespace JU.TPS.Netcode
         /// <summary>
         /// Raised when the match starts.
         /// </summary>
-        public static event UnityAction StartMatch;
+        public static event UnityAction MatchStarted;
 
         /// <summary>
         /// Raised when the local player creates or joins a room.
         /// </summary>
         public static event UnityAction<ISession> JoinRoom;
+
+        /// <summary>
+        /// Raised when <see cref="CurrentRoom"/> changes, or when its players, their properties or its state change.
+        /// </summary>
+        public static event UnityAction RoomPlayersChanged;
 
         /// <summary>
         /// Raised when exiting playmode in the editor.
@@ -681,7 +689,37 @@ namespace JU.TPS.Netcode
         /// <summary>
         /// Room the local player is in, or null.
         /// </summary>
-        public static ISession CurrentRoom { get; internal set; }
+        public static ISession CurrentRoom
+        {
+            get => _currentRoom;
+            internal set
+            {
+                if (_currentRoom == value)
+                {
+                    return;
+                }
+
+                if (_currentRoom != null)
+                {
+                    _currentRoom.PlayerJoined -= OnRoomPlayerJoinedOrLeft;
+                    _currentRoom.PlayerHasLeft -= OnRoomPlayerJoinedOrLeft;
+                    _currentRoom.PlayerPropertiesChanged -= OnRoomChanged;
+                    _currentRoom.StateChanged -= OnRoomStateChanged;
+                }
+
+                _currentRoom = value;
+
+                if (_currentRoom != null)
+                {
+                    _currentRoom.PlayerJoined += OnRoomPlayerJoinedOrLeft;
+                    _currentRoom.PlayerHasLeft += OnRoomPlayerJoinedOrLeft;
+                    _currentRoom.PlayerPropertiesChanged += OnRoomChanged;
+                    _currentRoom.StateChanged += OnRoomStateChanged;
+                }
+
+                OnRoomChanged();
+            }
+        }
 
         /// <summary>
         /// Local player properties.
@@ -899,7 +937,7 @@ namespace JU.TPS.Netcode
         {
             if (previousState != MatchState.Started && currentState == MatchState.Started)
             {
-                StartMatch?.Invoke();
+                MatchStarted?.Invoke();
             }
         }
 
@@ -1319,7 +1357,8 @@ namespace JU.TPS.Netcode
             _isLeavingRoom = false;
             CurrentRoom = null;
             JoinRoom = null;
-            StartMatch = null;
+            RoomPlayersChanged = null;
+            MatchStarted = null;
             LocalPlayerSpawned = null;
             ExitingPlayMode?.Invoke();
         }
@@ -1399,6 +1438,36 @@ namespace JU.TPS.Netcode
             Debug.Assert(playerHealth.IsDead, $"Player {RawLocalPlayer.name} is not dead and cannot respawn.");
 
             playerHealth.ResetHealth();
+        }
+
+        private static void OnRoomChanged()
+        {
+            RoomPlayersChanged?.Invoke();
+        }
+
+        private static void OnRoomPlayerJoinedOrLeft(string playerId)
+        {
+            OnRoomChanged();
+        }
+
+        private static void OnRoomStateChanged(SessionState state)
+        {
+            OnRoomChanged();
+        }
+
+        /// <summary>
+        /// Return the name a player used to join the room, available before the player object is spawned.
+        /// </summary>
+        /// <param name="player">A player of <see cref="ISession.Players"/>.</param>
+        /// <returns>The player name, or an empty string if unknown.</returns>
+        public static string GetPlayerName(IReadOnlyPlayer player)
+        {
+            if (player?.Properties != null && player.Properties.TryGetValue(_playerPropertyName, out PlayerProperty nameProperty))
+            {
+                return nameProperty.Value ?? string.Empty;
+            }
+
+            return string.Empty;
         }
 
         /// <summary>
@@ -1643,6 +1712,7 @@ namespace JU.TPS.Netcode
         /// <param name="startScene">Name of the scene to start in the room.</param>
         /// <param name="roomPassword">Password for the room, if any.</param>
         /// <param name="isAnonymousRoom">Indicates will join on a non-listed room.</param>
+        /// <param name="playerName">Name of the local player, shared with the room members.</param>
         /// <exception cref="LobbyServiceException">A room is already joined, its settings do not match, or the password is invalid.</exception>
         /// <exception cref="InvalidOperationException"><see cref="NetworkManager"/> is not present in the scene.</exception>
         protected async static Task<ISession> CreateOrJoinRoom(
@@ -1652,7 +1722,8 @@ namespace JU.TPS.Netcode
             string mapName,
             string startScene,
             string roomPassword,
-            bool isAnonymousRoom
+            bool isAnonymousRoom,
+            string playerName
         )
         {
             Debug.Assert(roomName != null, "room name must not be null.");
@@ -1732,6 +1803,11 @@ namespace JU.TPS.Netcode
                 Password = roomPassword,
                 SessionProperties = roomProperties
             }.WithRelayNetwork();
+
+            if (string.IsNullOrWhiteSpace(playerName) == false)
+            {
+                sessionOptions.PlayerProperties[_playerPropertyName] = new(playerName, VisibilityPropertyOptions.Member);
+            }
 
             string roomId = ValidateRoomId(roomName);
 
