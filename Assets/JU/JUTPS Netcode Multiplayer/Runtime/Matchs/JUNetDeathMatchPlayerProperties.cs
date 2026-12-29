@@ -1,3 +1,4 @@
+using Unity.Netcode;
 using UnityEngine;
 
 namespace JU.TPS.Netcode.Matchs
@@ -12,5 +13,41 @@ namespace JU.TPS.Netcode.Matchs
         JUNetDeathMatchPlayerProperties
     >
     {
+        private readonly NetworkVariable<byte> _netTeam = new();
+        private readonly NetworkVariable<JUNetDeathMatchManager.PlayerScore> _netScore = new();
+
+        /// <summary>
+        /// Team of this player, chosen by the server.
+        /// </summary>
+        public ITeamAB.Teams Team
+        {
+            get => (ITeamAB.Teams)_netTeam.Value;
+        }
+
+        /// <summary>
+        /// Points of this player. Change it with <see cref="JUNetDeathMatchManager.SetScore"/>.
+        /// </summary>
+        public int Score
+        {
+            get => _netScore.Value.Score;
+        }
+
+        internal JUNetDeathMatchManager.PlayerScore RawScore
+        {
+            get => _netScore.Value;
+            set => _netScore.Value = value;
+        }
+
+        /// <inheritdoc/>
+        public override void OnNetworkSpawn()
+        {
+            // Before the base call, which announces the spawned player.
+            if (IsServer)
+            {
+                _netTeam.Value = (byte)MatchManager.GetTeam(OwnerClientId);
+            }
+
+            base.OnNetworkSpawn();
+        }
     }
 }

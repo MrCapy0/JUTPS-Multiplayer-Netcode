@@ -11681,7 +11681,7 @@ MonoBehaviour:
     _connectingScreen: {fileID: 2127282796}
     _failedToConnectText: {fileID: 1330083613}
   _uiCreateRoomSettings:
-    _maxPlayersPerTeam: 32
+    _maxPlayersPerTeam: 4
     _roomNameInputField: {fileID: 397581126}
     _roomPasswordInputField: {fileID: 2001428400}
     _maxPlayersInputField: {fileID: 1101761140}
