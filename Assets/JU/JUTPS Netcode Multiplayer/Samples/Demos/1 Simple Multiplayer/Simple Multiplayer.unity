@@ -8526,6 +8526,9 @@ MonoBehaviour:
   _startClientButton: {fileID: 7026307121098214298}
   _disableOnConnect:
   - {fileID: 8723245118021755787}
+  _spawnOnConnect:
+  - {fileID: 8103260765398148013, guid: 9ce03ed22613ec94794c2173f187f0bf, type: 3}
+  - {fileID: 3243631560226216737, guid: 3f9896eb08ade7b4ab7b111e294279d4, type: 3}
 --- !u!1 &226557241840976778
 GameObject:
   m_ObjectHideFlags: 0

@@ -68,14 +68,6 @@ namespace JU.TPS.Netcode
         private Flags _clientLastFlags;
         private TriggeredInputFlags _clientLastTriggeredInputFlags;
 
-        /// <summary>User interface prefab instantiated for the owning player.</summary>
-        [Tooltip("User interface prefab instantiated for the owning player.")]
-        public GameObject UserInterfacePrefab;
-
-        /// <summary>Camera controller prefab instantiated for the owning player.</summary>
-        [Tooltip("Camera controller prefab instantiated for the owning player.")]
-        public TPSCameraController CameraControllerPrefab;
-
         /// <summary>
         /// Gets the <see cref="JUCharacterController"/> component attached to this GameObject.
         /// </summary>
@@ -279,23 +271,7 @@ namespace JU.TPS.Netcode
 
             _enableWeaponSwitchingTime = 0;
 
-            if (IsOwner)
-            {
-                if (CharacterController.IsPlayer)
-                {
-                    if (UserInterfacePrefab != null)
-                    {
-                        Instantiate(UserInterfacePrefab);
-                    }
-
-                    if (CameraControllerPrefab != null)
-                    {
-                        TPSCameraController cameraController = Instantiate(CameraControllerPrefab);
-                        CharacterController.MyPivotCamera = cameraController;
-                    }
-                }
-            }
-            else
+            if (IsOwner == false)
             {
                 CharacterController.tag = "Untagged";
                 CharacterController.MyPivotCamera = null;

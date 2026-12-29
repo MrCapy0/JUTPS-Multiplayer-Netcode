@@ -234,6 +234,9 @@ MonoBehaviour:
   _startClientButton: {fileID: 0}
   _disableOnConnect:
   - {fileID: 120703314}
+  _spawnOnConnect:
+  - {fileID: 892490308667894269, guid: 9d63974dc0e5a674ca23b9482bcbcf08, type: 3}
+  - {fileID: 3243631560226216737, guid: 3f9896eb08ade7b4ab7b111e294279d4, type: 3}
 --- !u!1 &236792731
 GameObject:
   m_ObjectHideFlags: 0
@@ -1147,7 +1150,7 @@ MonoBehaviour:
   _debugMatchSettings:
     _roomName: Debug Session Simple Match
     _playerName: Player 1
-    _maxPlayers: 2
+    _maxPlayers: 4
     _debugPlayerPrefab: {fileID: 2112427696043484913, guid: d7d0eda3eedbbad4ba46e9aa1150d0d5,
       type: 3}
   _startMatchMode: 0

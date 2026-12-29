@@ -52,6 +52,7 @@ namespace JUTPS.CameraSystems
             if (TargetToFollow.TryGetComponent(out JUCharacterController JUcharacter))
             {
                 characterTarget = JUcharacter;
+                characterTarget.MyPivotCamera = this;
 
                 // Only use the spline only if there was not a default transform to follow.
                 if (defaultTargetToFollow == null)
