@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Unity.Services.Multiplayer;
 
 namespace JU.TPS.Netcode.Matchs
 {
@@ -34,6 +36,43 @@ namespace JU.TPS.Netcode.Matchs
             /// </summary>
             TeamB
         }
+
+        /// <summary>
+        /// Players currently registered in team A.
+        /// </summary>
+        public IEnumerable<JUPlayerPropertiesBase> TeamAPlayers { get; }
+
+        /// <summary>
+        /// Players currently registered in team B.
+        /// </summary>
+        public IEnumerable<JUPlayerPropertiesBase> TeamBPlayers { get; }
+
+        /// <summary>Raised when a player's synchronized team changes.</summary>
+        public event Action TeamsChanged;
+
+        /// <summary>
+        /// Return the team of a player.
+        /// </summary>
+        /// <param name="player">A player of this match.</param>
+        public Teams GetTeam(JUPlayerPropertiesBase player);
+
+        /// <summary>
+        /// Return the team of a player.
+        /// </summary>
+        /// <param name="clientId">A client ID of a player in this match.</param>
+        public Teams GetTeam(ulong clientId);
+
+        /// <summary>
+        /// Return the team of a player.
+        /// </summary>
+        /// <param name="player">A player of this match.</param>
+        public Teams GetTeam(IReadOnlyPlayer player);
+
+        /// <summary>
+        /// Attempts to find the synchronized team of a session player.
+        /// Returns false while the client mapping or player object is unavailable.
+        /// </summary>
+        public bool TryGetTeam(IReadOnlyPlayer player, out Teams team);
     }
 
     /// <summary>

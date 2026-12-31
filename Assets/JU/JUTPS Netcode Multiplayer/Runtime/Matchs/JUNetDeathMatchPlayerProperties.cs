@@ -41,13 +41,25 @@ namespace JU.TPS.Netcode.Matchs
         /// <inheritdoc/>
         public override void OnNetworkSpawn()
         {
+            _netTeam.OnValueChanged += OnTeamChanged;
             // Before the base call, which announces the spawned player.
             if (IsServer)
             {
-                _netTeam.Value = (byte)MatchManager.GetTeam(OwnerClientId);
+                _netTeam.Value = (byte)MatchManager.GetOrAssignTeam(OwnerClientId);
             }
 
             base.OnNetworkSpawn();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _netTeam.OnValueChanged -= OnTeamChanged;
+            base.OnNetworkDespawn();
+        }
+
+        private void OnTeamChanged(byte previousTeam, byte newTeam)
+        {
+            MatchManager.NotifyTeamsChanged();
         }
     }
 }

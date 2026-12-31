@@ -469,7 +469,7 @@ namespace JU.TPS.Netcode
                 // Attempt to reuse an existing session if available.
                 foreach (ISession session in MultiplayerService.Instance.Sessions.Values)
                 {
-                    Debug.Log($"Reusing existing session with ID: {session.Id}");
+                    Debug.LogWarning($"Reusing existing session with ID: {session.Id}. Player mapping must have been enabled when joining it.");
                     CurrentRoom = session;
                     break;
                 }

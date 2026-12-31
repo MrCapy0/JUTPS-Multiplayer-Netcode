@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Netcode;
+using Unity.Services.Multiplayer;
 using UnityEngine;
 
 namespace JU.TPS.Netcode.Matchs
@@ -140,6 +141,39 @@ namespace JU.TPS.Netcode.Matchs
         private readonly NetworkVariable<int> _netTeamBScore = new();
 
         /// <inheritdoc/>
+        public IEnumerable<JUPlayerPropertiesBase> TeamAPlayers
+        {
+            get
+            {
+                foreach (JUNetDeathMatchPlayerProperties player in Players)
+                {
+                    if (player.Team == ITeamAB.Teams.TeamA)
+                    {
+                        yield return player;
+                    }
+                }
+            }
+        }
+
+        /// <inheritdoc/>
+        public IEnumerable<JUPlayerPropertiesBase> TeamBPlayers
+        {
+            get
+            {
+                foreach (JUNetDeathMatchPlayerProperties player in Players)
+                {
+                    if (player.Team == ITeamAB.Teams.TeamB)
+                    {
+                        yield return player;
+                    }
+                }
+            }
+        }
+
+        /// <inheritdoc/>
+        public event Action TeamsChanged;
+
+        /// <inheritdoc/>
         public override StartMatchModes StartMatchMode
         {
             get => _startMatchMode;
@@ -225,9 +259,27 @@ namespace JU.TPS.Netcode.Matchs
             _netTeamBScore.Value = 0;
         }
 
-        // Puts the client on the team with less players.
-        internal ITeamAB.Teams GetTeam(ulong clientId)
+        /// <inheritdoc/>
+        public ITeamAB.Teams GetTeam(ulong clientId)
         {
+            foreach (JUNetDeathMatchPlayerProperties player in Players)
+            {
+                if (player.OwnerClientId == clientId)
+                {
+                    return player.Team;
+                }
+            }
+
+            throw new InvalidOperationException($"No spawned player is registered for client {clientId}.");
+        }
+
+        internal ITeamAB.Teams GetOrAssignTeam(ulong clientId)
+        {
+            if (!IsServer)
+            {
+                throw new InvalidOperationException("Only the server can assign teams.");
+            }
+
             if (_clientTeams.TryGetValue(clientId, out ITeamAB.Teams team))
             {
                 return team;
@@ -240,6 +292,52 @@ namespace JU.TPS.Netcode.Matchs
 
             _clientTeams.Add(clientId, team);
             return team;
+        }
+
+        /// <inheritdoc/>
+        public ITeamAB.Teams GetTeam(IReadOnlyPlayer player)
+        {
+            if (TryGetTeam(player, out ITeamAB.Teams team))
+            {
+                return team;
+            }
+
+            throw new InvalidOperationException($"The team for player {player.Id} is not available yet.");
+        }
+
+        /// <inheritdoc/>
+        public bool TryGetTeam(IReadOnlyPlayer player, out ITeamAB.Teams team)
+        {
+            if (player == null)
+            {
+                throw new ArgumentNullException(nameof(player));
+            }
+
+            if (player.TryGetClientId(out ulong clientId))
+            {
+                foreach (JUNetDeathMatchPlayerProperties matchPlayer in Players)
+                {
+                    if (matchPlayer.OwnerClientId == clientId)
+                    {
+                        team = matchPlayer.Team;
+                        return true;
+                    }
+                }
+            }
+
+            team = default;
+            return false;
+        }
+
+        /// <inheritdoc/>
+        public ITeamAB.Teams GetTeam(JUPlayerPropertiesBase player)
+        {
+            if (player is not JUNetDeathMatchPlayerProperties matchPlayer)
+            {
+                throw new ArgumentException("Player must belong to this deathmatch.", nameof(player));
+            }
+
+            return matchPlayer.Team;
         }
 
         private NetworkVariable<int> GetTeamScoreVariable(ITeamAB.Teams team)
@@ -282,6 +380,11 @@ namespace JU.TPS.Netcode.Matchs
             }
 
             return (spawnPoint.position, spawnPoint.rotation);
+        }
+
+        internal void NotifyTeamsChanged()
+        {
+            TeamsChanged?.Invoke();
         }
 
         private void OnClientDisconnected(ulong clientId)

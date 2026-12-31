@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Services.Multiplayer;
@@ -33,22 +34,23 @@ namespace JU.TPS.Netcode.UI
                 JUNetcodeMatchManagerBase.RoomPlayersChanged -= Refresh;
             }
 
-            private void Refresh()
+            public void Refresh()
             {
                 ISession room = JUNetcodeMatchManagerBase.CurrentRoom;
-                IReadOnlyList<IReadOnlyPlayer> players = null;
-
-                if (room != null && room.State == SessionState.Connected)
-                {
-                    players = room.Players;
-                }
+                IReadOnlyList<IReadOnlyPlayer> players = room != null && room.State == SessionState.Connected
+                    ? room.Players
+                    : null;
 
                 RemoveMissingPlayers(players);
-
                 if (players != null)
                 {
                     foreach (IReadOnlyPlayer player in players)
                     {
+                        if (!_template.ShouldShowPlayer(player))
+                        {
+                            continue;
+                        }
+
                         AddOrUpdatePlayer(player);
                     }
                 }
@@ -71,29 +73,87 @@ namespace JU.TPS.Netcode.UI
 
             private void RemoveMissingPlayers(IReadOnlyList<IReadOnlyPlayer> players)
             {
-                foreach (string playerId in _items.Keys.ToArray())
+                foreach (string id in _items.Keys.ToArray())
                 {
-                    if (players != null && players.Any(player => player.Id == playerId))
+                    if (players == null || !players.Any(p => p.Id == id && _template.ShouldShowPlayer(p)))
                     {
-                        continue;
-                    }
+                        JU_UIListPlayerItemBase item = _items[id];
+                        _items.Remove(id);
 
-                    JU_UIListPlayerItemBase item = _items[playerId];
-                    _items.Remove(playerId);
-
-                    if (item != null)
-                    {
-                        item.gameObject.SetActive(false);
-                        Destroy(item.gameObject);
+                        if (item != null)
+                        {
+                            item.gameObject.SetActive(false);
+                            Destroy(item.gameObject);
+                        }
                     }
                 }
             }
         }
 
         private bool _isListItem;
+        private ListPlayersManager _listManager;
+        private readonly List<Predicate<IReadOnlyPlayer>> _showPlayerRules = new();
 
-        /// <summary>Room player displayed by this item.</summary>
+        /// <summary>
+        /// Room player displayed by this item.
+        /// </summary>
         public IReadOnlyPlayer Player { get; private set; }
+
+        /// <summary>
+        /// Whether this component is a cloned list item rather than the template.
+        /// </summary>
+        protected bool IsListItem => _isListItem;
+
+        /// <summary>
+        /// Adds a rule to the template. A player is shown only when all rules accept it.
+        /// </summary>
+        public void SubscribeRuleToShowPlayer(Predicate<IReadOnlyPlayer> rule)
+        {
+            if (rule == null)
+            {
+                throw new ArgumentNullException(nameof(rule));
+            }
+
+            _showPlayerRules.Add(rule);
+            RefreshPlayerList();
+        }
+
+        /// <summary>
+        /// Removes a previously registered rule from the template.
+        /// </summary>
+        public void UnsubscribeRuleToShowPlayer(Predicate<IReadOnlyPlayer> rule)
+        {
+            if (rule == null)
+            {
+                throw new ArgumentNullException(nameof(rule));
+            }
+
+            _showPlayerRules.Remove(rule);
+            RefreshPlayerList();
+        }
+
+        /// <summary>
+        /// Reevaluates the template's rules when their external state changes.
+        /// </summary>
+        public void RefreshPlayerList()
+        {
+            if (_listManager != null)
+            {
+                _listManager.Refresh();
+            }
+        }
+
+        private bool ShouldShowPlayer(IReadOnlyPlayer player)
+        {
+            foreach (var rule in _showPlayerRules)
+            {
+                if (!rule(player))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
 
         protected virtual void Start()
         {
@@ -105,7 +165,8 @@ namespace JU.TPS.Netcode.UI
             Debug.Assert(transform.parent, $"The {name} template must be a child of the list container.");
 
             gameObject.SetActive(false);
-            transform.parent.gameObject.AddComponent<ListPlayersManager>().Setup(this);
+            _listManager = transform.parent.gameObject.AddComponent<ListPlayersManager>();
+            _listManager.Setup(this);
         }
 
         private void SetPlayer(IReadOnlyPlayer player)

@@ -652,7 +652,7 @@ namespace JU.TPS.Netcode
         public static event UnityAction<ISession> JoinRoom;
 
         /// <summary>
-        /// Raised when <see cref="CurrentRoom"/> changes, or when its players, their properties or its state change.
+        /// Raised when <see cref="CurrentRoom"/>, its session data or its state changes.
         /// </summary>
         public static event UnityAction RoomPlayersChanged;
 
@@ -701,9 +701,7 @@ namespace JU.TPS.Netcode
 
                 if (_currentRoom != null)
                 {
-                    _currentRoom.PlayerJoined -= OnRoomPlayerJoinedOrLeft;
-                    _currentRoom.PlayerHasLeft -= OnRoomPlayerJoinedOrLeft;
-                    _currentRoom.PlayerPropertiesChanged -= OnRoomChanged;
+                    _currentRoom.Changed -= OnRoomChanged;
                     _currentRoom.StateChanged -= OnRoomStateChanged;
                 }
 
@@ -711,12 +709,9 @@ namespace JU.TPS.Netcode
 
                 if (_currentRoom != null)
                 {
-                    _currentRoom.PlayerJoined += OnRoomPlayerJoinedOrLeft;
-                    _currentRoom.PlayerHasLeft += OnRoomPlayerJoinedOrLeft;
-                    _currentRoom.PlayerPropertiesChanged += OnRoomChanged;
+                    _currentRoom.Changed += OnRoomChanged;
                     _currentRoom.StateChanged += OnRoomStateChanged;
                 }
-
                 OnRoomChanged();
             }
         }
@@ -1445,11 +1440,6 @@ namespace JU.TPS.Netcode
             RoomPlayersChanged?.Invoke();
         }
 
-        private static void OnRoomPlayerJoinedOrLeft(string playerId)
-        {
-            OnRoomChanged();
-        }
-
         private static void OnRoomStateChanged(SessionState state)
         {
             OnRoomChanged();
@@ -1704,6 +1694,7 @@ namespace JU.TPS.Netcode
 
         /// <summary>
         /// Creates or joins a room, then raises <see cref="JoinRoom"/>. Does not start the match, just confirm player presence.
+        /// Reused sessions retain their original options and must have been joined with player mapping enabled.
         /// </summary>
         /// <param name="roomName">Name of the room. Invalid characters are replaced.</param>
         /// <param name="maxPlayers">Maximum number of players in the room.</param>
@@ -1802,7 +1793,7 @@ namespace JU.TPS.Netcode
                 IsPrivate = false,
                 Password = roomPassword,
                 SessionProperties = roomProperties
-            }.WithRelayNetwork();
+            }.WithRelayNetwork().WithPlayerMapping();
 
             if (string.IsNullOrWhiteSpace(playerName) == false)
             {
@@ -1815,6 +1806,7 @@ namespace JU.TPS.Netcode
             // leaving the player as a member of it. Reuse it instead of joining again.
             if (MultiplayerService.Instance.Sessions.TryGetValue(roomId, out ISession existingSession))
             {
+                Debug.LogWarning("Reusing a session with its original options. Player mapping must have been enabled when joining it.");
                 CurrentRoom = existingSession;
             }
             else
@@ -1909,6 +1901,21 @@ namespace JU.TPS.Netcode
         public static int GetClientSeed(ulong clientId)
         {
             return unchecked((int)(clientId ^ (clientId >> 32) ^ 99UL));
+        }
+
+        /// <summary>
+        /// Gets the client ID associated with the given player.
+        /// </summary>
+        /// <param name="player"></param>
+        /// <returns></returns>
+        public static ulong GetClientId(IReadOnlyPlayer player)
+        {
+            if (SessionPlayerMappingExtensions.TryGetClientId(player, out ulong clientId))
+            {
+                return clientId;
+            }
+
+            throw new InvalidOperationException($"Cannot get client ID for player {player.Id}; the session mapping is not available.");
         }
 
         /// <summary>
