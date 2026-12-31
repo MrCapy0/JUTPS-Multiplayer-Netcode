@@ -15,6 +15,7 @@ namespace JU.TPS.Netcode.UI
             private static JU_PlayerStatusManager _instance;
 
             private readonly Dictionary<JUPlayerPropertiesBase, JU_UINetcodeWorldPlayerStatus> _indicators;
+            private JUNetcodeMatchManagerBase _matchManager;
 
             public JU_PlayerStatusManager()
             {
@@ -31,10 +32,51 @@ namespace JU.TPS.Netcode.UI
 
                 _instance = this;
 
-                if (JUNetcodeMatchManagerBase.RawInstance != null)
+                UpdateMatchManager();
+            }
+
+            private void Update()
+            {
+                UpdateMatchManager();
+            }
+
+            private void UpdateMatchManager()
+            {
+                JUNetcodeMatchManagerBase manager = JUNetcodeMatchManagerBase.RawInstance;
+                if (_matchManager == manager && (manager != null || _indicators.Count == 0))
                 {
-                    JUNetcodeMatchManagerBase.RawInstance.SubscribeOnPlayerSpawned(OnPlayerSpawned);
-                    JUNetcodeMatchManagerBase.RawInstance.SubscribeOnPlayerLeft(OnPlayerLeft);
+                    return;
+                }
+
+                // The match manager was changed, so we need to unsubscribe from the old one and clear existing indicators.
+
+                if (_matchManager != null)
+                {
+                    _matchManager.UnsubscribeOnPlayerSpawned(OnPlayerSpawned);
+                    _matchManager.UnsubscribeOnPlayerLeft(OnPlayerLeft);
+                }
+
+                foreach (JU_UINetcodeWorldPlayerStatus indicator in _indicators.Values)
+                {
+                    if (indicator != null)
+                    {
+                        indicator.gameObject.SetActive(false);
+                        Destroy(indicator.gameObject);
+                    }
+                }
+                _indicators.Clear();
+
+                _matchManager = manager;
+                if (_matchManager == null)
+                {
+                    return;
+                }
+
+                _matchManager.SubscribeOnPlayerSpawned(OnPlayerSpawned);
+                _matchManager.SubscribeOnPlayerLeft(OnPlayerLeft);
+                foreach (JUPlayerPropertiesBase player in _matchManager.RawPlayers)
+                {
+                    OnPlayerSpawned(player);
                 }
             }
 
@@ -45,10 +87,10 @@ namespace JU.TPS.Netcode.UI
                     _instance = null;
                 }
 
-                if (JUNetcodeMatchManagerBase.RawInstance != null)
+                if (_matchManager != null)
                 {
-                    JUNetcodeMatchManagerBase.RawInstance.UnsubscribeOnPlayerSpawned(OnPlayerSpawned);
-                    JUNetcodeMatchManagerBase.RawInstance.UnsubscribeOnPlayerLeft(OnPlayerLeft);
+                    _matchManager.UnsubscribeOnPlayerSpawned(OnPlayerSpawned);
+                    _matchManager.UnsubscribeOnPlayerLeft(OnPlayerLeft);
                 }
             }
 
@@ -63,7 +105,7 @@ namespace JU.TPS.Netcode.UI
 
             private void SpawnIndicator(JUPlayerPropertiesBase playerProperties)
             {
-                if (playerProperties == null)
+                if (playerProperties == null || _indicators.ContainsKey(playerProperties))
                 {
                     return;
                 }
@@ -77,7 +119,7 @@ namespace JU.TPS.Netcode.UI
 
             private void OnPlayerSpawned(JUPlayerPropertiesBase player)
             {
-                if (player.IsLocalPlayer)
+                if (player == null || player.IsLocalPlayer)
                 {
                     return;
                 }
@@ -87,14 +129,16 @@ namespace JU.TPS.Netcode.UI
 
             private void OnPlayerLeft(JUPlayerPropertiesBase player)
             {
-                if (player.IsLocalPlayer)
+                if (player == null || player.IsLocalPlayer || !_indicators.TryGetValue(player, out JU_UINetcodeWorldPlayerStatus indicator))
                 {
                     return;
                 }
 
-                JU_UINetcodeWorldPlayerStatus indicator = _indicators[player];
                 _indicators.Remove(player);
-                Destroy(indicator.gameObject);
+                if (indicator != null)
+                {
+                    Destroy(indicator.gameObject);
+                }
             }
         }
 

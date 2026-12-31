@@ -142,8 +142,6 @@ namespace JU.TPS.Netcode
                     obj.SetActive(false);
                 }
             }
-
-            Debug.Log("Match started.");
         }
 
         private void DisableForSession(GameObject obj)

@@ -140,7 +140,7 @@ namespace JU.TPS.Netcode
         private event UnityAction<TPlayerProperties> _playerRespawnT;
 
         /// <summary>
-        /// Settings used when no match was configured before the scene loaded. Only used for debugging.
+        /// Settings used when no match was configured before the scene loaded. Instances using the same room name can join the same debug match.
         /// </summary>
         [SerializeField]
         protected TMatchSettings _debugMatchSettings;
@@ -207,6 +207,12 @@ namespace JU.TPS.Netcode
         /// Players spawned in the match.
         /// </summary>
         public IEnumerable<TPlayerProperties> Players
+        {
+            get => _playerProperties.Values;
+        }
+
+        /// <inheritdoc/>
+        public override IEnumerable<JUPlayerPropertiesBase> RawPlayers
         {
             get => _playerProperties.Values;
         }
@@ -945,6 +951,12 @@ namespace JU.TPS.Netcode
                 return;
             }
 
+            if (string.IsNullOrWhiteSpace(_debugMatchSettings.RoomName))
+            {
+                Debug.LogError("Debug match settings require a room name shared by the instances joining the match.");
+                return;
+            }
+
             if (CurrentRoom != null)
             {
                 Debug.LogWarning("A match is already in progress.");
@@ -966,7 +978,6 @@ namespace JU.TPS.Netcode
                 DebugMatchLog("Signed in anonymously.");
             }
 
-            _debugMatchSettings.RoomName = $"DEBUG_ROOM_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
             _debugMatchSettings.PlayerName = $"Anonymous_{Guid.NewGuid().ToString("N").Substring(0, 4)}";
             _debugMatchSettings.MapName = $"DEBUG {gameObject.scene.buildIndex}";
             _debugMatchSettings.StartScene = gameObject.scene.name;

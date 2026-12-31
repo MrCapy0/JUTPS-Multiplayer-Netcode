@@ -722,6 +722,14 @@ namespace JU.TPS.Netcode
         public JUPlayerPropertiesBase RawLocalPlayer { get; private set; }
 
         /// <summary>
+        /// Player properties currently registered in the match.
+        /// </summary>
+        public virtual IEnumerable<JUPlayerPropertiesBase> RawPlayers
+        {
+            get => throw new NotImplementedException($"Missing implementation for {nameof(RawPlayers)} in {GetType().Name}");
+        }
+
+        /// <summary>
         /// If true, the player will respawn after <see cref="LocalPlayerEnableRespawnTimer"/> reaches zero.
         /// </summary>
         public bool LocalPlayerRespawnTriggered { get; protected set; }
